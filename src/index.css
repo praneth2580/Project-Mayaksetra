@@ -20,6 +20,17 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --font-pixel: 'Pixelify Sans', ui-monospace, monospace;
 
+  /* Colour by meaning and severity (icons, badges, chips). */
+  --sev-critical: #ff4a4a;
+  --sev-severe: #ff9a3d;
+  --sev-caution: #b98cff;
+  --sev-protect: #5fd0ff;
+  --sev-good: #6be3a4;
+  --sev-resource: #ffd65c;
+  --sev-earth: #c9a36b;
+  --sev-neutral: #e8e6f5;
+  --sev-muted: #57537a;
+
   /* Body text uses a plain font so small descriptions stay readable. */
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 15px;
@@ -518,12 +529,6 @@ p {
   align-items: center;
   gap: 1px;
 }
-.sym-danger {
-  color: #fff;
-  background: var(--danger);
-  padding: 1px;
-  animation: blink 0.9s steps(1) infinite;
-}
 @keyframes blink {
   50% {
     opacity: 0.35;
@@ -536,39 +541,41 @@ p {
   vertical-align: middle;
   flex-shrink: 0;
 }
-.on {
-  color: var(--ok);
+.sev-critical { color: var(--sev-critical); }
+.sev-severe { color: var(--sev-severe); }
+.sev-caution { color: var(--sev-caution); }
+.sev-protect { color: var(--sev-protect); }
+.sev-good { color: var(--sev-good); }
+.sev-resource { color: var(--sev-resource); }
+.sev-earth { color: var(--sev-earth); }
+.sev-neutral { color: var(--sev-neutral); }
+.sev-muted { color: var(--sev-muted); }
+.on { color: var(--sev-good); }
+.off { color: var(--sev-muted); }
+
+/* A status badge: dark icon on a solid block of its severity colour. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 1px 2px;
+  color: #120f1f;
+  font-family: var(--font-pixel);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
 }
-.off {
-  color: #4a4568;
+.sev-bg-critical { background: var(--sev-critical); color: #fff; }
+.sev-bg-severe { background: var(--sev-severe); }
+.sev-bg-caution { background: var(--sev-caution); }
+.sev-bg-protect { background: var(--sev-protect); }
+.sev-bg-good { background: var(--sev-good); }
+.sev-bg-resource { background: var(--sev-resource); }
+.sev-bg-neutral { background: var(--sev-neutral); }
+.is-blinking {
+  animation: blink 0.9s steps(1) infinite;
 }
-.tone-red {
-  color: #ff6b6b;
-}
-.tone-cyan {
-  color: var(--accent);
-}
-.tone-green {
-  color: var(--ok);
-}
-.tone-purple {
-  color: #c99bff;
-}
-.tone-gold {
-  color: var(--gold);
-}
-.tone-orange {
-  color: #ff7b54;
-}
-.tone-tan {
-  color: #c9a36b;
-}
-.tone-pink {
-  color: #ff4fa8;
-}
-.tone-plain {
-  color: var(--text);
-}
+
 .pips {
   display: inline-flex;
   gap: 1px;
@@ -606,6 +613,7 @@ p {
 }
 .glyph {
   display: inline-flex;
+  border-color: currentColor !important;
   align-items: center;
   gap: 2px;
   padding: 1px 4px;
@@ -615,8 +623,12 @@ p {
   background: #0f0d1c;
   border: 1px solid var(--line);
 }
+.glyph > span {
+  color: var(--text);
+}
 .glyph--text {
   color: var(--muted);
+  border-color: var(--line) !important;
 }
 
 .stage {

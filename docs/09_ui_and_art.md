@@ -34,6 +34,17 @@
   - **Squad rail:** one card per mech. The portrait is on the left and health is a vertical bar on the right that fills from the bottom (green, then yellow, then red). Below them is one row of symbols in priority order: a blinking red **!** if an enemy is aiming at the mech, then corruption, in the fog, shielded/braced, and finally a boot (move) and bolt (action) that grey out once used. When both are used, a single green ✓ replaces them. The AFG card shows the danger badge, its health, fuel and whether it can still move.
   - **Board:** fills the middle. A slim HUD strip on top shows turn, fuel, AFG HP and the objective. A summary of the tapped tile floats over the bottom: name and health segments, the attack and fog power as symbol chips, and the tile's terrain.
   - **Command panel:** the selected mech's name, class, health segments and move/action icons, then its skills. Each skill shows its name and its effect as symbol chips (range, damage, push, pull, heal and so on), plus a word where a symbol isn't enough ("ally", "AFG"). Then Undo and End turn / Confirm.
+- **Icons are coloured by meaning and severity**, the same everywhere:
+  | Colour | Means | Examples |
+  |---|---|---|
+  | Red | Critical | Danger badge, damage, death, spawns, fuel at 2 or less |
+  | Orange | Running out | Low fuel (3), Drifted corruption (3), bombs, collapse |
+  | Purple | The fog and its effects | In the fog, corruption 1–2, daze |
+  | Blue | Protection and reach | Shielded, braced, range, pylons |
+  | Green | Available or good | Move and action still available, healing, done |
+  | Gold | Resources | Ore, fuel |
+  | White | Moving units | Push, pull, swap, leap |
+  Statuses that need attention are **solid badges** (a dark icon on a block of colour); routine information such as move and action uses plain coloured icons, greyed once used. Critical badges blink.
 - **Press and hold** any rail card, the mech header, a skill or the tile summary to read the full written details. One icon set is used everywhere.
 - **The board is zoomable:** drag to pan, pinch or mouse wheel to zoom, and +, − and fit buttons. It starts fitted to the screen.
 - **Touch:**

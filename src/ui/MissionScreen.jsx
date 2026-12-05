@@ -12,7 +12,7 @@ import { endTurn, objectiveProgress } from '../game/engine/turn.js';
 import BoardCanvas from './BoardCanvas.jsx';
 import { ENEMY_GLYPHS, SHIFT, SKILL_GLYPHS, TERRAIN_GLYPHS, TIER_SHORT } from './glyphs.js';
 import HoldButton from './HoldButton.jsx';
-import { Glyphs, Icon, Pips } from './icons.jsx';
+import { Badge, Glyphs, Icon, Pips } from './icons.jsx';
 import SpriteImg, { PersonSprite } from './SpriteImg.jsx';
 
 const SHIFT_TEXT = {
@@ -234,24 +234,22 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
                 <PersonSprite person={u.person} scale={1.25} />
                 <Pips value={u.hp} max={u.maxHp} size="sm" vertical />
               </span>
-              {/* Most important first: danger, then lasting statuses, then what's left this turn. */}
+              {/* Most important first: danger, then lasting statuses (as coloured badges),
+                  then what's left this turn (as plain icons). */}
               <span className="mcard__row">
-                {targeted.has(u.uid) && <Icon name="danger" size={10} className="sym-danger" title="An enemy is aiming at this mech" />}
+                {targeted.has(u.uid) && <Badge icon="danger" blink title="An enemy is aiming at this mech" />}
                 {u.corruption > 0 && (
-                  <span className="tone-purple sym-num" title={`Corruption ${u.corruption}/4`}>
-                    <Icon name="diamond" size={9} />
-                    {u.corruption}
-                  </span>
+                  <Badge icon="diamond" tone={u.corruption >= 3 ? 'severe' : 'caution'} value={u.corruption} blink={u.corruption >= 3} title={`Corruption ${u.corruption}/4`} />
                 )}
-                {fog && <Icon name="fog" size={9} className="tone-purple" title="In the fog" />}
-                {u.shielded && <Icon name="shield" size={9} className="tone-cyan" title="Shielded" />}
-                {u.braced && <Icon name="shield" size={9} className="tone-plain" title="Braced" />}
+                {fog && <Badge icon="fog" title="In the fog" />}
+                {u.shielded && <Badge icon="shield" title="Shielded" />}
+                {u.braced && <Badge icon="brace" title="Braced" />}
                 {isDone(u) ? (
-                  <Icon name="check" size={10} className="on" title="Turn done" />
+                  <Icon name="check" size={12} className="sev-good" title="Turn done" />
                 ) : (
                   <>
-                    <Icon name="boot" size={9} className={u.moved ? 'off' : 'on'} title={u.moved ? 'Moved' : 'Can move'} />
-                    <Icon name="bolt" size={9} className={u.acted ? 'off' : 'on'} title={u.acted ? 'Acted' : 'Can act'} />
+                    <Icon name="boot" size={12} className={u.moved ? 'sev-muted' : 'sev-good'} title={u.moved ? 'Moved' : 'Can move'} />
+                    <Icon name="bolt" size={12} className={u.acted ? 'sev-muted' : 'sev-good'} title={u.acted ? 'Acted' : 'Can act'} />
                   </>
                 )}
               </span>
@@ -277,15 +275,19 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
         >
           <span className="mcard__body">
             <SpriteImg name="afg" scale={1} alt="AFG" />
-            <Pips value={afg?.hp ?? 0} max={afg?.maxHp ?? 4} tone="var(--accent)" size="sm" vertical />
+            <Pips value={afg?.hp ?? 0} max={afg?.maxHp ?? 4} tone="var(--sev-protect)" size="sm" vertical />
           </span>
           <span className="mcard__row">
-            {afg && targeted.has(afg.uid) && <Icon name="danger" size={10} className="sym-danger" title="An enemy is aiming at the AFG" />}
-            <span className={`sym-num ${shown.fuel <= 2 ? 'tone-red' : 'tone-gold'}`} title="Fuel">
-              <Icon name="fuel" size={9} />
-              {shown.fuel}
-            </span>
-            <Icon name="move" size={9} className={canMoveAFG ? 'on' : 'off'} title={state.afgMoved ? 'Moved' : 'Can move'} />
+            {afg && targeted.has(afg.uid) && <Badge icon="danger" blink title="An enemy is aiming at the AFG" />}
+            {shown.fuel <= 3 ? (
+              <Badge icon="fuel" tone={shown.fuel <= 2 ? 'critical' : 'severe'} value={shown.fuel} blink={shown.fuel <= 2} title="Fuel running low" />
+            ) : (
+              <span className="sym-num sev-resource" title="Fuel">
+                <Icon name="fuel" size={12} />
+                {shown.fuel}
+              </span>
+            )}
+            <Icon name="move" size={12} className={canMoveAFG ? 'sev-good' : 'sev-muted'} title={state.afgMoved ? 'Moved' : 'Can move'} />
           </span>
         </HoldButton>
       </aside>
@@ -411,19 +413,13 @@ function CloneCard({ unit, state, mode, onSkill, onHold }) {
         <span className="muted">{CLASSES[person.classId].label}</span>
         <span className="clone-card__stats">
           <Pips value={unit.hp} max={unit.maxHp} />
-          <span className={unit.moved ? 'off' : 'on'} title={unit.moved ? 'Moved' : 'Can move'}>
-            <Icon name="boot" size={12} />
+          <span className={unit.moved ? 'sev-muted' : 'sev-good'} title={unit.moved ? 'Moved' : 'Can move'}>
+            <Icon name="boot" size={14} />
             {!unit.moved && unit.move}
           </span>
-          <Icon name="bolt" size={12} className={unit.acted ? 'off' : 'on'} title={unit.acted ? 'Acted' : 'Can act'} />
-          {!inField(state, unit) && <Icon name="fog" size={12} className="tone-purple" title="In the fog" />}
-          {unit.corruption > 0 && (
-            <span className="tone-purple" title={`Corruption ${unit.corruption}/4`}>
-              {Array.from({ length: 4 }, (_, k) => (
-                <Icon key={k} name="diamond" size={9} className={k < unit.corruption ? 'on' : 'off'} />
-              ))}
-            </span>
-          )}
+          <Icon name="bolt" size={14} className={unit.acted ? 'sev-muted' : 'sev-good'} title={unit.acted ? 'Acted' : 'Can act'} />
+          {!inField(state, unit) && <Badge icon="fog" size={12} title="In the fog" />}
+          {unit.corruption > 0 && <Badge icon="diamond" tone={unit.corruption >= 3 ? 'severe' : 'caution'} value={`${unit.corruption}/4`} size={12} title="Corruption" />}
         </span>
       </HoldButton>
       <div className="skills">
@@ -468,7 +464,7 @@ function Info({ state, tile, onClose, onHold }) {
     rows.push(
       <span key="n" className="info__title">
         <b>{nameOf(unit)}</b>
-        <Pips value={unit.hp} max={unit.maxHp} tone="var(--danger)" />
+        <Pips value={unit.hp} max={unit.maxHp} tone="var(--sev-critical)" />
       </span>,
     );
     rows.push(
@@ -486,7 +482,7 @@ function Info({ state, tile, onClose, onHold }) {
     rows.push(
       <span key="t" className="info__row muted">
         <Icon name="dash" size={10} /> {TIER_SHORT[def.tier]}
-        {unit.disoriented && <span className="tone-purple"> · dazed now</span>}
+        {unit.disoriented && <span className="sev-caution"> · dazed now</span>}
       </span>,
     );
     text.push(def.body, ...(def.power ? [def.power] : []), TIER_TEXT[def.tier]);
@@ -494,7 +490,7 @@ function Info({ state, tile, onClose, onHold }) {
     rows.push(
       <span key="n" className="info__title">
         <b>{unit.name}</b>
-        <Pips value={unit.hp} max={unit.maxHp} tone="var(--gold)" />
+        <Pips value={unit.hp} max={unit.maxHp} tone="var(--sev-resource)" />
       </span>,
     );
     text.push(OBJECTS[unit.kind]?.info ?? '');
@@ -502,8 +498,8 @@ function Info({ state, tile, onClose, onHold }) {
     rows.push(
       <span key="n" className="info__title">
         <b>AFG</b>
-        <Pips value={unit.hp} max={unit.maxHp} tone="var(--accent)" />
-        <Icon name="fuel" size={11} className="tone-gold" /> {state.fuel}
+        <Pips value={unit.hp} max={unit.maxHp} tone="var(--sev-protect)" />
+        <Icon name="fuel" size={11} className="sev-resource" /> {state.fuel}
       </span>,
     );
     text.push('Inside the field: no shifts, no spawns, no distortion powers. Burns 1 fuel per turn.');
@@ -516,7 +512,7 @@ function Info({ state, tile, onClose, onHold }) {
     <span key="tile" className="info__row">
       <span className="muted">{terrain.label}</span>
       <Glyphs items={tileGlyphs} />
-      <span className={stable ? 'tone-cyan' : 'tone-purple'} title={stable ? 'Stable ground' : 'Fog'}>
+      <span className={stable ? 'sev-protect' : 'sev-caution'} title={stable ? 'Stable ground' : 'Fog'}>
         <Icon name={stable ? 'shield' : 'fog'} size={10} /> {stable ? 'stable' : 'fog'}
       </span>
     </span>,
@@ -526,7 +522,7 @@ function Info({ state, tile, onClose, onHold }) {
   if (forecast) {
     const sh = SHIFT[forecast.type];
     rows.push(
-      <span key="f" className={`info__row tone-${sh.tone}`}>
+      <span key="f" className={`info__row sev-${sh.tone}`}>
         <Icon name={forecast.type} size={11} /> {sh.name} next turn
       </span>,
     );
@@ -534,7 +530,7 @@ function Info({ state, tile, onClose, onHold }) {
   }
   if (spawn) {
     rows.push(
-      <span key="s" className="info__row tone-pink">
+      <span key="s" className="info__row sev-critical">
         <Icon name="spawn" size={11} /> {ENEMIES[spawn.enemy].name} spawns next turn
       </span>,
     );
