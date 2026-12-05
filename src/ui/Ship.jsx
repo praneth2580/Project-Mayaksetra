@@ -29,8 +29,9 @@ export function StatusBar({ campaign }) {
 }
 
 // Landscape layout: ship name, status and room tabs down the left, the room on the right.
-export default function Ship({ campaign, onChange, onPickMission, onActEnd }) {
+export default function Ship({ campaign, onChange, onPickMission, onActEnd, onTitle, onReset }) {
   const [tab, setTab] = useState('Bridge');
+  const [confirmReset, setConfirmReset] = useState(false);
   return (
     <div className="screen ship">
       <aside className="ship__nav">
@@ -43,6 +44,20 @@ export default function Ship({ campaign, onChange, onPickMission, onActEnd }) {
             </button>
           ))}
         </nav>
+        <div className="ship__menu">
+          <button className="btn btn--small" onClick={onTitle}>
+            Main menu
+          </button>
+          {confirmReset ? (
+            <button className="btn btn--small btn--danger" onClick={onReset}>
+              Erase all progress?
+            </button>
+          ) : (
+            <button className="btn btn--small" onClick={() => setConfirmReset(true)}>
+              Reset progress
+            </button>
+          )}
+        </div>
       </aside>
       <main className="pane">
         {tab === 'Bridge' && <Bridge campaign={campaign} onChange={onChange} onPick={onPickMission} onActEnd={onActEnd} />}

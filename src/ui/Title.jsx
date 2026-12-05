@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { canFullscreen, goFullscreen } from './fullscreen.js';
 import { useInstall } from './useInstall.js';
 
-export default function Title({ hasSave, onContinue, onNew }) {
+export default function Title({ hasSave, onContinue, onNew, onReset }) {
   const [confirm, setConfirm] = useState(false);
   const [rules, setRules] = useState(false);
   const { canPrompt, install, showIOSHint } = useInstall();
@@ -22,15 +22,27 @@ export default function Title({ hasSave, onContinue, onNew }) {
             Continue
           </button>
         )}
-        {confirm ? (
-          <button className="btn btn--danger" onClick={onNew}>
-            Erase save and start over?
-          </button>
-        ) : (
-          <button className={`btn ${hasSave ? '' : 'btn--primary'}`} onClick={() => (hasSave ? setConfirm(true) : onNew())}>
+        {!hasSave && (
+          <button className="btn btn--primary" onClick={onNew}>
             New campaign
           </button>
         )}
+        {hasSave &&
+          (confirm ? (
+            <button
+              className="btn btn--danger"
+              onClick={() => {
+                setConfirm(false);
+                onReset();
+              }}
+            >
+              Erase all progress?
+            </button>
+          ) : (
+            <button className="btn" onClick={() => setConfirm(true)}>
+              Reset progress
+            </button>
+          ))}
         <button className="btn" onClick={() => setRules(true)}>
           How to play
         </button>

@@ -49,6 +49,15 @@ function Game() {
     setScreen('intro');
   }
 
+  // Wipes the campaign and any mission in progress, and returns to the title screen.
+  function resetProgress() {
+    clearSave();
+    saveSession(null);
+    setCampaign(null);
+    setMissionState(null);
+    setScreen('title');
+  }
+
   function continueCampaign() {
     const session = loadSession();
     if (session?.missionId && session.state) {
@@ -105,13 +114,13 @@ function Game() {
   }
 
   if (screen === 'title' || !campaign) {
-    return <Title hasSave={Boolean(campaign)} onContinue={continueCampaign} onNew={newCampaign} />;
+    return <Title hasSave={Boolean(campaign)} onContinue={continueCampaign} onNew={newCampaign} onReset={resetProgress} />;
   }
   if (screen === 'intro') {
     return <Dialogue title="Act 1: Crystal Flats" subtitle="A routine mining job" lines={ACT1_INTRO} onDone={() => setScreen('ship')} doneLabel="Board the Dhruva" />;
   }
   if (screen === 'ship') {
-    return <Ship campaign={campaign} onChange={setCampaign} onPickMission={pickMission} onActEnd={() => setScreen('actEnd')} />;
+    return <Ship campaign={campaign} onChange={setCampaign} onPickMission={pickMission} onActEnd={() => setScreen('actEnd')} onTitle={() => setScreen('title')} onReset={resetProgress} />;
   }
   if (screen === 'briefing') {
     const m = MISSIONS[missionId];

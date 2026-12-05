@@ -360,6 +360,13 @@ p {
   border-right: 2px solid var(--line);
   overflow-y: auto;
 }
+.ship__menu {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+}
 .status {
   display: flex;
   gap: 4px 14px;
