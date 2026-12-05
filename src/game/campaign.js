@@ -203,7 +203,10 @@ export function availableConversations(c) {
 export function chooseInConversation(c, id, choiceIndex) {
   const cv = CONVERSATIONS.find((x) => x.id === id);
   const fx = cv.choices[choiceIndex].effects ?? {};
+  const roster = { ...c.roster };
+  for (const p of fx.unlock ?? []) if (!roster[p]) roster[p] = newRecord();
   return {
+    roster,
     ...c,
     ore: Math.max(0, c.ore + (fx.ore ?? 0)),
     wound: Math.max(0, c.wound + (fx.wound ?? 0)),
@@ -280,6 +283,8 @@ function buildResult(c, mission, s) {
     turn: s.turn,
     alive: (objId) => s.units.some((u) => u.objId === objId),
     flags: c.flags,
+    wound: c.wound,
+    strikes: c.strikes ?? 0,
   };
 }
 

@@ -4,9 +4,11 @@ import { AFG_REBUILD_ACTIONS } from '../constants.js';
 import { PEOPLE } from '../data/people.js';
 import { has } from '../data/upgrades.js';
 import { dirTo, distance, neighbors, opposite, step, DIRS } from '../hex.js';
+import { ENEMIES } from '../data/enemies.js';
 import {
   afgOf,
   blocksAt,
+  isStabilised,
   clonesOf,
   damage,
   fieldActive,
@@ -26,6 +28,7 @@ import {
   tileAt,
   unitAt,
 } from './core.js';
+import { resolveShift } from './turn.js';
 
 // ---------- Targeting helpers ----------
 
@@ -46,7 +49,7 @@ const adjacent = (s, u) => neighbors(u).filter((p) => inBounds(s, p));
 function firstInLine(s, from, dir, maxRange) {
   for (let i = 1; i <= maxRange; i++) {
     const p = step(from, dir, i);
-    if (!inBounds(s, p) || terrainAt(s, p).blocks) return null;
+    if (!inBounds(s, p) || blocksAt(s, p)) return null;
     const unit = unitAt(s, p);
     if (unit) return { unit, dist: i, pos: p };
   }
@@ -98,7 +101,11 @@ export const SKILLS = {
     targets: (s, u) => tilesWithin(s, u, 3, { min: 0 }),
     apply(s, u, t) {
       const radius = has(u, 'flare2') ? 2 : 1;
-      for (const e of enemiesOf(s)) if (distance(e, t) <= radius) e.disoriented = true;
+      for (const e of enemiesOf(s)) {
+        if (distance(e, t) > radius) continue;
+        e.disoriented = true;
+        e.revealed = true;
+      }
       log(s, 'A flare bursts. Nearby enemies are Disoriented.');
     },
   },
@@ -491,6 +498,227 @@ export const SKILLS = {
     },
   },
 
+  // ---------- Act 3 people ----------
+  faultLine: {
+    name: 'Fault Line',
+    text: 'Pick a direction: every unit in the 3-tile line that way is shoved 1 tile sideways.',
+    targets: (s, u) => adjacent(s, u).map(({ col, row }) => ({ col, row })),
+    apply(s, u, t) {
+      const d = dirTo(u, t);
+      const side = (d + 1) % 6;
+      const hit = [1, 2, 3].map((n) => unitAt(s, step(u, d, n))).filter((x) => x && x !== u && x.side !== 'afg');
+      for (const x of hit) {
+        if (has(u, 'faultLine2')) damage(s, x, 1);
+        if (s.units.includes(x)) push(s, x, side, 1, u);
+      }
+    },
+  },
+  tremor: {
+    name: 'Tremor',
+    text: 'A forecast shift within 2 happens right now.',
+    targets: (s, u) => s.forecasts.filter((f) => distance(f, u) <= (has(u, 'tremor2') ? 3 : 2)).map((f) => ({ col: f.col, row: f.row })),
+    apply(s, u, t) {
+      const f = s.forecasts.find((x) => x.col === t.col && x.row === t.row);
+      s.forecasts = s.forecasts.filter((x) => x !== f);
+      log(s, 'Kenji sets the fault off early.');
+      resolveShift(s, f);
+    },
+  },
+  mark: {
+    name: 'Mark',
+    text: 'An enemy within 3 takes 1 extra damage from every hit this turn.',
+    targets: (s, u) => enemiesOf(s).filter((e) => distance(e, u) <= (has(u, 'mark2') ? 5 : 3)).map((e) => ({ col: e.col, row: e.row })),
+    apply(s, u, t) {
+      unitAt(s, t).marked = true;
+    },
+  },
+  deepForecast: {
+    name: 'Deep Forecast',
+    text: 'See next turn\'s shifts and spawns now, and reveal invisible enemies within 4.',
+    targets: (s, u) => [{ col: u.col, row: u.row }],
+    apply(s, u) {
+      s.deepForecast = true;
+      for (const e of enemiesOf(s)) if (has(u, 'deepForecast2') || distance(e, u) <= 4) e.revealed = true;
+    },
+  },
+  revive: {
+    name: 'Revive',
+    text: 'Bring a Downed ally next to you back at 1 HP.',
+    targets: (s, u) => clonesOf(s).filter((c) => c.hp <= 0 && distance(c, u) === 1).map((c) => ({ col: c.col, row: c.row })),
+    apply(s, u, t) {
+      const ally = unitAt(s, t);
+      ally.hp = has(u, 'revive2') ? 2 : 1;
+      ally.downed = false;
+      log(s, `${nameOf(ally)} is back on their feet.`);
+    },
+  },
+  adrenaline: {
+    name: 'Adrenaline',
+    text: 'An ally within 2 who has already moved may move again.',
+    targets: (s, u) => clonesOf(s).filter((c) => c !== u && c.moved && c.hp > 0 && distance(c, u) <= (has(u, 'adrenaline2') ? 3 : 2)).map((c) => ({ col: c.col, row: c.row })),
+    apply(s, u, t) {
+      unitAt(s, t).moved = false;
+    },
+  },
+  edgePulse: {
+    name: 'Edge Pulse',
+    text: 'Every enemy standing on the field\'s edge is pushed 1 tile out.',
+    targets: (s, u) => (fieldActive(s) ? [{ col: u.col, row: u.row }] : []),
+    apply(s, u) {
+      const afg = afgOf(s);
+      for (const e of enemiesOf(s)) {
+        if (!inField(s, e) || neighbors(e).every((n) => !inBounds(s, n) || inField(s, n))) continue;
+        const out = neighbors(e).filter((n) => inBounds(s, n) && !inField(s, n)).sort((a, b) => distance(b, afg) - distance(a, afg))[0];
+        if (!out) continue;
+        if (has(u, 'edgePulse2')) damage(s, e, 1);
+        if (s.units.includes(e)) push(s, e, out.dir, 1, u);
+      }
+    },
+  },
+  seal: {
+    name: 'Seal',
+    text: 'Until your next turn, no enemy can walk or blink into the field.',
+    targets: (s, u) => (fieldActive(s) ? [{ col: u.col, row: u.row }] : []),
+    apply(s, u) {
+      s.sealUntil = s.turn + (has(u, 'seal2') ? 2 : 1);
+      log(s, 'Kofi seals the field.');
+    },
+  },
+  linger: {
+    name: 'Linger',
+    text: 'Until the end of the turn, the ground where the field started this turn stays stable, wherever the AFG goes.',
+    targets: (s, u) => (fieldActive(s) && s.afgStart ? [{ col: u.col, row: u.row }] : []),
+    apply(s, u) {
+      s.linger = { ...s.afgStart };
+      if (has(u, 'linger2')) for (const c of clonesOf(s)) if (distance(c, s.linger) <= (s.fieldRadius ?? 2)) c.braced = Math.max(c.braced || 0, 1);
+    },
+  },
+  contract: {
+    name: 'Contract',
+    text: 'Until the end of the turn, the field shrinks to 1 tile around the AFG, but nothing can damage the AFG.',
+    targets: (s, u) => (fieldActive(s) ? [{ col: u.col, row: u.row }] : []),
+    apply(s, u) {
+      s.contract = true;
+      if (has(u, 'contract2')) afgOf(s).hp = Math.min(afgOf(s).maxHp, afgOf(s).hp + 1);
+      log(s, 'Lena pulls the field in tight.');
+    },
+  },
+  blink: {
+    name: 'Blink',
+    text: 'Fog only: teleport to a fog tile within 4.',
+    fogOnly: true,
+    targets: (s, u) => (inField(s, u) ? [] : tilesWithin(s, u, has(u, 'blink2') ? 5 : 4).filter((p) => isStandable(s, p) && !inField(s, p))),
+    apply(s, u, t) {
+      moveUnit(s, u, t);
+    },
+  },
+  riftStrike: {
+    name: 'Rift Strike',
+    text: 'Fog only: an enemy in the fog within 3 takes 2 damage.',
+    fogOnly: true,
+    targets: (s, u) => (inField(s, u) ? [] : enemiesOf(s).filter((e) => !inField(s, e) && distance(e, u) <= 3).map((e) => ({ col: e.col, row: e.row }))),
+    apply(s, u, t) {
+      damage(s, unitAt(s, t), has(u, 'riftStrike2') ? 3 : 2);
+    },
+  },
+  callShift: {
+    name: 'Call Shift',
+    text: 'Call a collapse onto an unstable tile within 3. It happens at the end of this turn.',
+    targets: (s, u) => tilesWithin(s, u, has(u, 'callShift2') ? 4 : 3).filter((p) => !isStabilised(s, p) && !terrainAt(s, p).chasm && !s.forecasts.some((f) => f.col === p.col && f.row === p.row)),
+    apply(s, u, t) {
+      s.forecasts.push({ type: 'collapse', col: t.col, row: t.row });
+      log(s, 'Arjun calls a shift.');
+    },
+  },
+  redirect: {
+    name: 'Redirect',
+    text: 'Change a forecast shift within 4: collapse → corrode → upheaval → mend → collapse.',
+    targets: (s, u) => s.forecasts.filter((f) => f.type !== 'warp' && distance(f, u) <= (has(u, 'redirect2') ? 6 : 4)).map((f) => ({ col: f.col, row: f.row })),
+    apply(s, u, t) {
+      const f = s.forecasts.find((x) => x.col === t.col && x.row === t.row && x.type !== 'warp');
+      const order = ['collapse', 'corrode', 'upheaval', 'mend'];
+      f.type = order[(order.indexOf(f.type) + 1) % order.length];
+      if (f.type === 'upheaval') f.dir = f.dir ?? 0;
+    },
+  },
+  cloak: {
+    name: 'Cloak',
+    text: 'Until your next turn, enemies won\'t aim at you.',
+    targets: (s, u) => [{ col: u.col, row: u.row }],
+    apply(s, u) {
+      u.cloakUntil = s.turn + 1;
+      if (has(u, 'cloak2')) u.moved = false;
+    },
+  },
+  sabotage: {
+    name: 'Sabotage',
+    text: 'An adjacent machine, nest or structure takes 3 damage.',
+    targets: (s, u) => adjacent(s, u).filter((p) => {
+      const x = unitAt(s, p);
+      return x && x.side === 'enemy' && (x.static || ENEMIES[x.kind]?.tier === 'machine');
+    }),
+    apply(s, u, t) {
+      damage(s, unitAt(s, t), has(u, 'sabotage2') ? 4 : 3);
+    },
+  },
+  plantLure: {
+    name: 'Plant Lure',
+    text: 'Range 3: plant a decoy. Enemies would rather hit it than anything else. One at a time.',
+    targets: (s, u) => tilesWithin(s, u, 3).filter((p) => isStandable(s, p)),
+    apply(s, u, t) {
+      s.units = s.units.filter((x) => !(x.kind === 'lure' && x.builder === u.uid));
+      const hp = has(u, 'plantLure2') ? 2 : 1;
+      s.units.push({ uid: s.nextUid++, side: 'neutral', kind: 'lure', name: 'Lure', builder: u.uid, col: t.col, row: t.row, hp, maxHp: hp, static: true });
+    },
+  },
+  cut: {
+    name: 'Cut',
+    text: 'Adjacent: 2 damage, or 4 if the target is Disoriented.',
+    targets: (s, u) => adjacent(s, u).filter((p) => unitAt(s, p) && unitAt(s, p).side !== 'afg'),
+    apply(s, u, t) {
+      const x = unitAt(s, t);
+      damage(s, x, (x.disoriented ? 4 : 2) + (has(u, 'cut2') ? 1 : 0));
+    },
+  },
+  survey: {
+    name: 'Survey',
+    text: 'Once per mission: find a small ore vein (1 ore) in a plain tile within 2.',
+    targets: (s, u) => (u.surveyed ? [] : tilesWithin(s, u, 2).filter((p) => tileAt(s, p).t === 'ground' && !unitAt(s, p))),
+    apply(s, u, t) {
+      u.surveyed = true;
+      Object.assign(tileAt(s, t), { t: 'ore', ore: has(u, 'survey2') ? 2 : 1 });
+      log(s, 'Baba finds a seam nobody else would have seen.');
+    },
+  },
+  cleanCut: {
+    name: 'Clean Cut',
+    text: 'Mine the ore under you without wounding the planet. Must be inside the field.',
+    targets: (s, u) => (inField(s, u) && tileAt(s, u).t === 'ore' ? [{ col: u.col, row: u.row }] : []),
+    apply(s, u) {
+      mineOre(s, tileAt(s, u), has(u, 'cleanCut2') ? 2 : 1, 0);
+      log(s, 'A clean cut. The ground barely notices.');
+    },
+  },
+  deepDrill: {
+    name: 'Deep Drill',
+    text: 'Drill out the vein under you for 3 ore. Planet Wound +2. Must be inside the field.',
+    targets: (s, u) => (inField(s, u) && tileAt(s, u).t === 'ore' ? [{ col: u.col, row: u.row }] : []),
+    apply(s, u) {
+      mineOre(s, tileAt(s, u), has(u, 'deepDrill2') ? 4 : 3, 2, true);
+      log(s, 'The deep drill screams. So does something below.');
+    },
+  },
+  blastMine: {
+    name: 'Blast Mine',
+    text: 'Blow up an adjacent vein: 2 ore, Planet Wound +1, and 2 damage to everything next to it.',
+    targets: (s, u) => adjacent(s, u).filter((p) => tileAt(s, p).t === 'ore'),
+    apply(s, u, t) {
+      mineOre(s, tileAt(s, t), 2, 1, true);
+      log(s, 'The vein goes up in a shower of ore.');
+      for (const n of neighbors(t)) if (inBounds(s, n) && unitAt(s, n) !== u) damage(s, unitAt(s, n), has(u, 'blastMine2') ? 3 : 2, 'blast');
+    },
+  },
+
   // Distortion power gained by Drifted clones. Fog only.
   riftBlink: {
     name: 'Rift Blink',
@@ -548,6 +776,17 @@ export const SKILLS = {
   },
 };
 
+// Take ore out of a vein: `amount` ore and `wound` Planet Wound. `all` empties the vein.
+function mineOre(s, tile, amount, wound, all = false) {
+  tile.ore = all ? 0 : tile.ore - 1;
+  if (tile.ore <= 0) {
+    tile.t = 'ground';
+    tile.mined = true;
+  }
+  s.track.oreMined += amount;
+  s.track.wound += wound;
+}
+
 function rebuildAFG(s, amount) {
   s.rebuild += amount;
   if (s.rebuild >= AFG_REBUILD_ACTIONS) {
@@ -585,7 +824,7 @@ function chargeEnd(s, u, dir) {
   let moved = 0;
   for (let i = 1; i <= 6; i++) {
     const p = step(u, dir, i);
-    if (!inBounds(s, p) || terrainAt(s, p).blocks || terrainAt(s, p).chasm) return { end, moved, hit: null };
+    if (!inBounds(s, p) || blocksAt(s, p) || terrainAt(s, p).chasm) return { end, moved, hit: null };
     if (unitAt(s, p)) return { end, moved, hit: p };
     end = p;
     moved = i;

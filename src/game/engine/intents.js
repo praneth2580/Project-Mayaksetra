@@ -5,6 +5,9 @@ import { ENEMIES } from '../data/enemies.js';
 import { distance, neighbors, step } from '../hex.js';
 import { inBounds, inField, terrainAt, unitAt } from './core.js';
 
+// Blocking terrain, including shut blast doors.
+const wall = (s, p) => Boolean(terrainAt(s, p).blocks || s.tiles[p.row * s.w + p.col].closed);
+
 export function intentEffect(s, enemy, intent) {
   const fromFog = !inField(s, enemy);
 
@@ -35,7 +38,7 @@ export function intentEffect(s, enemy, intent) {
       const path = [];
       for (let i = 2; i <= intent.range; i++) {
         const p = step(enemy, intent.dir, i);
-        if (!inBounds(s, p) || terrainAt(s, p).blocks) break;
+        if (!inBounds(s, p) || wall(s, p)) break;
         path.push(p);
         if (inField(s, p)) return { tiles: path, hits: [], fizzle: p };
         const unit = unitAt(s, p);
@@ -51,7 +54,7 @@ export function intentEffect(s, enemy, intent) {
         const p = step(enemy, intent.dir, i);
         if (!inBounds(s, p)) return { tiles: path, hits: [], end, blocker: 'edge' };
         const t = terrainAt(s, p);
-        if (t.blocks) return { tiles: path, hits: [], end, blocker: terrainAtName(s, p) };
+        if (wall(s, p)) return { tiles: path, hits: [], end, blocker: terrainAtName(s, p) };
         if (t.chasm) return { tiles: path, hits: [], end, blocker: null };
         const unit = unitAt(s, p);
         if (unit) {
@@ -70,11 +73,24 @@ export function intentEffect(s, enemy, intent) {
       const path = [];
       for (let i = 1; i <= intent.range; i++) {
         const p = step(enemy, intent.dir, i);
-        if (!inBounds(s, p) || terrainAt(s, p).blocks) break;
+        if (!inBounds(s, p) || wall(s, p)) break;
         path.push(p);
         if (inField(s, p)) return { tiles: path, hits: [], fizzle: p };
         const unit = unitAt(s, p);
         if (unit) return { tiles: path, hits: [{ unit, damage: intent.damage }] };
+      }
+      return { tiles: path, hits: [] };
+    }
+
+    case 'laser': {
+      // Old human tech: a physical beam that stops at the first thing it hits, field or not.
+      const path = [];
+      for (let i = 1; i <= intent.range; i++) {
+        const p = step(intent.from ?? enemy, intent.dir, i);
+        if (!inBounds(s, p) || wall(s, p)) break;
+        path.push(p);
+        const unit = unitAt(s, p);
+        if (unit && unit !== enemy) return { tiles: path, hits: [{ unit, damage: intent.damage }] };
       }
       return { tiles: path, hits: [] };
     }
@@ -85,7 +101,7 @@ export function intentEffect(s, enemy, intent) {
       const hits = [];
       for (let i = 1; i <= 20; i++) {
         const p = step(enemy, intent.dir, i);
-        if (!inBounds(s, p) || terrainAt(s, p).blocks) break;
+        if (!inBounds(s, p) || wall(s, p)) break;
         if (inField(s, p)) return { tiles: path, hits, fizzle: p };
         path.push(p);
         const unit = unitAt(s, p);

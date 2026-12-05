@@ -2,8 +2,9 @@
 // here they are merged and tagged with their act and biome.
 import { MISSIONS as ACT1 } from './act1.js';
 import { MISSIONS as ACT2 } from './act2.js';
+import { MISSIONS as ACT3 } from './act3.js';
 
-const BY_ACT = { 1: [ACT1, 'flats'], 2: [ACT2, 'overgrowth'] };
+const BY_ACT = { 1: [ACT1, 'flats'], 2: [ACT2, 'overgrowth'], 3: [ACT3, 'lab'] };
 
 export const MISSIONS = {};
 for (const [act, [missions, biome]] of Object.entries(BY_ACT)) {

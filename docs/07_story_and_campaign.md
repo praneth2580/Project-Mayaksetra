@@ -44,8 +44,32 @@ No one source tells the whole truth. The player pieces it together from:
 
 ### Act 3: The Fractured Lab — *"What really happened"*
 - **The twist:** the experiment tried to harness the planet's power to reshape reality and **woke it.** The Overseer AI was trying to contain it.
-- **Major choice:** keep the lab's research (unlocks the **Riftwalker**) **or** side with the company's agents (unlocks the **Infiltrator**).
-- **Moral choice:** whether to clone **Arjun Mehta,** the experiment's lead scientist.
+- **Major choice:** keep the lab's research (unlocks the **Riftwalker** Subject Seven and the Field Amplifier; the company is displeased) **or** side with the company's agents (unlocks the **Infiltrators** Kade and Rosa; +4 ore, standing much improved).
+- **Moral choice:** whether to clone **Arjun Mehta,** the experiment's lead scientist (a crew conversation, research path only).
+- **The ore dilemma pays off:** with a low Planet Wound (under 14), mission 3 is Baba Hamid, the planet-friendly Harvester; otherwise it is Gregor Stahl, the Consortium's foreman.
+
+| # | Mission | Type | Notes |
+|---|---|---|---|
+| 1 | Through the Gate | Relocate | Teaches conveyors, blast doors and drones |
+| 2 | Ghosts in the Wire | Defend | Teaches Glitches |
+| 3a / 3b | The Prospector / The Foreman | Rescue / Defend | Chosen by the Planet Wound: Baba or Gregor |
+| 4 | Echo Chamber | Purge | Teaches Echoes. Failing spreads them into mission 5 |
+| 5 | Cold Storage | Rescue | Dr. Hale; Dr. Kenji Mori's remains can be recovered |
+| 6 | The Unseen | Rescue | Teaches Phase Lurkers; Ibrahim Haddad |
+| 7a / 7b | Meera's Assistant / Lena's Notes | Rescue / Purge | Kofi if Meera was saved, otherwise Hollowed Lena Hoffman |
+| 8 | The Experiment | Defend | The twist. A cracked core adds a Firewall Node to the boss |
+| 9a / 9b | Keep the Research / The Company's Men | Defend / Rescue | The big choice |
+| 10 | The Overseer | Boss | Act 3 ending |
+
+## Crew conversations (Act 3)
+
+| Conversation | Appears | Choices |
+|---|---|---|
+| VEDA hears a voice | After mission 2 of the act | Let VEDA talk to the Overseer (a fragment) · or cut the link |
+| The surgeon's confession (Hale) | Once Hale is aboard | Tell the clones what they are · or bury it |
+| Arjun Mehta's template | Research path | Clone him (Riftwalker Arjun) · or let him stay dead |
+| Seal the lab (Vale) | After mission 4 of the act | Agree: standing improves · or refuse: a warning step |
+| It is learning us (Leo) | After mission 6 of the act | Teach it: Planet Wound −1 · or end it first |
 
 ### Act 4: The Epicentre — *"Destroy the source"*
 - **What happens:** the player fights to the **Heart of Māyā,** believing it is the source.

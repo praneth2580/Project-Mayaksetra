@@ -110,6 +110,7 @@ export function createMission(mission, { squad, fuel, mutations = [], wound = 0,
   };
 
   for (const [turn, line] of Object.entries(mission.shifts ?? {})) s.script.shifts[turn] = parseShifts(line);
+  s.doorCycle = mission.doorCycle ?? 0; // blast doors toggle at the end of every Nth turn
   const spawnLines = { ...(mission.spawns ?? {}) };
   if (mission.woundSpawns && wound >= mission.woundSpawns.minWound) {
     for (const [turn, line] of Object.entries(mission.woundSpawns.spawns)) {
@@ -170,6 +171,7 @@ export function createMission(mission, { squad, fuel, mutations = [], wound = 0,
   }
 
   enemyPhase(s);
+  s.afgStart = { col: ac, row: ar };
   return s;
 }
 
@@ -199,7 +201,7 @@ function spawnEnemy(s, kind, pos, objId) {
 
 // ---------- Enemy planning ----------
 
-const TARGET_VALUE = { afg: 10, clone: 7, neutral: 8, pylon: 2 };
+const TARGET_VALUE = { afg: 10, clone: 7, neutral: 8, pylon: 2, lure: 12 };
 
 // Targets already claimed by an earlier enemy this phase are worth less, so
 // threats spread out instead of every enemy focusing one objective.
@@ -216,6 +218,9 @@ function baseHitValue(s, hit) {
   const u = hit.unit;
   if (u.side === 'afg') return u.hp > 0 ? TARGET_VALUE.afg : 0;
   if (u.kind === 'pylon' || u.kind === 'turret') return hasMutation(s, 'pylonHunters') ? 9 : TARGET_VALUE.pylon;
+  if (u.kind === 'lure') return hasMutation(s, 'cloakPiercers') ? 0.5 : TARGET_VALUE.lure;
+  if (u.side === 'clone' && (u.cloakUntil ?? 0) >= s.turn && !hasMutation(s, 'cloakPiercers')) return 0.5;
+  if (u.side === 'clone' && u.hp <= 0) return 0.5; // Downed
   if (u.side === 'neutral') return TARGET_VALUE.neutral;
   let v = TARGET_VALUE.clone + (u.hp <= hit.damage ? 3 : 0);
   if (hasMutation(s, 'grudge') && u.person === s.favourite) v += 4;
@@ -241,6 +246,7 @@ function planEnemy(s, enemy) {
   }
   if (def.plan === 'spores') return planSpores(s, enemy);
   if (def.plan === 'canopy') return planCanopy(s, enemy);
+  if (def.plan === 'overseer') return planOverseer(s, enemy);
   if (def.static || !def.attack) return;
 
   // Bosses stay put and fire two beams (or crush something adjacent).
@@ -264,7 +270,7 @@ function planEnemy(s, enemy) {
       }
     }
   }
-  if (def.teleports && !rooted && !inField(s, origin)) {
+  if (def.teleports && !rooted && !inField(s, origin) && !sealed(s)) {
     for (let row = 0; row < s.h; row++) {
       for (let col = 0; col < s.w; col++) {
         const p = { col, row };
@@ -272,6 +278,11 @@ function planEnemy(s, enemy) {
         if (!options.some((o) => o.col === col && o.row === row)) options.push({ ...p, cost: 6 });
       }
     }
+  }
+
+  // Kofi's Seal: nothing new walks into the field this turn.
+  if (sealed(s) && !inField(s, origin)) {
+    for (let i = options.length - 1; i > 0; i--) if (inField(s, options[i])) options.splice(i, 1);
   }
 
   let best = null;
@@ -315,6 +326,30 @@ function planEnemy(s, enemy) {
   enemy.col = origin.col;
   enemy.row = origin.row;
   if (approach) moveUnit(s, enemy, approach.pos);
+}
+
+const sealed = (s) => (s.sealUntil ?? 0) >= s.turn;
+
+// The Overseer: two lasers down its best lines, from whichever of its tiles sees most.
+function planOverseer(s, enemy) {
+  const def = ENEMIES[enemy.kind];
+  const lines = [];
+  for (const from of [{ col: enemy.col, row: enemy.row }, ...(enemy.footprint ?? [])]) {
+    for (let dir = 0; dir < 6; dir++) {
+      const intent = { type: 'laser', dir, damage: def.attack.damage, range: def.attack.range, from };
+      lines.push({ intent, score: scoreAttack(s, enemy, intent) });
+    }
+  }
+  lines.sort((a, b) => b.score - a.score);
+  const picks = [];
+  for (const l of lines) {
+    if (l.score <= 0 || picks.length >= 2) break;
+    const hit = intentEffect(s, enemy, l.intent).hits[0]?.unit;
+    if (picks.some((p) => intentEffect(s, enemy, p).hits[0]?.unit === hit)) continue;
+    picks.push(l.intent);
+  }
+  enemy.intents = picks;
+  for (const intent of picks) claim(s, enemy, intent);
 }
 
 // Spore Bloomer: lob a cloud where it poisons the most (it never moves).
@@ -384,6 +419,7 @@ function claim(s, enemy, intent) {
 
 export function enemyPhase(s) {
   claims = new Map();
+  s.scrambles = [];
   // Regrowth: wounded enemies in the fog heal a little.
   if (hasMutation(s, 'regrowth')) {
     for (const e of enemiesOf(s)) if (!ENEMIES[e.kind].boss && e.hp < e.maxHp && !inField(s, e)) e.hp += 1;
@@ -412,10 +448,34 @@ export function enemyPhase(s) {
     if (grown.length) log(s, 'Vines creep across the fog.');
   }
   s.forecasts = (s.script.shifts[s.turn] ?? []).filter((f) => inBounds(s, f) && tileAt(s, f).t !== 'beacon');
+  // The Overseer rewrites the forecast: collapses under squad members standing on unstable ground.
+  for (const boss of enemiesOf(s).filter((e) => ENEMIES[e.kind].rewrites)) {
+    const marks = clonesOf(s).filter((c) => !isStabilised(s, c) && !s.forecasts.some((f) => f.col === c.col && f.row === c.row)).slice(0, ENEMIES[boss.kind].rewrites);
+    for (const c of marks) s.forecasts.push({ type: 'collapse', col: c.col, row: c.row, rewritten: true });
+    if (marks.length) log(s, 'The Overseer rewrites the forecast.');
+  }
+  // Glitches scramble the ground around a squad member in the fog.
+  for (const g of enemiesOf(s).filter((e) => ENEMIES[e.kind].scrambles && !inField(s, e))) {
+    const target = clonesOf(s)
+      .filter((c) => !inField(s, c) && distance(c, g) <= 4)
+      .sort((a, b) => distance(a, g) - distance(b, g) || a.uid - b.uid)[0];
+    if (target) s.scrambles.push({ col: target.col, row: target.row });
+  }
+  // Distorted Echoes copy themselves in the fog.
+  const echoes = enemiesOf(s).filter((e) => ENEMIES[e.kind].duplicates);
+  let count = echoes.length;
+  for (const e of echoes) {
+    if (count >= 6 || inField(s, e)) continue;
+    const spot = neighbors(e).find((n) => inBounds(s, n) && !inField(s, n) && !unitAt(s, n) && !blocksAt(s, n) && !terrainAt(s, n).chasm);
+    if (!spot) continue;
+    spawnEnemy(s, e.kind, spot);
+    count += 1;
+    log(s, 'A Distorted Echo splits in two.');
+  }
   s.spawnMarkers = [...(s.script.spawns[s.turn] ?? [])];
   for (const nest of enemiesOf(s).filter((e) => ENEMIES[e.kind].spawns)) {
     if (s.turn % 2 !== 1) continue;
-    const spot = neighbors(nest).find((n) => inBounds(s, n) && !unitAt(s, n) && !terrainAt(s, n).blocks && !terrainAt(s, n).chasm);
+    const spot = neighbors(nest).find((n) => inBounds(s, n) && !unitAt(s, n) && !blocksAt(s, n) && !terrainAt(s, n).chasm);
     if (spot) s.spawnMarkers.push({ enemy: ENEMIES[nest.kind].spawns, col: spot.col, row: spot.row });
   }
 }
@@ -451,6 +511,10 @@ function executeIntent(s, enemy, intent) {
   for (const hit of eff.hits) {
     if (hit.unit.hp <= 0 || !s.units.includes(hit.unit)) continue;
     if (hit.damage) damage(s, hit.unit, hit.damage, nameOf(enemy), { fromEnemy: true });
+    if (intent.jam && hit.unit.side === 'clone' && s.units.includes(hit.unit)) {
+      hit.unit.jammedUntil = s.turn + 1;
+      log(s, `${nameOf(hit.unit)}'s systems are jammed.`);
+    }
     if (hit.poison && s.units.includes(hit.unit)) {
       poison(s, hit.unit, hit.poison);
       log(s, `${nameOf(hit.unit)} is Poisoned.`);
@@ -471,7 +535,7 @@ function dodges(s, unit) {
   return true; // mid tier and bosses
 }
 
-function resolveShift(s, f) {
+export function resolveShift(s, f) {
   const unit = unitAt(s, f);
   if (unit?.side === 'afg' || unit?.footprint) return;
   const tile = tileAt(s, f);
@@ -480,13 +544,14 @@ function resolveShift(s, f) {
     if (isStabilised(s, f.link)) return;
     const other = unitAt(s, f.link);
     if (other?.side === 'afg' || other?.footprint) return;
-    if (unit && !dodges(s, unit)) moveUnit(s, unit, f.link);
-    if (other && !dodges(s, other)) moveUnit(s, other, f);
+    const warpable = (u) => u && !dodges(s, u) && !(u.side === 'clone' && PEOPLE[u.person].classId === 'riftwalker');
+    if (warpable(unit)) moveUnit(s, unit, f.link);
+    if (warpable(other)) moveUnit(s, other, f);
     return;
   }
 
   if (unit && f.type !== 'mend' && dodges(s, unit)) {
-    const spot = neighbors(unit).find((n) => inBounds(s, n) && !unitAt(s, n) && !terrainAt(s, n).blocks && !terrainAt(s, n).chasm && !isForecast(s, n));
+    const spot = neighbors(unit).find((n) => inBounds(s, n) && !unitAt(s, n) && !blocksAt(s, n) && !terrainAt(s, n).chasm && !isForecast(s, n));
     if (spot) {
       unit.col = spot.col;
       unit.row = spot.row;
@@ -530,7 +595,7 @@ function nearestFogTile(s, from) {
   for (let row = 0; row < s.h; row++) {
     for (let col = 0; col < s.w; col++) {
       const p = { col, row };
-      if (inField(s, p) || unitAt(s, p) || terrainAt(s, p).blocks || terrainAt(s, p).chasm) continue;
+      if (inField(s, p) || unitAt(s, p) || blocksAt(s, p) || terrainAt(s, p).chasm) continue;
       const d = distance(from, p);
       if (!best || d < best.d) best = { p, d };
     }
@@ -622,7 +687,9 @@ export function endTurn(s) {
   if (s.spawnMarkers.length) {
     for (const m of s.spawnMarkers) {
       let at = { col: m.col, row: m.row };
-      if (isStabilised(s, at)) {
+      // Anchor-breakers: only the field itself smothers spawns.
+      const stable = hasMutation(s, 'anchorBreakers') ? inField(s, at) && tileAt(s, at).t !== 'rift' : isStabilised(s, at);
+      if (stable) {
         if (inField(s, at) && hasMutation(s, 'deepSpawn')) {
           at = nearestFogTile(s, at);
           if (!at) continue;
@@ -645,6 +712,25 @@ export function endTurn(s) {
     snapshot(frames, s, 'Spawns');
   }
 
+  // Conveyors carry whatever stands on them one tile along.
+  let carried = false;
+  for (let pass = 0; pass < 2; pass++) {
+    for (const u of [...s.units]) {
+      if (u.static || u.footprint || u.side === 'afg' || u.moved === 'conveyed') continue;
+      const dir = terrainAt(s, u).conveyor;
+      if (dir === undefined) continue;
+      const to = step(u, dir);
+      if (!inBounds(s, to) || blocksAt(s, to) || unitAt(s, to)) continue;
+      moveUnit(s, u, to);
+      u.moved = 'conveyed';
+      carried = true;
+    }
+  }
+  if (carried) {
+    log(s, 'The conveyors grind forward.');
+    snapshot(frames, s, 'Conveyors');
+  }
+
   if (fieldActive(s)) {
     s.fuel -= 1;
     if (s.fuel <= 0) {
@@ -660,7 +746,7 @@ export function endTurn(s) {
       /* steady ground (a Personal Anchor or a pylon) holds the fog off for a turn */
     }
     else if (c.filterLeft > 0) c.filterLeft -= 1; // Fog Filter soaks up the first point
-    else c.corruption += 1;
+    else c.corruption += PEOPLE[c.person].classId === 'riftwalker' ? 2 : 1; // Riftwalkers drink the fog
     if (c.corruption >= CORRUPTION_HOLLOWED) {
       c.side = 'enemy';
       c.kind = 'hollowed';
@@ -682,6 +768,21 @@ export function endTurn(s) {
   }
   if (poisoned.length) snapshot(frames, s, 'Poison');
 
+  for (const c of clonesOf(s).filter((u) => u.downed && s.turn >= u.downed && u.hp <= 0)) {
+    c.downed = 'final';
+    kill(s, c, 'bled out');
+  }
+
+  // Blast doors open and shut on their schedule (a door can't shut on a unit).
+  if (s.doorCycle && s.turn % s.doorCycle === 0) {
+    s.tiles.forEach((tile, i) => {
+      if (tile.t !== 'door') return;
+      if (!tile.closed && unitAt(s, { col: i % s.w, row: Math.floor(i / s.w) })) return;
+      tile.closed = !tile.closed;
+    });
+    log(s, 'The blast doors cycle.');
+  }
+
   for (const sv of s.units.filter((u) => u.kind === 'survivor')) {
     if (inField(s, sv)) {
       s.units = s.units.filter((u) => u !== sv);
@@ -696,12 +797,16 @@ export function endTurn(s) {
   s.afgMoved = false;
   s.afgExtra = 0;
   s.stretch = null;
+  s.linger = null;
+  s.contract = false;
+  s.deepForecast = false;
   for (const u of s.units) {
     u.disoriented = false;
     u.rootedUsed = false;
     u.braced = false;
     u.marked = false;
     u.anchor = 0;
+    u.revealed = false;
     u.moved = false;
     u.acted = false;
   }
@@ -714,6 +819,7 @@ export function endTurn(s) {
   }
   if (!s.over) {
     s.phase = 'player';
+    s.afgStart = afgOf(s) ? { col: afgOf(s).col, row: afgOf(s).row } : null;
     snapshot(frames, s, `Turn ${s.turn}`);
   } else {
     snapshot(frames, s, 'Mission over');

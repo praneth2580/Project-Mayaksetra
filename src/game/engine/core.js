@@ -30,7 +30,9 @@ export function fieldActive(s) {
 export function inField(s, p) {
   if (!fieldActive(s)) return false;
   const afg = afgOf(s);
-  const radius = s.fieldRadius ?? FIELD_RADIUS;
+  // Lena's Contract shrinks the field; her Linger keeps the old area steady for a turn.
+  const radius = s.contract ? 1 : s.fieldRadius ?? FIELD_RADIUS;
+  if (s.linger && distance(s.linger, p) <= radius) return true;
   if (s.stretch) {
     if (distance(step(afg, s.stretch.dir, 2), p) <= radius) return true;
     if (!s.stretch.keep) return false;
@@ -111,6 +113,15 @@ export function damage(s, unit, amount, cause = 'attack', { fromEnemy = false } 
     log(s, `${nameOf(unit)}'s shield absorbs the hit.`);
     return;
   }
+  if (unit.side === 'afg' && s.contract) {
+    log(s, 'The contracted field shields the AFG.');
+    return;
+  }
+  const guard = ENEMIES[unit.kind]?.shieldedBy;
+  if (unit.side === 'enemy' && guard && s.units.some((u) => u.kind === guard)) {
+    log(s, `The firewall absorbs the hit on ${nameOf(unit)}.`);
+    return;
+  }
   let dmg = amount;
   if (unit.marked) dmg += 1;
   if (unit.braced && !(fromEnemy && hasMutation(s, 'braceBreaker'))) dmg -= unit.braced === 2 ? 2 : 1;
@@ -142,6 +153,14 @@ export function kill(s, unit, cause) {
   }
 
   const wasInField = inField(s, unit);
+  // With Dr. Hale deployed, a clone at 0 HP is Downed for a turn instead of dying (falls and shifts still kill).
+  const hale = s.units.some((u) => u.side === 'clone' && u !== unit && u.hp > 0 && PEOPLE[u.person].passive === 'downed');
+  if (unit.side === 'clone' && hale && !unit.downed && cause !== 'chasm' && cause !== 'shift') {
+    unit.hp = 0;
+    unit.downed = s.turn + 1;
+    log(s, `${PEOPLE[unit.person].name} is Downed. Revive them by the end of next turn.`);
+    return;
+  }
   s.units = s.units.filter((u) => u !== unit);
 
   if (unit.side === 'clone') {
@@ -195,6 +214,11 @@ export function isPushable(s, unit) {
 // stop it and deal bump damage; chasms swallow ground units.
 export function push(s, unit, dir, dist = 1, by = null) {
   if (!unit || !isPushable(s, unit)) return;
+  // A Glitch's scramble zone sends pushes the other way.
+  if ((s.scrambles ?? []).some((z) => distance(z, unit) <= 1)) {
+    dir = (dir + 3) % 6;
+    log(s, `The scramble field reverses the push on ${nameOf(unit)}.`);
+  }
   if (unit.side === 'enemy' && hasMutation(s, 'rootedClaws') && !unit.rootedUsed) {
     unit.rootedUsed = true;
     log(s, `${nameOf(unit)} digs in its rooted claws.`);

@@ -474,7 +474,7 @@ function drawUnit(ctx, s, u, view, tick) {
     ctx.fillStyle = ring;
     drawEllipse(ctx, base.x, base.y + 3, rx + 1, 6, false);
   }
-  if (u.side === 'afg' && u.hp <= 0) ctx.globalAlpha = 0.45;
+  if ((u.side === 'afg' || u.side === 'clone') && u.hp <= 0) ctx.globalAlpha = 0.45; // a wrecked AFG, a Downed clone
   ctx.drawImage(view.anim?.flash.has(u.uid) ? flashOf(img) : img, x, y, img.width * big, img.height * big);
   ctx.globalAlpha = 1;
 }
@@ -811,6 +811,26 @@ export function drawBoard(ctx, s, view, tick) {
     }
   }
 
+  // Scramble zones: pushes inside them go the other way.
+  for (const z of s.scrambles ?? []) {
+    for (const p of [z, ...neighbors(z)]) if (p.col >= 0 && p.row >= 0 && p.col < s.w && p.row < s.h) outlineTile(ctx, p, tick % 2 ? '#ff3cf0' : '#a8336f');
+    const c = center(z);
+    drawIcon(ctx, 'warp', '#ff3cf0', c.x, c.y - 4);
+  }
+  // Deep Forecast: next turn's shifts and spawns, faded.
+  if (s.deepForecast) {
+    ctx.globalAlpha = 0.45;
+    for (const f of s.script.shifts[s.turn + 1] ?? []) {
+      const c = center(f);
+      drawIcon(ctx, f.type, SHIFT_COLOURS[f.type], c.x, c.y);
+    }
+    for (const m of s.script.spawns[s.turn + 1] ?? []) {
+      const c = center(m);
+      drawIcon(ctx, 'spawn', '#ff4fa8', c.x, c.y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
   // Enemy attacks: a small chevron on the enemy's tile edge shows which way it will strike,
   // and corner brackets mark the tiles it will hit. The full path and the damage show for
   // the enemy you tap (or its victim), or for every enemy with Threats on.
@@ -857,6 +877,9 @@ export function drawBoard(ctx, s, view, tick) {
     const cu = center(u);
     if (isRooted(s, u)) drawIcon(ctx, 'root', '#8fe36a', cu.x - 14, cu.y + 8);
     if (u.poison > 0) drawIcon(ctx, 'poison', '#c8e04a', cu.x - 14, cu.y - 2);
+    if (u.marked) drawIcon(ctx, 'mark', '#ffd65c', cu.x + 14, cu.y - 2);
+    if ((u.jammedUntil ?? 0) >= s.turn) drawIcon(ctx, 'jam', '#ff3cf0', cu.x - 14, cu.y - 12);
+    if (u.side === 'clone' && u.hp <= 0) drawIcon(ctx, 'skull', '#ff5a5a', cu.x, cu.y - 30);
     if (u.side === 'clone') {
       if (u.shielded) drawIcon(ctx, 'shield', '#7fd6ff', cu.x + 14, cu.y + 8);
       continue;

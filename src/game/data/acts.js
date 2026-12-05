@@ -2,6 +2,7 @@
 // See docs/07_story_and_campaign.md.
 import { ACT1_INTRO, act1Epilogue } from './missions/act1.js';
 import { ACT2_INTRO, act2Epilogue } from './missions/act2.js';
+import { ACT3_INTRO, act3Epilogue } from './missions/act3.js';
 
 export const ACTS = {
   1: {
@@ -21,6 +22,15 @@ export const ACTS = {
     first: 'a2m1',
     intro: ACT2_INTRO,
     epilogue: act2Epilogue,
+  },
+  3: {
+    title: 'The Fractured Lab',
+    subtitle: 'What really happened',
+    biome: 'lab',
+    quota: 18,
+    first: 'a3m1',
+    intro: ACT3_INTRO,
+    epilogue: act3Epilogue,
   },
 };
 

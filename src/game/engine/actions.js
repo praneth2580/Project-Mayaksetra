@@ -1,6 +1,6 @@
 // Player actions during the player phase, plus outcome previews.
 import { neighbors } from '../hex.js';
-import { afgOf, enterTile, fieldActive, inBounds, isRooted, log, nameOf, posToIdx, push, reachable, terrainAt, unitAt, unitById } from './core.js';
+import { afgOf, blocksAt, enterTile, fieldActive, inBounds, isRooted, log, nameOf, posToIdx, push, reachable, terrainAt, unitAt, unitById } from './core.js';
 import { SKILLS, skillsFor } from './skills.js';
 import { checkOver } from './turn.js';
 
@@ -10,7 +10,8 @@ export function moveTargets(s, unit) {
 }
 
 export function skillTargets(s, unit, skillId) {
-  if (unit.side !== 'clone' || unit.acted || s.phase !== 'player') return [];
+  if (unit.side !== 'clone' || unit.acted || s.phase !== 'player' || unit.hp <= 0) return [];
+  if ((unit.jammedUntil ?? 0) >= s.turn && !SKILLS[skillId].universal) return []; // jammed by a Glitch
   if (!skillsFor(unit).includes(skillId)) return [];
   return SKILLS[skillId].targets(s, unit);
 }
@@ -18,7 +19,7 @@ export function skillTargets(s, unit, skillId) {
 export function afgTargets(s) {
   if ((s.afgMoved && !(s.afgExtra > 0)) || !fieldActive(s) || s.phase !== 'player') return [];
   const afg = afgOf(s);
-  const ok = (p) => inBounds(s, p) && !unitAt(s, p) && !terrainAt(s, p).blocks && !terrainAt(s, p).chasm;
+  const ok = (p) => inBounds(s, p) && !unitAt(s, p) && !blocksAt(s, p) && !terrainAt(s, p).chasm;
   const near = neighbors(afg).filter(ok).map(({ col, row }) => ({ col, row }));
   if (!s.afgUpgrades?.includes('treads')) return near;
   // Overdrive Treads: a second step from any free first step.

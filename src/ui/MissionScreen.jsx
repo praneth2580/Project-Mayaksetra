@@ -80,6 +80,9 @@ function cloneDetails(u, state) {
   if (u.shielded) status.push('shielded');
   if (u.braced) status.push('braced');
   if (isRooted(state, u)) status.push("Rooted: can't move this turn");
+  if ((u.jammedUntil ?? 0) >= state.turn) status.push('Jammed: skills offline this turn');
+  if (u.hp <= 0) status.push('Downed: revive by the end of next turn');
+  if ((u.cloakUntil ?? 0) >= state.turn) status.push('Cloaked');
   if (u.poison > 0) status.push(`Poisoned: 1 damage a turn for ${u.poison} more turn${u.poison > 1 ? 's' : ''}`);
   return {
     title: p.name,
@@ -319,6 +322,9 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
                 {fog && <Badge icon="fog" title="In the fog" />}
                 {u.poison > 0 && <Badge icon="poison" tone="severe" value={u.poison} title="Poisoned" />}
                 {isRooted(shown, u) && <Badge icon="root" title="Rooted: can't move this turn" />}
+                {u.hp <= 0 && <Badge icon="skull" blink title="Downed" />}
+                {(u.jammedUntil ?? 0) >= shown.turn && <Badge icon="daze" tone="caution" title="Jammed" />}
+                {(u.cloakUntil ?? 0) >= shown.turn && <Badge icon="eye" title="Cloaked" />}
                 {u.shielded && <Badge icon="shield" title="Shielded" />}
                 {u.braced && <Badge icon="brace" title="Braced" />}
                 {isDone(u) ? (
@@ -672,6 +678,14 @@ function Info({ state, tile, onClose, onHold }) {
     </span>,
   );
   text.push(`${terrain.label}${terrain.info ? `: ${terrain.info}` : ''}${t.t === 'ore' ? ` (${t.ore} left)` : ''}`);
+  if (t.t === 'door' && state.doorCycle) {
+    const next = Math.ceil(state.turn / state.doorCycle) * state.doorCycle;
+    rows.push(
+      <span key="door" className="info__row muted">
+        <Icon name="turns" size={10} /> {t.closed ? 'shut' : 'open'} · {t.closed ? 'opens' : 'shuts'} at end of turn {next}
+      </span>,
+    );
+  }
 
   if (forecast) {
     const sh = SHIFT[forecast.type];

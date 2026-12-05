@@ -13,5 +13,7 @@ export const MUTATIONS = {
   bombSense: { name: 'Bomb-sense', skills: ['charge'], weight: 1.5, minAct: 2, text: 'Enemies back away from bombs just before they explode.' },
   braceBreaker: { name: 'Brace-breaker', skills: ['brace', 'bulwark', 'shield'], weight: 1, minAct: 2, text: 'Enemy attacks ignore Brace.' },
   pylonHunters: { name: 'Structure Hunters', skills: ['anchorSpike', 'turret', 'barricade'], weight: 1, minAct: 2, text: 'Enemies go after your pylons and turrets first.' },
+  cloakPiercers: { name: 'Cloak-piercers', skills: ['cloak', 'plantLure', 'taunt'], weight: 1, minAct: 3, text: 'Enemies ignore lures and see through cloaks.' },
+  anchorBreakers: { name: 'Anchor-breakers', skills: ['personalAnchor', 'seal', 'linger', 'stretch', 'anchorSpike'], weight: 0.8, minAct: 3, text: 'Spawns ignore pylons and Personal Anchors.' },
   fieldHunters: { name: 'Field Hunters', stat: 'fieldKills', weight: 0.6, minAct: 2, text: 'Enemies that start inside the field move 1 tile further.' },
 };

@@ -42,11 +42,12 @@ Every enemy also has a **tier** that decides how it handles reality shifts (see 
 ## The Fractured Lab (Act 3)
 | Enemy | Tier | HP | Body | Fog power | Notes |
 |---|---|---|---|---|---|
-| **Sentient Glitch** | Mid | 2 | Zap, 1 damage; **Jams** a clone's skill for 1 turn | **Scramble:** reverses push directions in an area (announced) | Your own push could backfire |
-| **Distorted Echo** | Mid | 1 | Copies the last clone attack that hit it | **Duplicates** each turn in the fog | Pull it into the field fast |
-| **Phase Lurker** | Mid | 3 | Ambush, 3 damage | **Invisible** in the fog | Flare or the field reveals it |
-| **Security Drone** | Machine | 2 | Laser line, 2 damage | — | Old human tech, so it never dodges shifts |
-| **Boss: The Overseer** | — | — | The lab's AI | Rewrites the shift forecast every turn (always announced) | — |
+| **Sentient Glitch** | Mid | 2 | Zap: adjacent, 1 damage, and the clone's skills are **Jammed** for its next turn | **Scramble:** marks the ground around a squad member in the fog; pushes there go the opposite way until next turn (shown in magenta) | Your own push could backfire |
+| **Distorted Echo** | Mid | 1 | Mimic: adjacent, 1 damage | **Duplicates** every turn in the fog, up to six echoes | Pull them into the field fast; kill the first one |
+| **Phase Lurker** | Mid | 3 | Ambush: adjacent, 3 damage | **Invisible** in the fog, attack included | The field, a Flare, Deep Forecast or a hit reveals it |
+| **Security Drone** | Machine | 2 | Laser: straight line, range 4, 2 damage to the first thing it hits. Physical, so it works in the field | — | Old human tech: never dodges shifts |
+| **Firewall Node** | Machine | 2 | Stationary | — | While any stands, the Overseer can't be damaged |
+| **Boss: The Overseer** | — | 8 | Fills 3 tiles. Twin lasers: two lines, range 6, 2 damage each | **Rewrite:** every turn, adds collapses under up to two squad members on unstable ground (always announced) | Destroy the Firewall Nodes first |
 
 ## The Epicentre (Act 4)
 | Enemy | Tier | HP | Body | Fog power | Notes |

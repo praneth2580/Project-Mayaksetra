@@ -411,6 +411,8 @@ export const ICONS = {
   skull: ['..xxx..', '.xxxxx.', 'xkxxxkx', 'xxxxxxx', '.xxkxx.', '.x.x.x.', '.......'],
   fizzle: ['x.....x', '.x...x.', '..x.x..', '...x...', '..x.x..', '.x...x.', 'x.....x'],
   shield: ['.xxxxx.', 'xkkkkkx', 'xkxxxkx', 'xkxxxkx', '.xkxkx.', '..xkx..', '...x...'],
+  mark: ['...x...', '.xxxxx.', '.x.x.x.', 'xxx.xxx', '.x.x.x.', '.xxxxx.', '...x...'],
+  jam: ['x...x..', '.x.x.x.', '..x...x', '.......', 'x...x..', '.x.x.x.', '..x...x'],
   root: ['x.....x', '.x...x.', '.x.x.x.', '..xxx..', '...x...', '..x.x..', '.x...x.'],
   poison: ['...x...', '..xxx..', '.xxxxx.', '.xxkxx.', 'xxkxxxx', 'xxxxxxx', '.xxxxx.'],
 };

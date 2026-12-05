@@ -34,10 +34,10 @@ Reality shifts turn fog tiles into chasm, rock, sludge or ground, or warp them. 
 - **Teaches:** area denial, terrain that changes even without shifts.
 
 ### Act 3: The Fractured Lab
-- **Look:** ruins of the experiment facility. Cold greys and glitch-magenta.
+- **Look:** ruins of the experiment facility. Cold grey floor plates, steel crates for walls, magenta chemical spills, a dark violet fog with magenta mist.
 - **Special tiles:**
-  - **Conveyor:** moves any unit on it 1 tile in its direction at the end of each turn.
-  - **Blast door:** opens and closes on a visible schedule.
+  - **Conveyor** (`>` east, `<` west): moves any unit on it 1 tile that way at the end of each turn (after spawns), if the next tile is free. Drawn as a metal belt with yellow chevrons.
+  - **Blast door** (`D`): shuts and opens at the end of every 2nd turn (set per mission). Shut, it blocks movement, pushes and lasers like rock; it can't shut on a unit. The info box says when it next changes.
 - **Teaches:** timing, planning around machinery.
 
 ### Act 4: The Epicentre
