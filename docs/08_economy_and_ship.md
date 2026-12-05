@@ -41,9 +41,16 @@ Company quota met? ──► Company supplies ore ◄── less ore if you defy
 
 ## The company quota
 
-- **What it is:** the company demands an amount of ore each act.
-- **If you meet it:** more ore supplied, so more fuel and longer missions. Better supplies, and the company path (Gregor Stahl's template). But a higher Planet Wound.
-- **If you miss it:** less ore supplied, so **shorter missions.** Harsher orders, possible template confiscation, and the rebellion path.
+- **What it is:** the company demands an amount of ore each act (12 in Act 1), expected to arrive at a steady pace across its 10 missions.
+- **If you meet it:** better supplies, story branches toward the company path (Gregor Stahl's template), and a higher Planet Wound.
+- **If you fall behind, sanctions build up slowly:**
+  1. **Grace period:** deliveries are first judged at the end of mission 4.
+  2. **Tolerance:** being up to 2 ore behind the expected pace still counts as on track.
+  3. **Warning,** then **final warning:** the first two times you're behind, nothing is cut.
+  4. **Fuel cuts:** after that, each mission behind cuts the fuel supplied for missions by 1 more turn, up to a maximum of 3.
+  5. **Recovery:** each mission you're back on track removes one step.
+- Even a player who never delivers anything is first warned at the end of mission 4 and loses their first turn of fuel only after mission 6.
+- Missing the quota badly can also lead to harsher orders, template confiscation and the rebellion path *(story, Act 2 onward)*.
 
 ## The ship (between missions)
 

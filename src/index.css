@@ -200,6 +200,10 @@ p {
   padding-left: 8px;
   color: var(--accent);
 }
+.note--severe {
+  border-color: var(--sev-severe);
+  color: var(--sev-severe);
+}
 .note--warn {
   border-color: var(--danger);
   color: var(--danger);

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { MISSIONS_PER_ACT } from '../game/constants.js';
+import { QUOTA_GRACE_MISSIONS } from '../game/constants.js';
+import { fuelCut, quotaExpected, quotaOnTrack, standingText, strikesAfter } from '../game/campaign.js';
 import { PEOPLE } from '../game/data/people.js';
 import { StatusBar } from './Ship.jsx';
 import { PersonSprite } from './SpriteImg.jsx';
@@ -7,8 +8,16 @@ import { PersonSprite } from './SpriteImg.jsx';
 export default function Debrief({ campaign, report, onDeliver }) {
   const [amount, setAmount] = useState(0);
   const { outcome, bonuses, deaths, medbay, unlocked } = report;
-  const expected = Math.ceil((campaign.quota.target * campaign.completed.length) / MISSIONS_PER_ACT);
+  const expected = quotaExpected(campaign);
   const after = campaign.quota.delivered + amount;
+  const onTrack = quotaOnTrack(campaign, after);
+  const next = strikesAfter(campaign, after);
+  const grace = campaign.completed.length < QUOTA_GRACE_MISSIONS; // this debrief's delivery is not judged
+  const outlook = grace
+    ? `Grace period: the Consortium first judges your deliveries at the end of mission ${QUOTA_GRACE_MISSIONS}.`
+    : next === 0
+      ? 'The Consortium is satisfied.'
+      : standingText(next);
 
   return (
     <div className="screen">
@@ -35,7 +44,7 @@ export default function Debrief({ campaign, report, onDeliver }) {
             <b>Consortium quota</b>
             <StatusBar campaign={campaign} />
             <p className="muted">
-              Deliver ore to stay on track ({expected} expected by now). Fall behind and your fuel supply is cut by 2 turns. Ore you keep pays for reprints.
+              About {expected} expected by now. Falling behind earns a warning, then a final warning, then fuel cuts that grow a turn at a time. Catching up undoes them. Ore you keep pays for reprints.
             </p>
             <div className="stepper">
               <button className="btn" onClick={() => setAmount(Math.max(0, amount - 1))}>
@@ -45,10 +54,14 @@ export default function Debrief({ campaign, report, onDeliver }) {
               <button className="btn" onClick={() => setAmount(Math.min(campaign.ore, amount + 1))}>
                 +
               </button>
-              <span className={after >= expected ? 'ok' : 'warn'}>
-                → {after}/{campaign.quota.target} {after >= expected ? 'on track' : 'behind'}
+              <span className={onTrack ? 'ok' : 'warn'}>
+                → {after}/{campaign.quota.target} {onTrack ? 'on track' : 'behind'}
               </span>
             </div>
+            <p className={next >= 3 && !grace ? 'warn' : next > 0 && !grace ? 'sev-severe' : 'ok'}>
+              {outlook}
+              {!grace && fuelCut(next) > 0 ? ` Next mission: ${fuelCut(next)} less fuel.` : ''}
+            </p>
           </article>
 
           <article className="panel">

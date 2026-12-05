@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { emergencyPrint, fuelFor, needsEmergencyPrint, quotaOnTrack, readyPeople, reprint } from '../game/campaign.js';
+import { emergencyPrint, fuelCut, fuelFor, needsEmergencyPrint, quotaOnTrack, readyPeople, reprint, standingText } from '../game/campaign.js';
 import { MISSIONS } from '../game/data/missions/act1.js';
 import { MUTATIONS } from '../game/data/mutations.js';
 import { CLASSES, PEOPLE } from '../game/data/people.js';
@@ -9,7 +9,8 @@ import { PersonSprite } from './SpriteImg.jsx';
 const TABS = ['Bridge', 'Clones', 'Med Bay', 'Comms', 'Planet'];
 
 export function StatusBar({ campaign }) {
-  const onTrack = quotaOnTrack(campaign);
+  const strikes = campaign.strikes ?? 0;
+  const quotaClass = strikes >= 3 ? 'warn' : strikes > 0 || !quotaOnTrack(campaign) ? 'sev-severe' : 'ok';
   return (
     <div className="status">
       <span>
@@ -20,7 +21,7 @@ export function StatusBar({ campaign }) {
       </span>
       <span>
         <span className="label">Quota</span>{' '}
-        <b className={onTrack ? 'ok' : 'warn'}>
+        <b className={quotaClass}>
           {campaign.quota.delivered}/{campaign.quota.target}
         </b>
       </span>
@@ -71,7 +72,6 @@ export default function Ship({ campaign, onChange, onPickMission, onActEnd, onTi
 }
 
 function Bridge({ campaign, onChange, onPick, onActEnd }) {
-  const onTrack = quotaOnTrack(campaign);
   const ready = readyPeople(campaign).length;
   if (campaign.actComplete) {
     return (
@@ -98,7 +98,7 @@ function Bridge({ campaign, onChange, onPick, onActEnd }) {
           </button>
         </p>
       )}
-      {!onTrack && <p className="note note--warn">Behind on quota: the Consortium has cut your fuel supply.</p>}
+      {standingText(campaign.strikes) && <p className={`note ${fuelCut(campaign.strikes) ? 'note--warn' : 'note--severe'}`}>{standingText(campaign.strikes)}</p>}
       <div className="grid">
         {campaign.available.map((id) => {
           const m = MISSIONS[id];

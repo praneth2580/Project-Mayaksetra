@@ -1,6 +1,6 @@
 // Campaign state between missions: ore, the Planet Wound, the company quota,
 // the roster of templates, story flags, and the planet's learned mutations.
-import { MEDBAY_MISSIONS, MISSIONS_PER_ACT, QUOTA_ACT1, QUOTA_MISSED_FUEL_PENALTY, START_ORE } from './constants.js';
+import { MEDBAY_MISSIONS, MISSIONS_PER_ACT, QUOTA_ACT1, QUOTA_GRACE_MISSIONS, QUOTA_TOLERANCE, SANCTION_FUEL_CUT, START_ORE } from './constants.js';
 import { MUTATIONS } from './data/mutations.js';
 import { PEOPLE, STARTING_ROSTER } from './data/people.js';
 import { MISSIONS } from './data/missions/act1.js';
@@ -17,6 +17,7 @@ export function createCampaign() {
     ore: START_ORE,
     wound: 0,
     quota: { target: QUOTA_ACT1, delivered: 0 },
+    strikes: 0, // company standing: 0 fine, 1 warning, 2 final warning, 3+ fuel cuts
     roster: Object.fromEntries(STARTING_ROSTER.map((id) => [id, newRecord()])),
     lostTemplates: [],
     flags: {},
@@ -43,7 +44,9 @@ export function saveCampaign(c) {
 export function loadCampaign() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    // Fill in fields added since older saves were written.
+    return { strikes: 0, ...JSON.parse(raw) };
   } catch {
     return null;
   }
@@ -59,19 +62,43 @@ export function clearSave() {
 
 // ---------- Company and fuel ----------
 
-export function quotaOnTrack(c) {
-  const expected = Math.ceil((c.quota.target * c.completed.length) / MISSIONS_PER_ACT);
-  return c.quota.delivered >= expected;
+export function quotaExpected(c) {
+  return Math.ceil((c.quota.target * c.completed.length) / MISSIONS_PER_ACT);
+}
+
+// On track if no more than a couple of ore behind what's expected by now.
+export function quotaOnTrack(c, delivered = c.quota.delivered) {
+  return delivered >= quotaExpected(c) - QUOTA_TOLERANCE;
+}
+
+// What the company thinks of you after a delivery: one step worse if behind,
+// one step better if on track, and nothing at all during the grace period.
+export function strikesAfter(c, delivered = c.quota.delivered) {
+  const strikes = c.strikes ?? 0;
+  if (c.completed.length < QUOTA_GRACE_MISSIONS) return strikes; // still in the grace period
+  if (quotaOnTrack(c, delivered)) return Math.max(0, strikes - 1);
+  return Math.min(SANCTION_FUEL_CUT.length - 1, strikes + 1);
+}
+
+export const fuelCut = (strikes) => SANCTION_FUEL_CUT[Math.min(strikes ?? 0, SANCTION_FUEL_CUT.length - 1)];
+
+// How the company's standing reads to the player.
+export function standingText(strikes) {
+  if (!strikes) return null;
+  if (strikes === 1) return 'Consortium warning: you are behind on the quota.';
+  if (strikes === 2) return 'Final warning: fall further behind and your fuel supply will be cut.';
+  return `Sanctioned: the Consortium has cut your fuel supply by ${fuelCut(strikes)}.`;
 }
 
 export function fuelFor(c, missionId) {
   const m = MISSIONS[missionId];
-  return Math.max(2, m.fuel - (quotaOnTrack(c) ? 0 : QUOTA_MISSED_FUEL_PENALTY));
+  return Math.max(2, m.fuel - fuelCut(c.strikes));
 }
 
 export function deliverOre(c, amount) {
   const n = Math.max(0, Math.min(amount, c.ore));
-  return { ...c, ore: c.ore - n, quota: { ...c.quota, delivered: c.quota.delivered + n } };
+  const delivered = c.quota.delivered + n;
+  return { ...c, ore: c.ore - n, quota: { ...c.quota, delivered }, strikes: strikesAfter(c, delivered) };
 }
 
 // ---------- Roster ----------
