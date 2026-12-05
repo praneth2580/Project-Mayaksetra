@@ -4,6 +4,7 @@
 
 Every clone is a copy of a **real person**, printed from that person's **genetic template.**
 
+- **Clones fight from inside mechs.** Each class has its own mech frame, painted in its pilot's colour. When a mech is destroyed, the clone inside dies with it.
 - **Unlocking a clone means getting a person's template.** Templates come from the story: rescuing someone alive, recovering remains, finding records, or making a choice.
 - **Each person belongs to a class** (their role) and has a fixed **kit** of two skills.
 - **The number of people per class is flexible.** Classes grow or shrink as the story needs.
@@ -28,10 +29,10 @@ Every clone is a copy of a **real person**, printed from that person's **genetic
 
 | Class | Role | Availability |
 |---|---|---|
-| **Heavy** | Frontline; pushes enemies | Start |
-| **Scout** | Fast; pulls enemies; reveals information | Start |
-| **Engineer** | Builds; controls terrain; maintains the AFG | Start |
-| **Medic** | Heals; cleanses corruption; moves allies to safety | Start |
+| **Heavy** | Frontline; pushes enemies. *Mech: a wide brawler with huge shoulders and fists* | Start |
+| **Scout** | Fast; pulls enemies; reveals information. *Mech: a tall, slim walker with twin antennas* | Start |
+| **Engineer** | Builds; controls terrain; maintains the AFG. *Mech: a squat tracked rig with claw arms* | Start |
+| **Medic** | Heals; cleanses corruption; moves allies to safety. *Mech: a round white hover pod with a red cross* | Start |
 | **Warden** | Bends the shape of the field | Story choice, Act 2 |
 | **Riftwalker** | Uses distortion deliberately (fog only, corrupts faster) | Story choice, Act 3 |
 | **Infiltrator** | Stealth and sabotage | Story choice, Act 3 |

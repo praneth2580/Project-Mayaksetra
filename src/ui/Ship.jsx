@@ -28,11 +28,12 @@ export function StatusBar({ campaign }) {
   );
 }
 
+// Landscape layout: ship name, status and room tabs down the left, the room on the right.
 export default function Ship({ campaign, onChange, onPickMission, onActEnd }) {
   const [tab, setTab] = useState('Bridge');
   return (
     <div className="screen ship">
-      <header className="ship__head">
+      <aside className="ship__nav">
         <h1>MCV Dhruva</h1>
         <StatusBar campaign={campaign} />
         <nav className="tabs">
@@ -42,8 +43,8 @@ export default function Ship({ campaign, onChange, onPickMission, onActEnd }) {
             </button>
           ))}
         </nav>
-      </header>
-      <main className="ship__body">
+      </aside>
+      <main className="pane">
         {tab === 'Bridge' && <Bridge campaign={campaign} onChange={onChange} onPick={onPickMission} onActEnd={onActEnd} />}
         {tab === 'Clones' && <Clones campaign={campaign} onChange={onChange} />}
         {tab === 'Med Bay' && <MedBay campaign={campaign} />}
@@ -59,16 +60,16 @@ function Bridge({ campaign, onChange, onPick, onActEnd }) {
   const ready = readyPeople(campaign).length;
   if (campaign.actComplete) {
     return (
-      <section className="stack">
+      <>
         <p>Act 1 is complete. The Overgrowth awaits in Act 2, coming soon.</p>
         <button className="btn btn--primary" onClick={onActEnd}>
           Read the Act 1 ending
         </button>
-      </section>
+      </>
     );
   }
   return (
-    <section className="stack">
+    <>
       <p className="muted">
         Act 1 · Crystal Flats · Mission {campaign.completed.length + 1} of 10
         {campaign.available.length > 1 ? ' · Choose one. The other path closes.' : ''}
@@ -83,46 +84,48 @@ function Bridge({ campaign, onChange, onPick, onActEnd }) {
         </p>
       )}
       {!onTrack && <p className="note note--warn">Behind on quota: the Consortium has cut your fuel supply.</p>}
-      {campaign.available.map((id) => {
-        const m = MISSIONS[id];
-        return (
-          <article key={id} className="panel mission-card">
-            <div className="mission-card__top">
-              <span className="chip">{m.type}</span>
-              {m.choice && <span className={`chip ${m.choice === 'Company order' ? 'chip--company' : 'chip--crew'}`}>{m.choice}</span>}
-            </div>
-            <h2>{m.title}</h2>
-            <p className="muted">{m.location}</p>
-            <p>{m.pitch}</p>
-            <p className="muted">
-              Fuel supplied: {fuelFor(campaign, id)} turns · Evac on turn {m.endTurn}
-            </p>
-            <button className="btn btn--primary" disabled={!ready} onClick={() => onPick(id)}>
-              {ready ? 'Briefing ▸' : 'No clones ready: reprint in Clones'}
-            </button>
-          </article>
-        );
-      })}
-    </section>
+      <div className="grid">
+        {campaign.available.map((id) => {
+          const m = MISSIONS[id];
+          return (
+            <article key={id} className="panel mission-card">
+              <div>
+                <span className="chip">{m.type}</span>
+                {m.choice && <span className={`chip ${m.choice === 'Company order' ? 'chip--company' : 'chip--crew'}`}>{m.choice}</span>}
+              </div>
+              <h2>{m.title}</h2>
+              <p className="muted">{m.location}</p>
+              <p>{m.pitch}</p>
+              <p className="muted">
+                Fuel supplied: {fuelFor(campaign, id)} turns · Evac on turn {m.endTurn}
+              </p>
+              <button className="btn btn--primary" disabled={!ready} onClick={() => onPick(id)}>
+                {ready ? 'Briefing ▸' : 'No clones ready: reprint in Clones'}
+              </button>
+            </article>
+          );
+        })}
+      </div>
+    </>
   );
 }
 
 function Clones({ campaign, onChange }) {
   return (
-    <section className="stack">
+    <div className="grid">
       {Object.entries(campaign.roster).map(([id, rec]) => {
         const p = PEOPLE[id];
         const lost = campaign.lostTemplates.includes(id);
         return (
           <article key={id} className={`panel person ${rec.status !== 'ready' ? 'person--out' : ''}`}>
-            <PersonSprite person={id} scale={3} />
+            <PersonSprite person={id} scale={2} />
             <div className="person__body">
               <b>{p.name}</b>
               <span className="muted">
                 {CLASSES[p.classId].label} · {p.title}
               </span>
               <span className="muted">
-                HP {p.hp} · Move {p.move} · {p.skills.map((s) => SKILLS[s].name).join(', ')}
+                ♥{p.hp} · Move {p.move} · {p.skills.map((s) => SKILLS[s].name).join(', ')}
               </span>
               <span>
                 {rec.status === 'ready' && <span className="ok">Ready</span>}
@@ -131,16 +134,16 @@ function Clones({ campaign, onChange }) {
                 {rec.deaths > 0 && <span className="muted"> · Died {rec.deaths}×</span>}
               </span>
               {rec.memories.length > 0 && <span className="memory">"{rec.memories[rec.memories.length - 1]}"</span>}
+              {rec.status === 'dead' && !lost && (
+                <button className="btn btn--small" disabled={campaign.ore < p.reprint} onClick={() => onChange(reprint(campaign, id))}>
+                  Reprint ({p.reprint} ore)
+                </button>
+              )}
             </div>
-            {rec.status === 'dead' && !lost && (
-              <button className="btn" disabled={campaign.ore < p.reprint} onClick={() => onChange(reprint(campaign, id))}>
-                Reprint ({p.reprint} ore)
-              </button>
-            )}
           </article>
         );
       })}
-    </section>
+    </div>
   );
 }
 
@@ -148,32 +151,34 @@ function MedBay({ campaign }) {
   const patients = Object.entries(campaign.roster).filter(([, r]) => r.status === 'medbay');
   if (!patients.length) return <p className="muted">The Med Bay is empty. Clones who end a mission corrupted rest here before they can deploy again.</p>;
   return (
-    <section className="stack">
+    <div className="grid">
       {patients.map(([id, r]) => (
         <article key={id} className="panel person">
-          <PersonSprite person={id} scale={3} />
+          <PersonSprite person={id} scale={2} />
           <div className="person__body">
             <b>{PEOPLE[id].name}</b>
             <span className="warn">Recovering: {r.medbay} mission(s)</span>
           </div>
         </article>
       ))}
-    </section>
+    </div>
   );
 }
 
 function Comms({ campaign }) {
   const memories = Object.entries(campaign.roster).flatMap(([id, r]) => r.memories.map((m) => ({ id, m })));
   return (
-    <section className="stack">
+    <>
       <h2>Recovered fragments</h2>
       {campaign.fragments.length ? (
-        campaign.fragments.map((f, i) => (
-          <article key={i} className="panel">
-            <b>{f.title}</b>
-            <p>{f.text}</p>
-          </article>
-        ))
+        <div className="grid">
+          {campaign.fragments.map((f, i) => (
+            <article key={i} className="panel">
+              <b>{f.title}</b>
+              <p>{f.text}</p>
+            </article>
+          ))}
+        </div>
       ) : (
         <p className="muted">Nothing recovered yet.</p>
       )}
@@ -187,25 +192,27 @@ function Comms({ campaign }) {
       ) : (
         <p className="muted">No clone has died yet. They will remember when they do.</p>
       )}
-    </section>
+    </>
   );
 }
 
 function Planet({ campaign }) {
   return (
-    <section className="stack">
+    <>
       <h2>Planet's Memory</h2>
       <p className="muted">How the local life has changed in response to your squad.</p>
       {campaign.mutations.length ? (
-        campaign.mutations.map((m) => (
-          <article key={m} className="panel">
-            <b className="warn">{MUTATIONS[m].name}</b>
-            <p>{MUTATIONS[m].text}</p>
-          </article>
-        ))
+        <div className="grid">
+          {campaign.mutations.map((m) => (
+            <article key={m} className="panel">
+              <b className="warn">{MUTATIONS[m].name}</b>
+              <p>{MUTATIONS[m].text}</p>
+            </article>
+          ))}
+        </div>
       ) : (
         <p className="muted">Nothing unusual. Yet.</p>
       )}
-    </section>
+    </>
   );
 }

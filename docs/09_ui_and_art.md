@@ -12,8 +12,9 @@
    - the field's boundary.
 2. **Preview before you commit.** When aiming a skill, the board shows exactly what will happen: pushes, bumps, deaths, chasm falls, cancelled shifts.
 3. **Units stand out from the terrain:** strong silhouettes and contrasting colours.
-4. **A small palette per biome:** Crystal Flats in crystal blues and violets; the Overgrowth in deep greens; the Lab in cold greys and glitch-magenta; the Epicentre in red-black.
-5. **Short, punchy effects:** screen shake on hits, a flash on death, crumbling for collapses. Nothing slow.
+4. **Mechs you can tell apart at a glance:** every class has a different silhouette (wide, tall, squat, round), and each mech wears its pilot's colour.
+5. **A small palette per biome:** Crystal Flats in crystal blues and violets; the Overgrowth in deep greens; the Lab in cold greys and glitch-magenta; the Epicentre in red-black.
+6. **Short, punchy effects:** screen shake on hits, a flash on death, crumbling for collapses. Nothing slow.
 
 ### Signature look: field vs. fog
 - **Inside the field:** clean, stable, full-colour pixel art.
@@ -22,19 +23,24 @@
 
 ### Production
 - **Art is made in-house** for now: pixel sprites created by the developer (with Claude). It can be replaced by commissioned art later.
-- **Rendering:** a low-resolution Canvas, scaled up with sharp, pixelated edges (replacing the current SVG prototype).
+- **Rendering:** a pixel Canvas with 32×20 hex tiles and mechs about 24 pixels wide, scaled with sharp, pixelated edges. Mechs are drawn at full resolution; enemies and objects are still the older half-resolution art, smoothed up 2× until they are redrawn.
 
-## UI (mobile-first)
+## UI (mobile-first, landscape only)
 
-- **Layout:** portrait phone. The whole board on one screen, with a slim top bar and a thumb-height bottom dock.
-- **Top bar:** turn and fuel remaining, objective progress, AFG HP, menu.
-- **Bottom dock:** the squad (4 cards with HP pips, corruption pips, and an "acted" marker), the selected clone's two skills, AFG move, End turn.
+- **Orientation:** the game plays in **landscape only.** In portrait it shows a "turn your device sideways" notice. The installed app locks to landscape, and a Fullscreen button locks it in the browser where supported.
+- **Mission layout,** left to right:
+  - **Squad rail:** one button per clone (sprite, HP, corruption), plus the AFG move button.
+  - **Board:** fills the middle. A slim HUD strip on top shows turn, fuel, AFG HP and the objective. Details for the tapped tile float over the bottom.
+  - **Command panel:** the selected clone's status and skills (name and full description), then Undo and End turn / Confirm.
+- **The board is zoomable:** drag to pan, pinch or mouse wheel to zoom, and +, − and fit buttons. It starts fitted to the screen.
 - **Touch:**
-  - Tap a clone to select it; tap a tile to move.
-  - Tap a skill, then a target. The preview appears; tap again to confirm.
+  - Tap a clone (on the board or the rail) to select it; tap a green tile to move.
+  - Tap a skill, then a yellow target tile. The preview appears; tap again or press Confirm.
+  - Tap the AFG, then a yellow tile next to it, to move the field.
   - **Undo** is available for moves within the current turn.
-- **Large touch targets** (at least 48px). Respects the notch and home-bar areas. No page scrolling or zooming.
-- **Desktop:** the same layout, plus mouse hover previews and keyboard shortcuts.
+- **Other screens** (ship, squad, debrief) use side navigation and multi-column cards to suit a short, wide screen.
+- **Readable text:** pixel font for headings and buttons, a plain font for descriptions. Touch targets are at least 40px. Respects the notch areas. No page scrolling or zooming.
+- **Desktop:** the same layout, plus mouse hover details.
 
 ## Accessibility
 

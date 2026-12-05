@@ -2,6 +2,12 @@
 
 *(Sanskrit: Field of Illusion)*
 
+### ▶ [Play now: praneth2580.github.io/Project-Mayaksetra](https://praneth2580.github.io/Project-Mayaksetra/)
+
+Act 1 (Crystal Flats) is playable in the browser and built for phones held in landscape. It installs as an app (PWA) and works offline after the first visit:
+- **Android / Chrome / Edge:** tap **Install app** on the title screen, or use the browser menu's *Install* option.
+- **iPhone / iPad (Safari):** tap **Share**, then **Add to Home Screen**.
+
 ## Overview
 
 Māyākṣetra is a mobile-first, turn-based tactics game. You command a squad of clones on an alien planet where reality is unstable, protected only by the small field of stable ground projected by the Anchor Field Generator (AFG). Enemy attacks and reality shifts are announced a turn ahead, so every turn is a readable puzzle: push enemies into collapsing ground, cancel spawns with the field, and finish the objective before the AFG's ore fuel runs out.
@@ -57,12 +63,18 @@ src/
   App.jsx               Screen flow and save/resume
 ```
 
-The game is **mobile-first**: designed for a portrait phone screen with touch controls. Campaign progress and any mission in progress are saved in the browser.
+The game is **mobile-first and landscape-only**: designed for a phone held sideways, with touch controls and a board you can pan and zoom. Campaign progress and any mission in progress are saved in the browser.
+
+### PWA
+
+- `public/manifest.webmanifest`: app name, colours, landscape orientation, icons.
+- `public/sw.js`: service worker for offline play. Pages are fetched network-first so updates arrive; assets and fonts are served from the cache and refreshed in the background. It is registered only in production builds.
+- `scripts/make-icons.mjs`: regenerates the PNG icons from the game's pixel art (`node scripts/make-icons.mjs`).
 
 ### Deployment
 
-- The app is automatically deployed to GitHub Pages via GitHub Actions (`.github/workflows/deploy.yml`) on push to the main branch.
-- One-time setup: in the repo's **Settings → Pages**, set **Source** to **GitHub Actions**.
+- Live at **https://praneth2580.github.io/Project-Mayaksetra/**.
+- Deployed automatically to GitHub Pages by GitHub Actions (`.github/workflows/deploy.yml`) on every push to `main`.
 
 ---
 

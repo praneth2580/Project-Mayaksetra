@@ -6,6 +6,7 @@ import ActEnd from './ui/ActEnd.jsx';
 import Debrief from './ui/Debrief.jsx';
 import Dialogue from './ui/Dialogue.jsx';
 import MissionScreen from './ui/MissionScreen.jsx';
+import RotateNotice from './ui/RotateNotice.jsx';
 import Ship from './ui/Ship.jsx';
 import SquadSelect from './ui/SquadSelect.jsx';
 import Title from './ui/Title.jsx';
@@ -29,7 +30,7 @@ function saveSession(session) {
   }
 }
 
-export default function App() {
+function Game() {
   const [campaign, setCampaign] = useState(() => loadCampaign());
   const [screen, setScreen] = useState('title');
   const [missionId, setMissionId] = useState(null);
@@ -126,4 +127,13 @@ export default function App() {
     return <Debrief campaign={campaign} report={report} onDeliver={deliver} />;
   }
   return <ActEnd campaign={campaign} onShip={() => setScreen('ship')} onNew={newCampaign} />;
+}
+
+export default function App() {
+  return (
+    <>
+      <Game />
+      <RotateNotice />
+    </>
+  );
 }

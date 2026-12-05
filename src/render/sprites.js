@@ -21,71 +21,106 @@ export const PALETTE = {
   n: '#5a4a6e',
 };
 
+// Mechs are drawn as a left half and mirrored, so they are always symmetrical.
+const mirror = (rows) => rows.map((row) => row + [...row].reverse().join(''));
+
+// Drawn at full board resolution. Every other sprite is drawn at half
+// resolution and smoothed up 2x (see scale2x below).
+const HIRES = new Set(['heavy', 'scout', 'engineer', 'medic']);
+
 export const SPRITES = {
-  heavy: [
-    '...kkkk...',
-    '..kggggk..',
-    '..kgvvgk..',
-    '.kkggggkk.',
-    'kaawwwwaak',
-    'kaawggwaak',
-    'kAkwggwkAk',
-    'kgkwwwwkgk',
-    '.kkddddkk.',
-    '..kwddwk..',
-    '..kwkkwk..',
-    '..kdk.kdk.',
-    '.kddk.kddk',
-    '.kkkk.kkkk',
-  ],
-  scout: [
-    '....kkk...',
-    '...kaaak..',
-    '..kaavvk..',
-    '..kaaaak..',
-    '...kwwk...',
-    '..kwaawk..',
-    '.kwkwwkwk.',
-    '..kkwwkk..',
-    '...kddk...',
-    '...kwwk...',
-    '..kwkkwk..',
-    '..kdk.kdk.',
-    '.kdk...kdk',
-    '.kk.....kk',
-  ],
-  engineer: [
-    '...kkkk...',
-    '..kyaaak..',
-    '..kaaaak..',
-    '..kvvvvk..',
-    '.kkwwwwkk.',
-    'kgkwaawkgk',
-    'kgkwwwwkgk',
-    '.kkwwwwkk.',
-    '..kddddk..',
-    '..kwwwwk..',
-    '..kwkkwk..',
-    '..kdk.kdk.',
-    '..kdk.kdk.',
-    '.kkk..kkk.',
-  ],
-  medic: [
-    '...kkkk...',
-    '..kwwwwk..',
-    '..kwsswk..',
-    '..kwsswk..',
-    '.kkwwwwkk.',
-    'kwkwaawkwk',
-    'kwkaaaakwk',
-    '.kkwaawkk.',
-    '..kwwwwk..',
-    '..kwwwwk..',
-    '..kwkkwk..',
-    '..kgk.kgk.',
-    '..kgk.kgk.',
-    '.kkk..kkk.',
-  ],
+  // Heavy: a wide brawler. Huge shoulders, big fists, short thick legs.
+  heavy: mirror([
+    '.........kkk',
+    '..kkkkk.kaaa',
+    '.kLLaaakkvvv',
+    'kLaaaaaAkaaa',
+    'kaaaaaaAkkkk',
+    'kaaaaaAAkaaa',
+    'kAAAAAAkLaaa',
+    '.kkkkkkkaaay',
+    '.kaaAk.kaaay',
+    '.kaaAk.kAaaa',
+    '.kaaAk.kkAAA',
+    'kgggggk.kddd',
+    'kgwggdk.kddd',
+    'kgggddk.kkkk',
+    '.....kaaaAk.',
+    '.....kaaaAk.',
+    '.....kdddDk.',
+    '....kaaaaAk.',
+    '....kaaaaAk.',
+    '...kgggggdk.',
+    '...kkkkkkkk.',
+  ]),
+  // Scout: tall and slim. Twin antennas, a wide visor, long legs.
+  scout: mirror([
+    '.......k....',
+    '.......k....',
+    '.......kkkkk',
+    '......kaaaaa',
+    '......kvvvvv',
+    '......kaaaaa',
+    '.......kkkkk',
+    '....kk.kLaaa',
+    '...kaak.kaay',
+    '...kAAk.kaaa',
+    '...kdk..kAAA',
+    '...kdk...kdd',
+    '...kdk...kkk',
+    '..kgggk.kaak',
+    '..kkgk..kaAk',
+    '...kk...kaAk',
+    '........kdDk',
+    '.......kaAk.',
+    '.......kaAk.',
+    '......kaAk..',
+    '......kaAk..',
+    '.....kgggk..',
+    '.....kkkkk..',
+  ]),
+  // Engineer: a squat tracked rig. Raised claw arms, a beacon, hazard stripes.
+  engineer: mirror([
+    '.k.k........',
+    '.kgk....kkkk',
+    '.kgk....kyyy',
+    '.kdk..kkkkkk',
+    '.kdk.kaaaaaa',
+    '.kdk.kaLaaaa',
+    '.kdkkkavvvvv',
+    '.kddddavvvvv',
+    '..kkkkaaaaaa',
+    '.....kyyDDyy',
+    '.....kAAAAAA',
+    '....kkkkkkkk',
+    '..kkdddddddd',
+    '.kdgdgdgdgdg',
+    '.kdddddddddd',
+    '.kdgdgdgdgdg',
+    '..kkkkkkkkkk',
+  ]),
+  // Medic: a round white hover pod with a red cross and small side arms.
+  medic: mirror([
+    '.......kkkkk',
+    '.....kkwwwww',
+    '....kwwwwwww',
+    '...kwwwwwvvv',
+    '...kwwwwwvvv',
+    '..kawwwwwwww',
+    '..kawwwwwwrr',
+    '.kkawwwwwwrr',
+    'kgkawwwwrrrr',
+    'kgkawwwwrrrr',
+    'kgkaawwwwwrr',
+    '.kkAaawwwwrr',
+    '...kAaaawwww',
+    '....kAAaaaaa',
+    '.....kkAAAAA',
+    '.......kkkkk',
+    '............',
+    '.....vv.vvv.',
+    '......v..v..',
+  ]),
   stalk: [
     '....k.k.k.....',
     '...kckckck....',
@@ -349,6 +384,27 @@ function bake(key, rows, colours) {
   return canvas;
 }
 
+// Scale2x (EPX): doubles a pixel grid while rounding off staircase corners.
+function scale2x(rows) {
+  const at = (x, y) => rows[y]?.[x] ?? '.';
+  const out = [];
+  for (let y = 0; y < rows.length; y++) {
+    let top = '';
+    let bottom = '';
+    for (let x = 0; x < rows[y].length; x++) {
+      const p = at(x, y);
+      const a = at(x, y - 1);
+      const b = at(x + 1, y);
+      const c = at(x - 1, y);
+      const d = at(x, y + 1);
+      top += (c === a && c !== d && a !== b ? a : p) + (a === b && a !== c && b !== d ? b : p);
+      bottom += (d === c && d !== b && c !== a ? c : p) + (b === d && b !== a && d !== c ? d : p);
+    }
+    out.push(top, bottom);
+  }
+  return out;
+}
+
 const darken = (hex, f) => {
   const n = parseInt(hex.slice(1), 16);
   const r = Math.round(((n >> 16) & 255) * f);
@@ -357,12 +413,19 @@ const darken = (hex, f) => {
   return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
 };
 
+const lighten = (hex, f) => {
+  const n = parseInt(hex.slice(1), 16);
+  const mix = (v) => Math.round(v + (255 - v) * f);
+  return `#${((1 << 24) | (mix((n >> 16) & 255) << 16) | (mix((n >> 8) & 255) << 8) | mix(n & 255)).toString(16).slice(1)}`;
+};
+
 // A unit/object sprite. `accent` recolours a person's armour; `hollow` gives the Hollowed palette.
 export function sprite(name, { accent, hollow } = {}) {
   const key = `${name}|${accent ?? ''}|${hollow ? 'h' : ''}`;
-  const colours = { ...PALETTE, a: accent ?? '#8a93a8', A: darken(accent ?? '#8a93a8', 0.6) };
-  if (hollow) Object.assign(colours, { w: '#3a2d52', g: '#2a2140', d: '#1c1530', a: '#b06cff', A: '#6a3a9e', v: '#ff4fff', s: '#5a3d6a' });
-  return bake(key, SPRITES[name], colours);
+  const hull = accent ?? '#8a93a8';
+  const colours = { ...PALETTE, a: hull, A: darken(hull, 0.62), L: lighten(hull, 0.45), D: '#2b2e3d' };
+  if (hollow) Object.assign(colours, { w: '#3a2d52', g: '#2a2140', d: '#1c1530', a: '#8a4fd0', A: '#4f2a80', L: '#b98cff', v: '#ff4fff', y: '#ff4fff', r: '#b06cff', s: '#5a3d6a' });
+  return bake(key, HIRES.has(name) ? SPRITES[name] : scale2x(SPRITES[name]), colours);
 }
 
 export function icon(name, colour) {

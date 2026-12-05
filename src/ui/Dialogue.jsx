@@ -6,9 +6,9 @@ const SPEAKER_TO_PERSON = Object.fromEntries(Object.entries(PEOPLE).map(([id, p]
 
 function Portrait({ speaker }) {
   const person = SPEAKER_TO_PERSON[speaker];
-  if (person) return <PersonSprite person={person} scale={4} />;
-  if (speaker === 'VEDA') return <SpriteImg name="afg" scale={4} alt="VEDA" />;
-  return <SpriteImg name="terminal" scale={4} alt={speaker} />;
+  if (person) return <PersonSprite person={person} scale={3} />;
+  if (speaker === 'VEDA') return <SpriteImg name="afg" scale={2} alt="VEDA" />;
+  return <SpriteImg name="terminal" scale={3} alt={speaker} />;
 }
 
 // Lines of [speaker, text], advanced by tapping.

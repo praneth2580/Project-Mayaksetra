@@ -1,4 +1,4 @@
-/* Mobile-first pixel UI. Base styles target a portrait phone. */
+/* Landscape-only pixel UI, sized for a phone held sideways (short and wide). */
 
 :root {
   --bg: #0b0a14;
@@ -6,18 +6,23 @@
   --panel-2: #1f1b35;
   --line: #34305a;
   --text: #e8e6f5;
-  --muted: #9a96b8;
+  --muted: #a6a2c4;
   --accent: #7fd6ff;
   --gold: #ffd65c;
-  --danger: #ff5a5a;
+  --danger: #ff6b6b;
   --ok: #6be3a4;
   --company: #ff9f2a;
   --crew: #7fd6ff;
-  --tap: 46px;
+  --tap: 44px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --font-pixel: 'Pixelify Sans', ui-monospace, monospace;
 
-  font-family: 'Pixelify Sans', ui-monospace, monospace;
+  /* Body text uses a plain font so small descriptions stay readable. */
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 15px;
   color: var(--text);
   background: var(--bg);
   color-scheme: dark;
@@ -42,6 +47,17 @@ body {
   background: var(--bg);
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+h1,
+h2,
+b,
+.label,
+.btn,
+.tab,
+.chip {
+  font-family: var(--font-pixel);
 }
 
 h1,
@@ -56,12 +72,16 @@ h1 {
 }
 
 h2 {
-  font-size: 1.1rem;
+  font-size: 1.15rem;
+}
+
+b {
+  font-size: 1.05em;
 }
 
 p {
-  margin: 0.35em 0;
-  line-height: 1.35;
+  margin: 0.3em 0;
+  line-height: 1.4;
 }
 
 .pixel {
@@ -82,7 +102,7 @@ p {
   color: #c99bff;
 }
 .label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -90,7 +110,7 @@ p {
 
 /* Buttons: chunky, with a hard pixel shadow. */
 .btn {
-  font: inherit;
+  font-size: 1rem;
   color: var(--text);
   background: var(--panel-2);
   border: 2px solid var(--line);
@@ -114,18 +134,21 @@ p {
   color: #08121a;
   font-weight: 700;
 }
+.btn--gold {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #1a1403;
+  font-weight: 700;
+}
 .btn--danger {
   background: var(--danger);
   border-color: var(--danger);
   color: #1a0609;
 }
-.btn--active {
-  border-color: var(--gold);
-  color: var(--gold);
-}
 .btn--small {
   min-height: 32px;
   padding: 0 10px;
+  font-size: 0.9rem;
 }
 
 .panel {
@@ -137,11 +160,12 @@ p {
 
 .chip {
   display: inline-block;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   padding: 2px 6px;
   border: 2px solid var(--line);
   background: var(--panel-2);
   margin-right: 4px;
+  white-space: nowrap;
 }
 .chip--danger {
   border-color: var(--danger);
@@ -176,91 +200,129 @@ p {
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding-top: var(--safe-top);
-  max-width: 720px;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  max-width: 1100px;
   margin: 0 auto;
 }
 
-.screen > header {
-  padding: 12px 14px 8px;
-}
-
-.stack {
+/* Title and actions side by side at the top of a screen. */
+.topbar {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 10px 14px 16px;
-  overflow-y: auto;
-  flex: 1;
-  min-height: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 2px solid var(--line);
 }
-
-.dock {
-  padding: 8px 10px calc(10px + var(--safe-bottom));
-  background: var(--panel);
-  border-top: 2px solid var(--line);
+.topbar p {
+  margin: 0;
 }
-
-.dock__actions {
+.topbar__actions {
   display: flex;
   gap: 8px;
+  flex-shrink: 0;
 }
-.dock__actions .btn {
+
+/* A scrolling content area, and a multi-column grid of cards inside it. */
+.pane {
   flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
-.dock__hint {
-  margin: 4px 2px 8px;
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+
+/* Rotate notice: the game is landscape-only. */
+.rotate {
+  display: none;
+}
+@media (orientation: portrait) {
+  .rotate {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 24px;
+    text-align: center;
+    background: var(--bg);
+  }
+  .rotate__icon {
+    font-size: 4rem;
+    color: var(--accent);
+    line-height: 1;
+  }
 }
 
 /* Title */
 .title {
+  flex-direction: row;
   justify-content: center;
   align-items: center;
+  gap: 48px;
+  padding: 16px;
+}
+.title__brand {
   text-align: center;
-  padding: 20px;
-  gap: 8px;
 }
 .title__art {
   display: flex;
   align-items: flex-end;
+  justify-content: center;
   gap: 8px;
 }
 .title__name {
-  font-size: 2.6rem;
+  font-size: 2.8rem;
   color: var(--accent);
   text-shadow: 0 4px 0 #1d3a52;
 }
 .title__menu {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  width: min(280px, 100%);
-  margin-top: 14px;
+  gap: 8px;
+  width: min(260px, 40vw);
+}
+.install-hint {
+  font-size: 0.9rem;
 }
 .rules {
-  text-align: left;
-  margin-top: 12px;
-  max-height: 40dvh;
   overflow-y: auto;
-  font-size: 0.9rem;
+  columns: 2 280px;
+  column-gap: 20px;
+}
+.rules p {
+  break-inside: avoid;
+  margin-top: 0;
 }
 
 /* Dialogue */
 .dialogue {
   justify-content: flex-end;
-  padding: 16px 14px calc(16px + var(--safe-bottom));
-  gap: 12px;
+  padding: 12px 16px calc(12px + var(--safe-bottom));
+  gap: 10px;
+  max-width: 900px;
   background: radial-gradient(ellipse at 50% 30%, #1d1a35 0%, var(--bg) 70%);
 }
 .dialogue__head {
   margin-bottom: auto;
-  padding-top: 20px;
 }
 .dialogue__box {
   display: flex;
-  gap: 12px;
+  gap: 14px;
   align-items: flex-start;
-  min-height: 130px;
+  min-height: 110px;
 }
 .dialogue__portrait {
   flex-shrink: 0;
@@ -269,11 +331,13 @@ p {
   padding: 6px;
 }
 .dialogue__speaker {
+  font-family: var(--font-pixel);
   color: var(--gold);
   font-weight: 700;
+  font-size: 1.1rem;
 }
 .dialogue__text {
-  font-size: 1.02rem;
+  font-size: 1.1rem;
 }
 .dialogue__actions {
   display: flex;
@@ -281,43 +345,48 @@ p {
   align-items: center;
 }
 
-/* Ship */
-.ship__head {
+/* Ship: navigation down the left, the room on the right. */
+.ship {
+  flex-direction: row;
+}
+.ship__nav {
+  width: 190px;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 10px;
+  background: var(--panel);
+  border-right: 2px solid var(--line);
+  overflow-y: auto;
 }
 .status {
   display: flex;
-  gap: 14px;
+  gap: 4px 14px;
   flex-wrap: wrap;
+}
+.ship__nav .status {
+  flex-direction: column;
 }
 .tabs {
   display: flex;
+  flex-direction: column;
   gap: 4px;
-  overflow-x: auto;
 }
 .tab {
-  font: inherit;
+  font-size: 1rem;
   color: var(--muted);
   background: transparent;
   border: 2px solid transparent;
-  padding: 6px 7px;
+  padding: 6px 10px;
   min-height: 38px;
-  font-size: 0.9rem;
-  white-space: nowrap;
+  text-align: left;
   cursor: pointer;
 }
 .tab--active {
   color: var(--text);
   border-color: var(--line);
-  background: var(--panel);
-}
-.ship__body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
+  background: var(--panel-2);
 }
 .mission-card h2 {
   margin-top: 6px;
@@ -339,16 +408,21 @@ p {
   gap: 2px;
   flex: 1;
   min-width: 0;
-  font-size: 0.92rem;
+  font-size: 0.93rem;
+}
+.person__body .btn {
+  align-self: flex-start;
+  margin-top: 4px;
 }
 .person--out {
-  opacity: 0.75;
+  opacity: 0.8;
 }
 .person--pick {
   font: inherit;
   color: inherit;
   cursor: pointer;
   width: 100%;
+  height: 100%;
 }
 .person--on {
   border-color: var(--accent);
@@ -366,22 +440,81 @@ p {
   padding: 0;
 }
 
-/* Mission */
+/* Mission: squad rail | board | command panel */
 .mission {
-  max-width: 820px;
+  flex-direction: row;
+  max-width: none;
 }
+
+.rail {
+  width: 62px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 5px;
+  background: var(--panel);
+  border-right: 2px solid var(--line);
+  overflow-y: auto;
+}
+.rail__btn {
+  font-family: var(--font-pixel);
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 2px solid var(--line);
+  padding: 4px 2px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.rail__btn--on {
+  border-color: var(--accent);
+  background: #17243a;
+}
+.rail__btn--done {
+  opacity: 0.5;
+}
+.rail__btn--afg {
+  margin-top: auto;
+}
+.rail__btn--gold {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.rail__btn:disabled {
+  opacity: 0.4;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  background: radial-gradient(ellipse at 50% 50%, #1a1730 0%, var(--bg) 75%);
+}
+
 .hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: 44px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  background: var(--panel);
+  gap: 12px;
+  padding: 0 8px;
+  background: rgb(22 19 38 / 0.9);
   border-bottom: 2px solid var(--line);
 }
 .hud__cell {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  line-height: 1.15;
 }
 .hud__cell--grow {
   flex: 1;
@@ -391,53 +524,109 @@ p {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.mutations {
-  padding: 4px 10px 0;
-}
 
 .board-wrap {
-  flex: 1;
-  min-height: 160px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: absolute;
+  inset: 0;
+}
+.board-pan {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 45%, #1a1730 0%, var(--bg) 75%);
+  touch-action: none;
+  cursor: grab;
+}
+.board-pan:active {
+  cursor: grabbing;
 }
 .board-canvas {
-  display: block;
-  touch-action: manipulation;
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
 }
 
+.zoom {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.zoom .btn {
+  width: 38px;
+  min-height: 38px;
+  padding: 0;
+  font-size: 1.2rem;
+  background: rgb(31 27 53 / 0.9);
+}
+
+/* Details for the tapped tile, floating over the bottom of the board. Tap to dismiss. */
 .info {
-  min-height: 66px;
-  max-height: 96px;
-  overflow-y: auto;
-  padding: 6px 12px;
-  font-size: 0.85rem;
+  position: absolute;
+  left: 52px;
+  right: 8px;
+  bottom: 6px;
+  z-index: 2;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 6px 10px;
+  font-size: 0.88rem;
+  line-height: 1.3;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  border-top: 2px solid var(--line);
-  background: #110f1f;
+  background: rgb(17 15 31 / 0.93);
+  border: 2px solid var(--line);
+  cursor: pointer;
+}
+.info--caption,
+.info--hint {
+  font-family: var(--font-pixel);
+  font-size: 1.05rem;
+  text-align: center;
+  pointer-events: none;
 }
 .info--caption {
   color: var(--gold);
-  font-size: 1rem;
-  justify-content: center;
+}
+.info--hint {
+  color: var(--accent);
 }
 
+.side {
+  width: clamp(215px, 29vw, 300px);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  min-height: 0;
+  background: var(--panel);
+  border-left: 2px solid var(--line);
+}
+.side__empty {
+  flex: 1;
+}
 .clone-card__head {
   display: flex;
   flex-direction: column;
-  font-size: 0.85rem;
-  margin-bottom: 6px;
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+.clone-card__head b {
+  font-size: 1.1rem;
 }
 .skills {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   gap: 6px;
-  margin-bottom: 8px;
+  padding-bottom: 3px;
 }
 .skill {
   font: inherit;
@@ -446,24 +635,33 @@ p {
   border: 2px solid var(--line);
   box-shadow: 0 2px 0 #08070f;
   text-align: left;
-  padding: 5px 7px;
+  padding: 6px 8px;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   cursor: pointer;
-  min-height: var(--tap);
+  touch-action: manipulation;
 }
 .skill span {
-  font-size: 0.72rem;
+  font-size: 0.85rem;
   color: var(--muted);
-  line-height: 1.2;
+  line-height: 1.25;
 }
 .skill:disabled {
-  opacity: 0.35;
+  opacity: 0.4;
 }
 .skill--active {
   border-color: var(--gold);
   background: #2e2816;
+}
+.side__actions {
+  display: grid;
+  grid-template-columns: 1fr 1.7fr;
+  gap: 6px;
+  padding-bottom: 3px;
+}
+.side__actions .btn {
+  padding: 0 6px;
 }
 
 .overlay {
@@ -472,7 +670,7 @@ p {
   z-index: 10;
   display: grid;
   place-items: center;
-  padding: 16px;
+  padding: 12px;
   background: rgb(5 4 10 / 0.75);
 }
 .overlay__card {
@@ -487,25 +685,33 @@ p {
 .sheet {
   width: 100%;
   max-width: 520px;
-  max-height: 80dvh;
+  max-height: 92dvh;
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.sheet--wide {
+  max-width: 760px;
 }
 .log {
   list-style: none;
   margin: 0;
   padding: 0;
   overflow-y: auto;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
 }
 .log li {
   padding: 3px 0;
   border-bottom: 1px solid var(--line);
 }
 
-@media (min-width: 720px) {
-  .skills {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+/* Very short screens (small phones in landscape): tighten the chrome. */
+@media (max-height: 380px) {
+  :root {
+    font-size: 14px;
+    --tap: 40px;
+  }
+  .ship__nav {
+    width: 170px;
   }
 }

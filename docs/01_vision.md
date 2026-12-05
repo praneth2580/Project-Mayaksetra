@@ -31,7 +31,7 @@ Māyākṣetra takes **principles** from these games. It must keep its own ident
 
 ## Platform
 
-- **Mobile-first web game:** portrait phone screen, touch controls. Desktop is supported with the same layout, plus mouse and keyboard.
+- **Mobile-first web game:** a phone held in landscape, touch controls. Desktop is supported with the same layout, plus the mouse.
 - **Tech:** React + Vite, hosted on GitHub Pages, installable to the home screen.
 
 ## The loop at three scales
