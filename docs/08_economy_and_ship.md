@@ -22,8 +22,8 @@ Company quota met? ──► Company supplies ore ◄── less ore if you defy
 |---|---|
 | **AFG fuel** | 1 ore per turn *(draft)*. The fuel loaded at mission start is the time limit |
 | **Reprinting a clone** | Price depends on the person *(draft: 3–6 ore)* |
-| **Clone upgrades** | Lost when the clone dies |
-| **AFG upgrades** | Permanent |
+| **Clone upgrades** | 3 ore for the first slot, 4 for the second *(draft)*. Lost when the clone dies |
+| **AFG upgrades** | 5–15 ore each. Permanent |
 
 ### Where ore comes from
 - **Company supply:** before each mission. The amount depends on your standing with the company.
@@ -51,6 +51,22 @@ Company quota met? ──► Company supplies ore ◄── less ore if you defy
   5. **Recovery:** each mission you're back on track removes one step.
 - Even a player who never delivers anything is first warned at the end of mission 4 and loses their first turn of fuel only after mission 6.
 - Missing the quota badly can also lead to harsher orders, template confiscation and the rebellion path *(story, Act 2 onward)*.
+
+## Upgrades
+
+### Gene Lab (clone upgrades)
+Two slots per clone: a general upgrade (Reinforced Frame, Servo Legs, Fog Filter) or a "Skill II" upgrade for one of its skills. Lost on death; the wreck refunds half. See [Clones](03_clones.md#upgrades).
+
+### AFG Workshop (permanent)
+| Upgrade | Effect | Cost | Availability |
+|---|---|---|---|
+| Hull Plating I / II | +1 AFG max HP each | 5 / 7 | Act 1 (II needs I) |
+| Fuel Cells | +1 fuel every mission | 6 | Act 1 |
+| Repulsor Coil | Once per mission, the AFG pushes every adjacent enemy away by 1 | 6 | Act 1 |
+| Overdrive Treads | The AFG may move 2 tiles a turn | 10 | Story: Wren's prototype (Act 2) |
+| Field Amplifier | Field radius 3 instead of 2 | 15 | Story: the lab's research (Act 3) |
+
+Prices are drafts, checked by simulated campaigns and still to be tuned by playtesting.
 
 ## The ship (between missions)
 

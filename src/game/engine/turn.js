@@ -1,7 +1,8 @@
 // Mission setup, enemy planning, end-of-turn resolution and objectives.
 // Resolution order (docs/02_core_rules.md): bombs, enemy attacks, reality
 // shifts, spawns, fuel, corruption; then the enemy phase for the next turn.
-import { AFG_MAX_HP, CORRUPTION_DRIFTED, CORRUPTION_HOLLOWED, ORE_VEIN_AMOUNT } from '../constants.js';
+import { AFG_MAX_HP, CORRUPTION_DRIFTED, CORRUPTION_HOLLOWED, FIELD_RADIUS, ORE_VEIN_AMOUNT } from '../constants.js';
+import { CLONE_SLOT_COST } from '../data/upgrades.js';
 import { ENEMIES, OBJECTS } from '../data/enemies.js';
 import { PEOPLE } from '../data/people.js';
 import { CHAR_TO_TERRAIN } from '../data/terrain.js';
@@ -64,7 +65,7 @@ export function parseSpawns(line) {
 
 // ---------- Mission creation ----------
 
-export function createMission(mission, { squad, fuel, mutations = [], wound = 0, favourite = null, flags = {} }) {
+export function createMission(mission, { squad, fuel, mutations = [], wound = 0, favourite = null, flags = {}, loadout = {}, afgUpgrades = [] }) {
   const h = mission.map.length;
   const w = mission.map[0].length;
   const tiles = [];
@@ -112,12 +113,35 @@ export function createMission(mission, { squad, fuel, mutations = [], wound = 0,
   for (const [turn, line] of Object.entries(spawnLines)) s.script.spawns[turn] = parseSpawns(line);
 
   const [ac, ar] = mission.afg;
-  s.units.push({ uid: s.nextUid++, side: 'afg', kind: 'afg', col: ac, row: ar, hp: AFG_MAX_HP, maxHp: AFG_MAX_HP, static: true });
+  const afgHp = AFG_MAX_HP + afgUpgrades.filter((id) => id.startsWith('plating')).length;
+  s.units.push({ uid: s.nextUid++, side: 'afg', kind: 'afg', col: ac, row: ar, hp: afgHp, maxHp: afgHp, static: true });
+  s.afgUpgrades = [...afgUpgrades];
+  s.fieldRadius = afgUpgrades.includes('amplifier') ? 3 : FIELD_RADIUS;
+  s.repulsorLeft = afgUpgrades.includes('repulsor') ? 1 : 0;
 
   squad.forEach((personId, i) => {
     const [col, row] = mission.deploy[i];
     const p = PEOPLE[personId];
-    s.units.push({ uid: s.nextUid++, side: 'clone', kind: p.classId, person: personId, col, row, hp: p.hp, maxHp: p.hp, move: p.move, moved: false, acted: false, corruption: 0 });
+    const upgrades = [...(loadout[personId] ?? [])];
+    const hp = p.hp + (upgrades.includes('frame') ? 1 : 0);
+    const spent = CLONE_SLOT_COST.slice(0, upgrades.length).reduce((a, b) => a + b, 0);
+    s.units.push({
+      uid: s.nextUid++,
+      side: 'clone',
+      kind: p.classId,
+      person: personId,
+      col,
+      row,
+      hp,
+      maxHp: hp,
+      move: p.move + (upgrades.includes('legs') ? 1 : 0),
+      moved: false,
+      acted: false,
+      corruption: 0,
+      upgrades,
+      spent,
+      filterLeft: upgrades.includes('filter') ? 1 : 0,
+    });
   });
 
   for (const def of mission.units ?? []) {
@@ -418,7 +442,7 @@ export function endTurn(s) {
   if (s.bombs.length) {
     for (const bomb of s.bombs) {
       log(s, 'A bomb explodes!');
-      damage(s, unitAt(s, bomb), 2, 'bomb');
+      damage(s, unitAt(s, bomb), bomb.damage ?? 2, 'bomb');
       for (const n of neighbors(bomb)) {
         const u = inBounds(s, n) ? unitAt(s, n) : null;
         if (u) push(s, u, n.dir, 1, null);
@@ -492,7 +516,9 @@ export function endTurn(s) {
   }
 
   for (const c of clonesOf(s)) {
-    c.corruption = inField(s, c) ? Math.max(0, c.corruption - 1) : c.corruption + 1;
+    if (inField(s, c)) c.corruption = Math.max(0, c.corruption - 1);
+    else if (c.filterLeft > 0) c.filterLeft -= 1; // Fog Filter soaks up the first point
+    else c.corruption += 1;
     if (c.corruption >= CORRUPTION_HOLLOWED) {
       c.side = 'enemy';
       c.kind = 'hollowed';

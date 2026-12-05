@@ -1,7 +1,8 @@
 // Clone skills. Each skill lists valid target tiles and applies its effect.
 // All effects are deterministic, so the UI can preview them by simulation.
-import { AFG_MAX_HP, AFG_REBUILD_ACTIONS } from '../constants.js';
+import { AFG_REBUILD_ACTIONS } from '../constants.js';
 import { PEOPLE } from '../data/people.js';
+import { has } from '../data/upgrades.js';
 import { dirTo, distance, neighbors, opposite, step, DIRS } from '../hex.js';
 import {
   afgOf,
@@ -63,7 +64,7 @@ export const SKILLS = {
       const target = unitAt(s, t);
       const dir = dirTo(u, t);
       damage(s, target, 2);
-      if (target.hp > 0) push(s, target, dir, 1, u);
+      if (target.hp > 0) push(s, target, dir, has(u, 'slam2') ? 2 : 1, u);
     },
   },
   brace: {
@@ -71,14 +72,14 @@ export const SKILLS = {
     text: 'Take 1 less damage until your next turn.',
     targets: (s, u) => [{ col: u.col, row: u.row }],
     apply(s, u) {
-      u.braced = true;
+      u.braced = has(u, 'brace2') ? 2 : 1;
     },
   },
   tether: {
     name: 'Tether',
     text: 'Straight line, range 2-4: 1 damage and pull the target to you.',
     targets: (s, u) =>
-      DIRS.map((_, dir) => firstInLine(s, u, dir, 4))
+      DIRS.map((_, dir) => firstInLine(s, u, dir, has(u, 'tether2') ? 5 : 4))
         .filter((hit) => hit && hit.dist >= 2 && hit.unit.side !== 'afg')
         .map((hit) => hit.pos),
     apply(s, u, t) {
@@ -93,7 +94,8 @@ export const SKILLS = {
     text: 'Range 3: enemies on and around the tile become Disoriented (they can\'t dodge shifts).',
     targets: (s, u) => tilesWithin(s, u, 3, { min: 0 }),
     apply(s, u, t) {
-      for (const e of enemiesOf(s)) if (distance(e, t) <= 1) e.disoriented = true;
+      const radius = has(u, 'flare2') ? 2 : 1;
+      for (const e of enemiesOf(s)) if (distance(e, t) <= radius) e.disoriented = true;
       log(s, 'A flare bursts. Nearby enemies are Disoriented.');
     },
   },
@@ -102,16 +104,16 @@ export const SKILLS = {
     text: 'Range 2: place a pylon. It stops shifts and spawns on its tile and next to it for 2 turns.',
     targets: (s, u) => tilesWithin(s, u, 2).filter((p) => isStandable(s, p)),
     apply(s, u, t) {
-      s.units.push({ uid: s.nextUid++, side: 'neutral', kind: 'pylon', name: 'Anchor Pylon', col: t.col, row: t.row, hp: 1, maxHp: 1, static: true, pylonTurns: 2 });
+      s.units.push({ uid: s.nextUid++, side: 'neutral', kind: 'pylon', name: 'Anchor Pylon', col: t.col, row: t.row, hp: 1, maxHp: 1, static: true, pylonTurns: has(u, 'anchorSpike2') ? 3 : 2 });
     },
   },
   repair: {
     name: 'Repair',
     text: 'Adjacent AFG: +1 HP. Rebuilds a destroyed AFG twice as fast.',
-    targets: (s, u) => adjacent(s, u).filter((p) => unitAt(s, p)?.side === 'afg' && (s.collapsed ? s.fuel > 0 : unitAt(s, p).hp < AFG_MAX_HP)),
+    targets: (s, u) => adjacent(s, u).filter((p) => unitAt(s, p)?.side === 'afg' && (s.collapsed ? s.fuel > 0 : unitAt(s, p).hp < unitAt(s, p).maxHp)),
     apply(s, u) {
       if (s.collapsed) rebuildAFG(s, AFG_REBUILD_ACTIONS);
-      else afgOf(s).hp = Math.min(AFG_MAX_HP, afgOf(s).hp + 1);
+      else afgOf(s).hp = Math.min(afgOf(s).maxHp, afgOf(s).hp + (has(u, 'repair2') ? 2 : 1));
     },
   },
   patch: {
@@ -120,14 +122,15 @@ export const SKILLS = {
     targets: (s, u) => clonesOf(s).filter((c) => distance(c, u) <= 1).map((c) => ({ col: c.col, row: c.row })),
     apply(s, u, t) {
       const ally = unitAt(s, t);
-      ally.hp = Math.min(ally.maxHp, ally.hp + 2);
-      ally.corruption = Math.max(0, ally.corruption - 2);
+      const better = has(u, 'patch2');
+      ally.hp = Math.min(ally.maxHp, ally.hp + (better ? 3 : 2));
+      ally.corruption = better ? 0 : Math.max(0, ally.corruption - 2);
     },
   },
   swap: {
     name: 'Swap',
     text: 'Trade places with an ally within 3.',
-    targets: (s, u) => clonesOf(s).filter((c) => c !== u && distance(c, u) <= 3).map((c) => ({ col: c.col, row: c.row })),
+    targets: (s, u) => clonesOf(s).filter((c) => c !== u && distance(c, u) <= (has(u, 'swap2') ? 4 : 3)).map((c) => ({ col: c.col, row: c.row })),
     apply(s, u, t) {
       swapUnits(u, unitAt(s, t));
     },
@@ -140,7 +143,7 @@ export const SKILLS = {
       for (const n of neighbors(u)) {
         const target = inBounds(s, n) ? unitAt(s, n) : null;
         if (!target || target.side === 'afg') continue;
-        damage(s, target, 1);
+        damage(s, target, has(u, 'shockwave2') ? 2 : 1);
         if (target.hp > 0) push(s, target, n.dir, 1, u);
       }
     },
@@ -148,7 +151,7 @@ export const SKILLS = {
   groundPound: {
     name: 'Ground Pound',
     text: 'An empty adjacent tile becomes rock.',
-    targets: (s, u) => adjacent(s, u).filter((p) => isFree(s, p)),
+    targets: (s, u) => (has(u, 'groundPound2') ? tilesWithin(s, u, 2) : adjacent(s, u)).filter((p) => isFree(s, p)),
     apply(s, u, t) {
       tileAt(s, t).t = 'rock';
     },
@@ -160,7 +163,7 @@ export const SKILLS = {
     apply(s, u, t) {
       const target = unitAt(s, t);
       const dir = dirTo(u, t);
-      const landing = [2, 1].map((n) => step(t, dir, n)).find((p) => isFree(s, p));
+      const landing = (has(u, 'hurl2') ? [3, 2, 1] : [2, 1]).map((n) => step(t, dir, n)).find((p) => isFree(s, p));
       if (u.side === 'clone' && target.side === 'enemy') s.stats.pushes += 1;
       target.disoriented = true;
       if (!landing) {
@@ -194,7 +197,7 @@ export const SKILLS = {
       moveUnit(s, u, c.end);
       if (c.hit) {
         const target = unitAt(s, c.hit);
-        damage(s, target, 1);
+        damage(s, target, has(u, 'shoulderCharge2') ? 2 : 1);
         if (target?.hp > 0) push(s, target, dir, 1, u);
       }
     },
@@ -209,15 +212,26 @@ export const SKILLS = {
     apply(s, u, t) {
       const first = unitAt(s, t);
       const dir = dirTo(u, t);
-      const second = enemiesOf(s)
-        .filter((e) => e !== first && distance(e, t) <= 2)
-        .sort((a, b) => distance(a, t) - distance(b, t))[0];
+      // Choose every bounce target before anything moves.
+      const chain = [first];
+      let from = { col: t.col, row: t.row };
+      for (let b = 0; b < (has(u, 'ricochet2') ? 2 : 1); b++) {
+        const next = enemiesOf(s)
+          .filter((e) => !chain.includes(e) && distance(e, from) <= 2)
+          .sort((a, c) => distance(a, from) - distance(c, from))[0];
+        if (!next) break;
+        chain.push(next);
+        from = { col: next.col, row: next.row };
+      }
       damage(s, first, 1);
       if (first.hp > 0) push(s, first, dir, 1, u);
-      if (second && second.hp > 0) {
-        const bounceDir = dirTo(t, second);
-        damage(s, second, 1);
-        if (second.hp > 0 && bounceDir >= 0) push(s, second, bounceDir, 1, u);
+      let prev = { col: t.col, row: t.row };
+      for (const e of chain.slice(1)) {
+        const bounceDir = dirTo(prev, e);
+        prev = { col: e.col, row: e.row };
+        if (!s.units.includes(e)) continue;
+        damage(s, e, 1);
+        if (e.hp > 0 && bounceDir >= 0) push(s, e, bounceDir, 1, u);
       }
     },
   },
@@ -226,7 +240,10 @@ export const SKILLS = {
     text: 'Leap over an adjacent unit to the tile behind it.',
     targets: (s, u) => adjacent(s, u).filter((p) => unitAt(s, p) && isStandable(s, step(p, dirTo(u, p)))).map((p) => step(p, dirTo(u, p))),
     apply(s, u, t) {
+      const dir = dirTo(u, t);
+      const over = dir >= 0 ? unitAt(s, step(u, dir)) : null;
       moveUnit(s, u, t);
+      if (over?.side === 'enemy' && has(u, 'vault2')) damage(s, over, 1);
     },
   },
   charge: {
@@ -234,13 +251,13 @@ export const SKILLS = {
     text: 'Range 3: plant a bomb. Next turn it explodes before enemies attack: 2 damage, pushes neighbours away.',
     targets: (s, u) => tilesWithin(s, u, 3, { min: 0 }).filter((p) => !terrainAt(s, p).blocks && !s.bombs.some((b) => b.col === p.col && b.row === p.row)),
     apply(s, u, t) {
-      s.bombs.push({ col: t.col, row: t.row });
+      s.bombs.push({ col: t.col, row: t.row, damage: has(u, 'charge2') ? 3 : 2 });
     },
   },
   demolish: {
     name: 'Demolish',
     text: 'Destroy an adjacent rock, spire or pylon.',
-    targets: (s, u) => adjacent(s, u).filter((p) => ['rock', 'spire'].includes(tileAt(s, p).t) || unitAt(s, p)?.kind === 'pylon'),
+    targets: (s, u) => (has(u, 'demolish2') ? tilesWithin(s, u, 2) : adjacent(s, u)).filter((p) => ['rock', 'spire'].includes(tileAt(s, p).t) || unitAt(s, p)?.kind === 'pylon'),
     apply(s, u, t) {
       const pylon = unitAt(s, t);
       if (pylon?.kind === 'pylon') s.units = s.units.filter((x) => x !== pylon);
@@ -251,7 +268,7 @@ export const SKILLS = {
     name: 'Tow',
     text: 'Pull an ally in a straight line within 3 to your side.',
     targets: (s, u) =>
-      DIRS.map((_, dir) => firstInLine(s, u, dir, 3))
+      DIRS.map((_, dir) => firstInLine(s, u, dir, has(u, 'tow2') ? 4 : 3))
         .filter((hit) => hit && hit.dist >= 2 && hit.unit.side === 'clone')
         .map((hit) => hit.pos),
     apply(s, u, t) {
@@ -264,6 +281,7 @@ export const SKILLS = {
     targets: (s, u) => clonesOf(s).filter((c) => distance(c, u) <= 2).map((c) => ({ col: c.col, row: c.row })),
     apply(s, u, t) {
       unitAt(s, t).shielded = true;
+      if (has(u, 'shield2')) unitAt(s, t).braced = 1;
     },
   },
 

@@ -4,13 +4,14 @@ import { ENEMIES, OBJECTS } from '../game/data/enemies.js';
 import { MUTATIONS } from '../game/data/mutations.js';
 import { CLASSES, PEOPLE } from '../game/data/people.js';
 import { TERRAIN } from '../game/data/terrain.js';
-import { afgTargets, applyAction, moveTargets, previewAction, skillTargets } from '../game/engine/actions.js';
+import { afgTargets, applyAction, canRepulse, moveTargets, previewAction, skillTargets } from '../game/engine/actions.js';
+import { AFG_UPGRADES, has as hasUpgrade, SKILL_UPGRADES } from '../game/data/upgrades.js';
 import { afgOf, inField, nameOf, unitAt } from '../game/engine/core.js';
 import { intentEffect } from '../game/engine/intents.js';
 import { SKILLS, skillsFor } from '../game/engine/skills.js';
 import { endTurn, objectiveProgress } from '../game/engine/turn.js';
 import BoardCanvas from './BoardCanvas.jsx';
-import { ENEMY_GLYPHS, SHIFT, SKILL_GLYPHS, TERRAIN_GLYPHS, TIER_SHORT } from './glyphs.js';
+import { ENEMY_GLYPHS, SHIFT, SKILL_GLYPHS, SKILL_GLYPHS_II, TERRAIN_GLYPHS, TIER_SHORT } from './glyphs.js';
 import HoldButton from './HoldButton.jsx';
 import { Badge, Glyphs, Icon, Pips } from './icons.jsx';
 import SpriteImg, { PersonSprite } from './SpriteImg.jsx';
@@ -107,9 +108,10 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
   const busy = Boolean(playback) || state.phase !== 'player';
 
   const moves = useMemo(() => (!busy && selected && !mode ? moveTargets(state, selected) : null), [state, selected, mode, busy]);
-  const skillTiles = useMemo(() => (!busy && selected && mode && mode !== 'afg' ? skillTargets(state, selected, mode) : []), [state, selected, mode, busy]);
+  const skillTiles = useMemo(() => (!busy && selected && mode && mode !== 'afg' && mode !== 'repulse' ? skillTargets(state, selected, mode) : []), [state, selected, mode, busy]);
   const afgTiles = useMemo(() => (!busy && mode === 'afg' ? afgTargets(state) : []), [state, mode, busy]);
   const preview = useMemo(() => {
+    if (mode === 'repulse') return pending ? previewAction(state, { type: 'repulse' }) : null;
     if (!pending || !selected || !mode || mode === 'afg') return null;
     return previewAction(state, { type: 'skill', uid: selected.uid, skill: mode, target: pending });
   }, [pending, selected, mode, state]);
@@ -183,6 +185,11 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
   }
 
   function confirmSkill() {
+    if (mode === 'repulse') {
+      commit(applyAction(state, { type: 'repulse' }), { undoable: false });
+      setMode(null);
+      return;
+    }
     if (!pending || !selected) return;
     commit(applyAction(state, { type: 'skill', uid: selected.uid, skill: mode, target: pending }), { undoable: false });
     setMode(null);
@@ -392,7 +399,18 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
       </section>
 
       <aside className="side">
-        {selected && !busy ? (
+        {!busy && (mode === 'afg' || mode === 'repulse') ? (
+          <AfgPanel
+            state={state}
+            mode={mode}
+            onRepulse={() => {
+              const afgNow = afgOf(state);
+              setMode('repulse');
+              setPending({ col: afgNow.col, row: afgNow.row });
+            }}
+            onHold={setDetails}
+          />
+        ) : selected && !busy ? (
           <CloneCard unit={selected} state={state} mode={mode} onSkill={chooseSkill} onHold={setDetails} />
         ) : (
           <p className="muted side__empty">{busy ? 'Resolving...' : 'Tap a clone to command it.'}</p>
@@ -458,6 +476,40 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
   );
 }
 
+// Shown while the AFG is selected: its health, fuel, how to move it, and the Repulsor.
+function AfgPanel({ state, mode, onRepulse, onHold }) {
+  const afg = afgOf(state);
+  const owned = (state.afgUpgrades ?? []).includes('repulsor');
+  const ready = canRepulse(state);
+  return (
+    <>
+      <div className="clone-card__head">
+        <b>Anchor Field Generator</b>
+        <span className="clone-card__stats">
+          <Pips value={afg?.hp ?? 0} max={afg?.maxHp ?? 4} tone="var(--sev-protect)" />
+          <span className="sev-resource">
+            <Icon name="fuel" size={14} /> {state.fuel}
+          </span>
+        </span>
+      </div>
+      <p className="muted">{state.afgMoved ? 'Already moved this turn.' : `Tap a yellow-outlined tile to move it${(state.afgUpgrades ?? []).includes('treads') ? ' (up to 2 tiles)' : ''}.`}</p>
+      {owned && (
+        <div className="skills">
+          <HoldButton
+            className={`skill ${mode === 'repulse' ? 'skill--active' : ''}`}
+            disabled={!ready}
+            onTap={onRepulse}
+            onHold={() => onHold({ title: AFG_UPGRADES.repulsor.name, lines: [AFG_UPGRADES.repulsor.text, ready ? 'Ready.' : 'Already used this mission.'] })}
+          >
+            <b>Repulsor Coil</b>
+            <Glyphs items={[['area', 1], ['push', 1], ['turns', '1/mission', 'muted']]} />
+          </HoldButton>
+        </div>
+      )}
+    </>
+  );
+}
+
 function CloneCard({ unit, state, mode, onSkill, onHold }) {
   const person = PEOPLE[unit.person];
   const usable = skillsFor(unit).filter((id) => !SKILLS[id].universal || SKILLS[id].targets(state, unit).length);
@@ -480,17 +532,20 @@ function CloneCard({ unit, state, mode, onSkill, onHold }) {
       <div className="skills">
         {usable.map((id) => {
           const sk = SKILLS[id];
+          const upgraded = hasUpgrade(unit, `${id}2`);
+          const name = upgraded ? SKILL_UPGRADES[id].name : sk.name;
+          const text = upgraded ? SKILL_UPGRADES[id].text : sk.text;
           const count = unit.acted ? 0 : sk.targets(state, unit).length;
           return (
             <HoldButton
               key={id}
-              className={`skill ${mode === id ? 'skill--active' : ''}`}
+              className={`skill ${mode === id ? 'skill--active' : ''} ${upgraded ? 'skill--upgraded' : ''}`}
               disabled={!count}
               onTap={() => onSkill(id)}
-              onHold={() => onHold({ title: sk.name, lines: [sk.text, ...(unit.acted ? ['This mech has already acted this turn.'] : !count ? ['No valid target right now.'] : [])] })}
+              onHold={() => onHold({ title: name, lines: [text, ...(unit.acted ? ['This mech has already acted this turn.'] : !count ? ['No valid target right now.'] : [])] })}
             >
-              <b>{sk.name}</b>
-              <Glyphs items={SKILL_GLYPHS[id] ?? []} />
+              <b>{name}</b>
+              <Glyphs items={(upgraded ? SKILL_GLYPHS_II[id] : SKILL_GLYPHS[id]) ?? []} />
             </HoldButton>
           );
         })}

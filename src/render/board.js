@@ -573,10 +573,10 @@ export function drawBoard(ctx, s, view, tick) {
     for (let row = 0; row < s.h; row++) {
       for (let col = 0; col < s.w; col++) {
         const p = { col, row };
-        if (distance(afg, p) > FIELD_RADIUS) continue;
+        if (distance(afg, p) > (s.fieldRadius ?? FIELD_RADIUS)) continue;
         const o = tileOrigin(col, row);
         neighbors(p).forEach((n) => {
-          if (distance(afg, n) <= FIELD_RADIUS) return;
+          if (distance(afg, n) <= (s.fieldRadius ?? FIELD_RADIUS)) return;
           const [a, b] = EDGE_BY_DIR[n.dir];
           pixelLine(ctx, o.x + CORNERS[a][0], o.y + CORNERS[a][1], o.x + CORNERS[b][0], o.y + CORNERS[b][1], '#7fd6ff', tick % 4);
         });

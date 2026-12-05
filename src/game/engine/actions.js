@@ -1,6 +1,6 @@
 // Player actions during the player phase, plus outcome previews.
 import { neighbors } from '../hex.js';
-import { afgOf, fieldActive, inBounds, nameOf, posToIdx, reachable, terrainAt, unitAt, unitById } from './core.js';
+import { afgOf, fieldActive, inBounds, log, nameOf, posToIdx, push, reachable, terrainAt, unitAt, unitById } from './core.js';
 import { SKILLS, skillsFor } from './skills.js';
 import { checkOver } from './turn.js';
 
@@ -17,7 +17,24 @@ export function skillTargets(s, unit, skillId) {
 
 export function afgTargets(s) {
   if (s.afgMoved || !fieldActive(s) || s.phase !== 'player') return [];
-  return neighbors(afgOf(s)).filter((p) => inBounds(s, p) && !unitAt(s, p) && !terrainAt(s, p).blocks && !terrainAt(s, p).chasm);
+  const afg = afgOf(s);
+  const ok = (p) => inBounds(s, p) && !unitAt(s, p) && !terrainAt(s, p).blocks && !terrainAt(s, p).chasm;
+  const near = neighbors(afg).filter(ok).map(({ col, row }) => ({ col, row }));
+  if (!s.afgUpgrades?.includes('treads')) return near;
+  // Overdrive Treads: a second step from any free first step.
+  const out = [...near];
+  for (const p of near) {
+    for (const q of neighbors(p)) {
+      if (!ok(q) || (q.col === afg.col && q.row === afg.row) || out.some((o) => o.col === q.col && o.row === q.row)) continue;
+      out.push({ col: q.col, row: q.row });
+    }
+  }
+  return out;
+}
+
+// Repulsor Coil: once per mission, push every adjacent enemy away from the AFG.
+export function canRepulse(s) {
+  return s.phase === 'player' && s.repulsorLeft > 0 && fieldActive(s);
 }
 
 const has = (list, p) => list.some((t) => t.col === p.col && t.row === p.row);
@@ -52,6 +69,15 @@ export function applyAction(state, action) {
     afg.col = action.to.col;
     afg.row = action.to.row;
     s.afgMoved = true;
+  } else if (action.type === 'repulse') {
+    if (!canRepulse(s)) return null;
+    s.repulsorLeft = 0;
+    const afg = afgOf(s);
+    for (const n of neighbors(afg)) {
+      const e = inBounds(s, n) ? unitAt(s, n) : null;
+      if (e?.side === 'enemy') push(s, e, n.dir, 1, null);
+    }
+    log(s, 'The AFG repulsor fires.');
   } else {
     return null;
   }

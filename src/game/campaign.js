@@ -2,6 +2,7 @@
 // the roster of templates, story flags, and the planet's learned mutations.
 import { MEDBAY_MISSIONS, MISSIONS_PER_ACT, QUOTA_ACT1, QUOTA_GRACE_MISSIONS, QUOTA_TOLERANCE, SANCTION_FUEL_CUT, START_ORE } from './constants.js';
 import { MUTATIONS } from './data/mutations.js';
+import { AFG_UPGRADES, CLONE_SLOT_COST, CLONE_SLOTS, GENERAL_UPGRADES, SKILL_UPGRADES } from './data/upgrades.js';
 import { PEOPLE, STARTING_ROSTER } from './data/people.js';
 import { MISSIONS } from './data/missions/act1.js';
 import { createMission, objectiveProgress } from './engine/turn.js';
@@ -17,6 +18,7 @@ export function createCampaign() {
     ore: START_ORE,
     wound: 0,
     quota: { target: QUOTA_ACT1, delivered: 0 },
+    afgUpgrades: [],
     strikes: 0, // company standing: 0 fine, 1 warning, 2 final warning, 3+ fuel cuts
     roster: Object.fromEntries(STARTING_ROSTER.map((id) => [id, newRecord()])),
     lostTemplates: [],
@@ -29,7 +31,7 @@ export function createCampaign() {
   };
 }
 
-const newRecord = () => ({ status: 'ready', medbay: 0, deaths: 0, memories: [] });
+const newRecord = () => ({ status: 'ready', medbay: 0, deaths: 0, memories: [], upgrades: [] });
 
 // ---------- Save / load ----------
 
@@ -46,7 +48,9 @@ export function loadCampaign() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     // Fill in fields added since older saves were written.
-    return { strikes: 0, ...JSON.parse(raw) };
+    const c = { strikes: 0, afgUpgrades: [], ...JSON.parse(raw) };
+    for (const rec of Object.values(c.roster)) rec.upgrades = rec.upgrades ?? [];
+    return c;
   } catch {
     return null;
   }
@@ -92,7 +96,8 @@ export function standingText(strikes) {
 
 export function fuelFor(c, missionId) {
   const m = MISSIONS[missionId];
-  return Math.max(2, m.fuel - fuelCut(c.strikes));
+  const cells = (c.afgUpgrades ?? []).includes('fuelCells') ? 1 : 0;
+  return Math.max(2, m.fuel + cells - fuelCut(c.strikes));
 }
 
 export function deliverOre(c, amount) {
@@ -133,6 +138,45 @@ export function emergencyPrint(c) {
   };
 }
 
+// ---------- Upgrades ----------
+
+// The upgrades a person could have: the general ones plus one per skill.
+export function cloneUpgradeOptions(personId) {
+  return [...Object.keys(GENERAL_UPGRADES), ...PEOPLE[personId].skills.map((sk) => `${sk}2`)];
+}
+
+export function upgradeInfo(id) {
+  return GENERAL_UPGRADES[id] ?? SKILL_UPGRADES[id.replace(/2$/, '')];
+}
+
+export function nextSlotCost(c, personId) {
+  const n = c.roster[personId]?.upgrades?.length ?? 0;
+  return n < CLONE_SLOTS ? CLONE_SLOT_COST[n] : null;
+}
+
+export function buyCloneUpgrade(c, personId, id) {
+  const rec = c.roster[personId];
+  const cost = nextSlotCost(c, personId);
+  if (!rec || rec.status === 'dead' || cost === null || c.ore < cost) return c;
+  if (rec.upgrades.includes(id) || !cloneUpgradeOptions(personId).includes(id)) return c;
+  return { ...c, ore: c.ore - cost, roster: { ...c.roster, [personId]: { ...rec, upgrades: [...rec.upgrades, id] } } };
+}
+
+// Why an AFG upgrade can't be bought right now (or null if it can).
+export function afgUpgradeBlock(c, id) {
+  const u = AFG_UPGRADES[id];
+  if ((c.afgUpgrades ?? []).includes(id)) return 'Owned';
+  if (u.storyFlag && !c.flags[u.storyFlag]) return u.lockedText;
+  if (u.requires && !(c.afgUpgrades ?? []).includes(u.requires)) return `Needs ${AFG_UPGRADES[u.requires].name} first.`;
+  if (c.ore < u.cost) return `Needs ${u.cost} ore.`;
+  return null;
+}
+
+export function buyAfgUpgrade(c, id) {
+  if (afgUpgradeBlock(c, id)) return c;
+  return { ...c, ore: c.ore - AFG_UPGRADES[id].cost, afgUpgrades: [...(c.afgUpgrades ?? []), id] };
+}
+
 export function favouriteClone(c) {
   const entries = Object.entries(c.stats.actions);
   if (!entries.length) return null;
@@ -167,6 +211,8 @@ export function planetLearns(c) {
 export function startMission(c, missionId, squad) {
   return createMission(MISSIONS[missionId], {
     squad,
+    loadout: Object.fromEntries(squad.map((p) => [p, c.roster[p]?.upgrades ?? []])),
+    afgUpgrades: c.afgUpgrades ?? [],
     fuel: fuelFor(c, missionId),
     mutations: c.mutations,
     wound: c.wound,
@@ -229,6 +275,7 @@ export function finishMission(c, missionId, s) {
     const rec = roster[d.person];
     rec.status = 'dead';
     rec.deaths += 1;
+    rec.upgrades = []; // upgrades die with the clone; its wreck refunds part of their cost
     rec.memories.push(`Died in "${mission.title}" (${d.cause}). I remember the moment it happened.`);
     deaths.push({ person: d.person, reaction: PEOPLE[d.person].onDeath });
   }
@@ -236,6 +283,7 @@ export function finishMission(c, missionId, s) {
     const rec = roster[p];
     rec.status = 'dead';
     rec.deaths += 1;
+    rec.upgrades = [];
     rec.memories.push(`Lost to the fog in "${mission.title}". I remember becoming something else.`);
     deaths.push({ person: p, reaction: PEOPLE[p].onDeath, hollowed: true });
   }

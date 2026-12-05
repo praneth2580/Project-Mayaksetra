@@ -107,7 +107,9 @@ Every clone is a copy of a **real person**, printed from that person's **genetic
 
 ## Upgrades
 
-Upgrades are bought in the Gene Lab with ore (see [Economy and Ship](08_economy_and_ship.md)).
+Upgrades are bought in the **Gene Lab** with ore (see [Economy and Ship](08_economy_and_ship.md)).
 
-- **What they are:** +1 HP, or a stronger skill (for example, Slam pushes 2).
-- **They belong to the individual clone** and are lost when it dies.
+- **Two slots per clone.** The first upgrade costs 3 ore, the second 4 *(draft, tuned by simulated campaigns)*.
+- **General upgrades** (any clone): **Reinforced Frame** (+1 max HP), **Servo Legs** (+1 move), **Fog Filter** (ignores the first point of corruption each mission).
+- **Skill upgrades:** one per skill turns it into "Skill II", for example **Slam II** (push 2), **Tether II** (range 2–5), **Patch II** (+3 HP, removes all corruption), **Charge II** (3-damage bomb), **Ricochet II** (bounces twice). Each Act 1 skill has one.
+- **They belong to the individual clone** and are lost when it dies. Its wreck refunds half of the reprint cost *and* half of what was spent on upgrades.

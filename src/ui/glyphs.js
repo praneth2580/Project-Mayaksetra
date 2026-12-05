@@ -26,6 +26,28 @@ export const SKILL_GLYPHS = {
   rebuild: [['wrench'], { t: 'AFG' }],
 };
 
+// The same, for skills upgraded to level II in the Gene Lab.
+export const SKILL_GLYPHS_II = {
+  slam: [['range', 1, 'protect'], ['sword', 2, 'critical'], ['push', 2]],
+  brace: [['self', null, 'muted'], ['brace', '−2']],
+  tether: [['line', '2–5', 'protect'], ['sword', 1, 'critical'], ['pull']],
+  flare: [['range', 3, 'protect'], ['area', 2], ['daze', null, 'caution']],
+  anchorSpike: [['range', 2, 'protect'], ['pylon', null, 'protect'], ['turns', 3, 'muted']],
+  repair: [['range', 1, 'protect'], ['heal', 2, 'good'], { t: 'AFG' }],
+  patch: [['range', 1, 'protect'], ['heal', 3, 'good'], ['diamond', 'all', 'caution'], { t: 'ally' }],
+  swap: [['range', 4, 'protect'], ['swap'], { t: 'ally' }],
+  shockwave: [['area', 1], ['sword', 2, 'critical'], ['push', 1]],
+  groundPound: [['range', 2, 'protect'], ['rock'], { t: 'raise' }],
+  hurl: [['range', 1, 'protect'], ['push', 3], { t: 'throw' }],
+  shoulderCharge: [['dash'], ['sword', 2, 'critical'], ['push', 1]],
+  ricochet: [['line', 4, 'protect'], ['sword', 1, 'critical'], ['push', 1], ['bounce', '×2']],
+  vault: [['range', 1, 'protect'], ['leap'], ['sword', 1, 'critical']],
+  charge: [['range', 3, 'protect'], ['bomb', 3], ['turns', 1, 'muted']],
+  demolish: [['range', 2, 'protect'], ['rock'], { t: 'break' }],
+  tow: [['line', 4, 'protect'], ['pull'], { t: 'ally' }],
+  shield: [['range', 2, 'protect'], ['shield', null, 'protect'], ['brace'], { t: 'ally' }],
+};
+
 // Body = physical attack (works everywhere). Power = distortion (fog only).
 export const ENEMY_GLYPHS = {
   stalk: { body: [['dash'], ['sword', 2, 'critical']] },

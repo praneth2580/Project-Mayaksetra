@@ -1,12 +1,29 @@
 import { useState } from 'react';
-import { emergencyPrint, fuelCut, fuelFor, needsEmergencyPrint, quotaOnTrack, readyPeople, reprint, standingText } from '../game/campaign.js';
+import {
+  afgUpgradeBlock,
+  buyAfgUpgrade,
+  buyCloneUpgrade,
+  cloneUpgradeOptions,
+  emergencyPrint,
+  fuelCut,
+  fuelFor,
+  needsEmergencyPrint,
+  nextSlotCost,
+  quotaOnTrack,
+  readyPeople,
+  reprint,
+  standingText,
+  upgradeInfo,
+} from '../game/campaign.js';
+import { AFG_UPGRADES, CLONE_SLOTS, GENERAL_UPGRADES } from '../game/data/upgrades.js';
 import { MISSIONS } from '../game/data/missions/act1.js';
 import { MUTATIONS } from '../game/data/mutations.js';
 import { CLASSES, PEOPLE } from '../game/data/people.js';
 import { SKILLS } from '../game/engine/skills.js';
+import { Icon } from './icons.jsx';
 import { PersonSprite } from './SpriteImg.jsx';
 
-const TABS = ['Bridge', 'Clones', 'Med Bay', 'Comms', 'Planet'];
+const TABS = ['Bridge', 'Clones', 'Gene Lab', 'AFG Workshop', 'Med Bay', 'Comms', 'Planet'];
 
 export function StatusBar({ campaign }) {
   const strikes = campaign.strikes ?? 0;
@@ -63,6 +80,8 @@ export default function Ship({ campaign, onChange, onPickMission, onActEnd, onTi
       <main className="pane">
         {tab === 'Bridge' && <Bridge campaign={campaign} onChange={onChange} onPick={onPickMission} onActEnd={onActEnd} />}
         {tab === 'Clones' && <Clones campaign={campaign} onChange={onChange} />}
+        {tab === 'Gene Lab' && <GeneLab campaign={campaign} onChange={onChange} />}
+        {tab === 'AFG Workshop' && <Workshop campaign={campaign} onChange={onChange} />}
         {tab === 'Med Bay' && <MedBay campaign={campaign} />}
         {tab === 'Comms' && <Comms campaign={campaign} />}
         {tab === 'Planet' && <Planet campaign={campaign} />}
@@ -159,6 +178,126 @@ function Clones({ campaign, onChange }) {
         );
       })}
     </div>
+  );
+}
+
+// A buy button that asks once before spending ore.
+function BuyButton({ cost, disabled, onBuy, label = 'Buy' }) {
+  const [sure, setSure] = useState(false);
+  if (sure) {
+    return (
+      <span className="buy">
+        <button className="btn btn--small btn--primary" onClick={() => (setSure(false), onBuy())}>
+          Spend {cost} ore?
+        </button>
+        <button className="btn btn--small" onClick={() => setSure(false)}>
+          No
+        </button>
+      </span>
+    );
+  }
+  return (
+    <button className="btn btn--small" disabled={disabled} onClick={() => setSure(true)}>
+      {label} · {cost} ore
+    </button>
+  );
+}
+
+const upgradeIcon = (id) => GENERAL_UPGRADES[id]?.icon ?? 'bolt';
+
+function GeneLab({ campaign, onChange }) {
+  const people = Object.entries(campaign.roster).filter(([, r]) => r.status !== 'dead');
+  return (
+    <>
+      <p className="muted">
+        Each clone has {CLONE_SLOTS} upgrade slots: the first costs 3 ore, the second 4. Upgrades belong to that clone and are lost if it dies; its wreck refunds half of what you spent.
+      </p>
+      <div className="grid">
+        {people.map(([id, rec]) => {
+          const p = PEOPLE[id];
+          const cost = nextSlotCost(campaign, id);
+          const options = cloneUpgradeOptions(id).filter((u) => !rec.upgrades.includes(u));
+          return (
+            <article key={id} className="panel lab">
+              <div className="person">
+                <PersonSprite person={id} scale={2} />
+                <div className="person__body">
+                  <b>{p.name}</b>
+                  <span className="muted">{CLASSES[p.classId].label}</span>
+                  <span className="lab__slots">
+                    {Array.from({ length: CLONE_SLOTS }, (_, k) => {
+                      const owned = rec.upgrades[k];
+                      return (
+                        <span key={k} className={`slot ${owned ? 'slot--full' : ''}`} title={owned ? upgradeInfo(owned).text : 'Empty slot'}>
+                          {owned ? (
+                            <>
+                              <Icon name={upgradeIcon(owned)} size={11} /> {upgradeInfo(owned).name}
+                            </>
+                          ) : (
+                            'Empty'
+                          )}
+                        </span>
+                      );
+                    })}
+                  </span>
+                </div>
+              </div>
+              {cost !== null && (
+                <ul className="lab__options">
+                  {options.map((u) => (
+                    <li key={u}>
+                      <span>
+                        <b>
+                          <Icon name={upgradeIcon(u)} size={11} /> {upgradeInfo(u).name}
+                        </b>
+                        <span className="muted"> {upgradeInfo(u).text}</span>
+                      </span>
+                      <BuyButton cost={cost} disabled={campaign.ore < cost} onBuy={() => onChange(buyCloneUpgrade(campaign, id, u))} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {cost === null && <p className="ok">Both slots used.</p>}
+            </article>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+function Workshop({ campaign, onChange }) {
+  return (
+    <>
+      <p className="muted">AFG upgrades are permanent for the whole campaign.</p>
+      <div className="grid">
+        {Object.entries(AFG_UPGRADES).map(([id, u]) => {
+          const block = afgUpgradeBlock(campaign, id);
+          const owned = block === 'Owned';
+          const locked = !owned && u.storyFlag && !campaign.flags[u.storyFlag];
+          return (
+            <article key={id} className={`panel workshop ${locked ? 'person--out' : ''}`}>
+              <b>
+                <Icon name={u.icon} size={12} className={owned ? 'sev-good' : locked ? 'sev-muted' : 'sev-protect'} /> {u.name}
+              </b>
+              <p>{u.text}</p>
+              {owned ? (
+                <p className="ok">
+                  <Icon name="check" size={11} /> Installed
+                </p>
+              ) : locked ? (
+                <p className="muted">{u.lockedText}</p>
+              ) : (
+                <span>
+                  <BuyButton cost={u.cost} disabled={Boolean(block)} onBuy={() => onChange(buyAfgUpgrade(campaign, id))} />
+                  {block && <span className="muted"> {block}</span>}
+                </span>
+              )}
+            </article>
+          );
+        })}
+      </div>
+    </>
   );
 }
 

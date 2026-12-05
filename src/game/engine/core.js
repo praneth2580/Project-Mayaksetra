@@ -25,7 +25,7 @@ export function fieldActive(s) {
 // Inside the field: no shifts, no spawns, no distortion powers.
 export function inField(s, p) {
   if (!fieldActive(s)) return false;
-  return distance(afgOf(s), p) <= FIELD_RADIUS;
+  return distance(afgOf(s), p) <= (s.fieldRadius ?? FIELD_RADIUS);
 }
 
 // Stabilised against shifts and spawns: in the field or next to an Anchor Pylon.
@@ -59,7 +59,7 @@ export function damage(s, unit, amount, cause = 'attack') {
     return;
   }
   let dmg = amount;
-  if (unit.braced) dmg -= 1;
+  if (unit.braced) dmg -= unit.braced === 2 ? 2 : 1;
   if (unit.armor) dmg -= unit.armor;
   if (unit.side === 'enemy' && hasMutation(s, 'fieldHardened') && inField(s, unit)) dmg -= 1;
   if (dmg <= 0) return;
@@ -87,7 +87,7 @@ export function kill(s, unit, cause) {
 
   if (unit.side === 'clone') {
     const person = PEOPLE[unit.person];
-    s.deposits.push({ col: unit.col, row: unit.row, kind: 'fallen', person: unit.person, value: Math.floor(person.reprint * FALLEN_REFUND_RATE) });
+    s.deposits.push({ col: unit.col, row: unit.row, kind: 'fallen', person: unit.person, value: Math.floor((person.reprint + (unit.spent ?? 0)) * FALLEN_REFUND_RATE) });
     s.track.deaths.push({ person: unit.person, cause });
     log(s, `${person.name} is dead (${cause}).`);
     return;
