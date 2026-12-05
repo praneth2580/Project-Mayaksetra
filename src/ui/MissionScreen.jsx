@@ -32,6 +32,39 @@ const BOARD_INSET = { top: 44, bottom: 0 }; // room for the HUD strip
 
 const samePos = (a, b) => a && b && a.col === b.col && a.row === b.row;
 const isDone = (u) => u.moved && u.acted;
+const OBJECTIVE_ICON = { mine: 'ore', rescue: 'heal', kill: 'sword', relocate: 'move', protect: 'shield', survive: 'turns' };
+const OBJECTIVE_TONE = { mine: 'sev-resource', rescue: 'sev-good', kill: 'sev-critical', relocate: 'sev-resource', protect: 'sev-protect', survive: 'sev-neutral' };
+
+// The objective in a few characters, for the top bar.
+function objectiveShort(s) {
+  const o = s.objective;
+  if (o.type === 'mine') return `${Math.min(s.track.oreMined, o.amount)}/${o.amount}`;
+  if (o.type === 'rescue') return `${s.track.rescued.length}/${o.count}`;
+  if (o.type === 'kill') return `${o.targets.filter((id) => s.track.killed.includes(id)).length}/${o.targets.length}`;
+  if (o.type === 'relocate') return 'Reach the beacon';
+  if (o.type === 'protect') return `Protect · evac T${s.endTurn}`;
+  return `Survive · evac T${s.endTurn}`;
+}
+
+const turnDetails = (s) => ({
+  title: `Turn ${s.turn} of ${s.endTurn}`,
+  lines: [s.turn >= s.endTurn ? 'Last turn: evac arrives when it ends.' : `Evac arrives at the end of turn ${s.endTurn} (${s.endTurn - s.turn} more after this one).`],
+});
+const fuelDetails = (s) => ({
+  title: `Fuel: ${s.fuel}`,
+  lines: [
+    'The AFG burns 1 fuel at the end of every turn. When it runs out, the field collapses.',
+    s.fuel < s.endTurn - s.turn + 1 ? `Warning: that is less than the ${s.endTurn - s.turn + 1} turn(s) left until evac.` : 'Enough to last until evac.',
+  ],
+});
+const afgDetails = (s) => {
+  const a = s.units.find((u) => u.side === 'afg');
+  return {
+    title: 'Anchor Field Generator',
+    lines: [s.collapsed ? 'The field is DOWN. Rebuild the AFG (needs fuel) or push through to evac.' : `Health ${a?.hp ?? 0} of ${a?.maxHp ?? 0}.`, 'Inside the field: no shifts, no spawns, no distortion powers.'],
+  };
+};
+
 const CORRUPTION_STAGE = ['', 'Touched', 'Touched', 'Drifted: gained a fog power', 'Hollowed'];
 
 // Full written details for the press-and-hold popover.
@@ -203,6 +236,10 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
     for (const intent of e.intents ?? []) for (const h of intentEffect(shown, e, intent).hits) targeted.add(h.unit.uid);
   }
   const prog = objectiveProgress(shown);
+  const lastTurn = shown.turn >= shown.endTurn;
+  // Fuel is critical at 2 or less, or when it will run out before evac arrives.
+  const turnsLeft = shown.endTurn - shown.turn + 1;
+  const fuelTone = shown.fuel <= 2 || (!shown.collapsed && shown.fuel < turnsLeft) ? 'critical' : shown.fuel <= 3 ? 'severe' : 'resource';
   const afg = afgOf(shown);
   const clones = shown.units.filter((u) => u.side === 'clone');
   const idle = clones.filter((u) => !u.acted).length;
@@ -294,35 +331,53 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
 
       <section className="stage">
         <header className="hud">
-          <div className="hud__cell">
-            <span className="label">Turn</span>
-            <b>
+          <HoldButton as="div" className="hud__cell" onHold={() => setDetails(turnDetails(shown))}>
+            <Icon name="turns" size={14} className={lastTurn ? 'sev-severe' : 'sev-neutral'} />
+            <b className={lastTurn ? 'sev-severe' : ''}>
               {shown.turn}/{shown.endTurn}
             </b>
-          </div>
-          <div className="hud__cell">
-            <span className="label">Fuel</span>
-            <b className={shown.fuel <= 2 ? 'warn' : ''}>{shown.fuel}</b>
-          </div>
-          <div className="hud__cell">
-            <span className="label">AFG</span>
-            <b className={shown.collapsed ? 'warn' : ''}>{shown.collapsed ? 'DOWN' : `♥${afg?.hp ?? 0}`}</b>
-          </div>
-          <div className="hud__cell hud__cell--grow">
-            <span className="label">{mission.title}</span>
-            <b className={prog.done ? 'ok' : ''}>{prog.text}</b>
-          </div>
-          {shown.mutations.map((m) => (
-            <span key={m} className="chip chip--danger" title={MUTATIONS[m].text}>
-              {MUTATIONS[m].name}
+          </HoldButton>
+          <HoldButton as="div" className="hud__cell" onHold={() => setDetails(fuelDetails(shown))}>
+            {fuelTone === 'resource' ? (
+              <>
+                <Icon name="fuel" size={14} className="sev-resource" />
+                <b>{shown.fuel}</b>
+              </>
+            ) : (
+              <Badge icon="fuel" tone={fuelTone} value={shown.fuel} blink={fuelTone === 'critical'} size={12} />
+            )}
+          </HoldButton>
+          <HoldButton as="div" className="hud__cell" onHold={() => setDetails(afgDetails(shown))}>
+            <SpriteImg name="afg" scale={0.75} alt="AFG" />
+            {shown.collapsed ? <Badge icon="danger" value="DOWN" blink size={11} /> : <Pips value={afg?.hp ?? 0} max={afg?.maxHp ?? 4} tone="var(--sev-protect)" />}
+          </HoldButton>
+          <HoldButton as="div" className="hud__cell hud__cell--grow" onHold={() => setDetails({ title: mission.title, lines: [prog.text, `Evac arrives at the end of turn ${shown.endTurn}.`] })}>
+            {prog.done ? <Badge icon="check" size={12} /> : <Icon name={OBJECTIVE_ICON[shown.objective.type] ?? 'turns'} size={14} className={OBJECTIVE_TONE[shown.objective.type] ?? 'sev-neutral'} />}
+            <span className="hud__objective">
+              <span className="label">{mission.title}</span>
+              <b className={prog.done ? 'sev-good' : ''}>{objectiveShort(shown)}</b>
             </span>
-          ))}
-          <button className={`btn btn--small ${showThreats ? 'btn--on' : ''}`} onClick={() => setShowThreats(!showThreats)}>
-            Threats
-          </button>
-          <button className="btn btn--small" onClick={() => setShowLog(true)}>
-            Log
-          </button>
+          </HoldButton>
+          {shown.mutations.length > 0 && (
+            <HoldButton
+              as="div"
+              className="hud__cell"
+              onHold={() => setDetails({ title: "The planet has learned", lines: shown.mutations.map((m) => `${MUTATIONS[m].name}: ${MUTATIONS[m].text}`) })}
+            >
+              <Badge icon="eye" tone="caution" value={shown.mutations.length} size={12} title="Planet mutations: press and hold" />
+            </HoldButton>
+          )}
+          <HoldButton
+            className={`btn btn--small btn--icon ${showThreats ? 'btn--on' : ''}`}
+            onTap={() => setShowThreats(!showThreats)}
+            onHold={() => setDetails({ title: 'Threats', lines: ['Shows the path and damage of every enemy attack at once. Tap an enemy to see just its attack.'] })}
+            aria-label="Show all threats"
+          >
+            <Icon name="danger" size={14} />
+          </HoldButton>
+          <HoldButton className="btn btn--small btn--icon" onTap={() => setShowLog(true)} onHold={() => setDetails({ title: 'Log', lines: ['Everything that has happened this mission, newest first.'] })} aria-label="Mission log">
+            <Icon name="log" size={14} />
+          </HoldButton>
         </header>
 
         <BoardCanvas state={shown} view={view} onTap={handleTap} onHover={setHover} inset={BOARD_INSET} />

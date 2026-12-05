@@ -647,24 +647,39 @@ p {
   height: 44px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   padding: 0 8px;
-  background: rgb(22 19 38 / 0.9);
+  background: rgb(22 19 38 / 0.92);
   border-bottom: 2px solid var(--line);
 }
 .hud__cell {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 5px;
   min-width: 0;
   line-height: 1.15;
+  -webkit-touch-callout: none;
 }
 .hud__cell--grow {
   flex: 1;
 }
-.hud__cell b {
+.hud__objective {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.hud__objective b,
+.hud__objective .label {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.btn--icon {
+  width: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .board-wrap {
