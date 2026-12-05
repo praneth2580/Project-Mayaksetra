@@ -13,18 +13,19 @@
    - **Plain ground is nearly flat.** Only terrain that matters (ore, sludge, chasm, rock) is textured.
 2. **Preview before you commit.** When aiming a skill, the board shows exactly what will happen: pushes, bumps, deaths, chasm falls, cancelled shifts.
 3. **Units stand out from the terrain:** strong silhouettes and contrasting colours.
-4. **Mechs you can tell apart at a glance:** every class has a different silhouette (wide, tall, squat, round), and each mech wears its pilot's colour.
-5. **A small palette per biome:** Crystal Flats in crystal blues and violets; the Overgrowth in deep greens; the Lab in cold greys and glitch-magenta; the Epicentre in red-black.
-6. **Short, punchy effects:** screen shake on hits, a flash on death, crumbling for collapses. Nothing slow.
+4. **Friend or foe at a glance:** every unit stands on a coloured base ring: green for your squad, red for enemies, gold for objectives, cyan for the AFG. Every enemy has its own shape and colour, and all of them have red eyes.
+5. **Mechs you can tell apart at a glance:** every class has a different silhouette (wide, tall, squat, round), and each mech wears its pilot's colour.
+6. **A small palette per biome:** Crystal Flats in crystal blues and violets; the Overgrowth in deep greens; the Lab in cold greys and glitch-magenta; the Epicentre in red-black.
+7. **Short, punchy effects:** screen shake on hits, a flash on death, crumbling for collapses. Nothing slow.
 
 ### Signature look: field vs. fog
 - **Inside the field:** clean, stable, full-colour pixel art.
-- **In the fog:** flat, dark and washed out, with an occasional glitching tile. The field is the only bright, detailed area, so the eye goes to it first.
+- **In the fog:** the ground is tinted violet and pale streaks of mist drift across it, with an occasional glitching tile. The field is the only bright, clean area, so the eye goes to it first.
 - **The field's boundary:** a glowing geometric pattern inspired by the mandala and yantra.
 
 ### Production
 - **Art is made in-house** for now: pixel sprites created by the developer (with Claude). It can be replaced by commissioned art later.
-- **Rendering:** a pixel Canvas with 32×20 hex tiles and mechs about 24 pixels wide, scaled with sharp, pixelated edges. Mechs are drawn at full resolution; enemies and objects are still the older half-resolution art, smoothed up 2× until they are redrawn.
+- **Rendering:** a pixel Canvas with 32x24 hex tiles, scaled with sharp, pixelated edges. Mechs, enemies, the AFG and the drill are drawn at full resolution; the survivor, pod, terminal, pylon, rocks, crystals and ore are still older half-resolution art smoothed up 2x.
 
 ## UI (mobile-first, landscape only)
 

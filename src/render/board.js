@@ -30,7 +30,7 @@ const TERRAIN_COLOURS = {
 };
 const SIDE_LEFT = '#4d4966';
 const SIDE_RIGHT = '#3c3954';
-const FOG = '#0f0d1c';
+const FOG = '#1b1338'; // fogged ground is tinted violet, never plain black
 
 export function boardSize(s) {
   return {
@@ -86,7 +86,7 @@ function tileSprite(terrain, fog, seed) {
 
   const put = (x, y, colour) => {
     let c = colour;
-    if (fog) c = mix(colour, FOG, 0.7);
+    if (fog) c = mix(colour, FOG, 0.66);
     ctx.fillStyle = c;
     ctx.fillRect(x, y, 1, 1);
   };
@@ -219,14 +219,34 @@ function drawUnit(ctx, s, u, view, tick) {
   const bob = u.side === 'enemy' && tick % 2 === 0 ? U : 0;
   const x = Math.round(c.x - img.width / 2);
   const y = Math.round(c.y + 6 - img.height) + bob;
-  // shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
-  ctx.fillRect(x + 3, Math.round(c.y + 4), img.width - 6, 3);
-  ctx.fillRect(x + 6, Math.round(c.y + 7), img.width - 12, 1);
+  // A coloured base ring says whose side a unit is on: red enemy, green squad, gold objective.
+  const ring = u.side === 'enemy' ? '#ff5a5a' : u.side === 'clone' ? '#6be3a4' : u.side === 'afg' ? '#7fd6ff' : u.objId ? '#ffd65c' : null;
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  drawEllipse(ctx, c.x, c.y + 3, 11, 5, true);
+  if (ring) {
+    ctx.fillStyle = ring;
+    drawEllipse(ctx, c.x, c.y + 3, 12, 6, false);
+  }
   if (u.side === 'afg' && u.hp <= 0) ctx.globalAlpha = 0.45;
   if (view.done?.has(u.uid)) ctx.globalAlpha = 0.6;
   ctx.drawImage(img, x, y);
   ctx.globalAlpha = 1;
+}
+
+// A pixel ellipse: filled, or a 1-pixel outline.
+function drawEllipse(ctx, cx, cy, rx, ry, fill) {
+  for (let dy = -ry; dy <= ry; dy++) {
+    const half = Math.round(rx * Math.sqrt(1 - (dy * dy) / (ry * ry + 0.5)));
+    const y = Math.round(cy + dy);
+    if (fill) {
+      ctx.fillRect(Math.round(cx - half), y, half * 2, 1);
+    } else {
+      const inner = Math.abs(dy) === ry ? 0 : Math.round(rx * Math.sqrt(1 - ((Math.abs(dy) + 1) * (Math.abs(dy) + 1)) / (ry * ry + 0.5))) || 0;
+      const w = Math.max(1, half - inner);
+      ctx.fillRect(Math.round(cx - half), y, Math.abs(dy) === ry ? half * 2 : w, 1);
+      if (Math.abs(dy) !== ry) ctx.fillRect(Math.round(cx + half - w), y, w, 1);
+    }
+  }
 }
 
 function drawPips(ctx, u) {
@@ -264,6 +284,18 @@ export function drawBoard(ctx, s, view, tick) {
   // Units worth a closer look: selected, tapped or hovered.
   const focused = (u) => at(u, view.selectedPos) || at(u, view.inspect) || at(u, view.hover);
 
+  // Work out every enemy attack once: where it lands is drawn under the units.
+  const attacks = [];
+  const threatened = new Set();
+  for (const e of s.units.filter((u) => u.side === 'enemy')) {
+    for (const intent of e.intents ?? []) {
+      const eff = intentEffect(s, e, intent);
+      const targetTiles = intent.type === 'melee' || intent.type === 'crush' ? eff.tiles : eff.hits.map((h) => h.unit);
+      for (const t of targetTiles) threatened.add(t.row * s.w + t.col);
+      attacks.push({ e, eff, targetTiles });
+    }
+  }
+
   for (let row = 0; row < s.h; row++) {
     for (let col = 0; col < s.w; col++) {
       const p = { col, row };
@@ -273,7 +305,22 @@ export function drawBoard(ctx, s, view, tick) {
       const glitch = fog && hash(col + tick, row * 7) > 0.985 ? U : 0;
       ctx.drawImage(tileSprite(tile.t, fog, col * 7 + row * 3), o.x + glitch, o.y);
 
+      // Mist: pale streaks drift slowly across fogged ground.
+      if (fog) {
+        const h = hash(col * 13 + 5, row * 29 + 3);
+        if (h < 0.7) {
+          const len = 8 + Math.floor(h * 12);
+          const x = o.x + 2 + ((tick * 2 + Math.floor(h * 97)) % (TW - len - 4));
+          const y = o.y + 7 + (Math.floor(h * 53) % 8);
+          ctx.fillStyle = 'rgba(176,160,255,0.22)';
+          ctx.fillRect(x, y, len, 2);
+          ctx.fillStyle = 'rgba(176,160,255,0.12)';
+          ctx.fillRect(x + 4, y + 3, len - 5, 1);
+        }
+      }
+
       const idx = row * s.w + col;
+      if (threatened.has(idx)) ctx.drawImage(maskSprite(tick % 2 ? 'rgba(255,60,60,0.55)' : 'rgba(255,60,60,0.38)'), o.x, o.y);
       // Green = where the selected mech can move: a soft tint here, an outline drawn later.
       if (view.moveTargets?.has(idx)) ctx.drawImage(maskSprite('rgba(90,255,170,0.2)'), o.x, o.y);
       if (view.afgTargets?.some((t) => t.col === col && t.row === row)) ctx.drawImage(maskSprite(tick % 2 ? 'rgba(255,214,92,0.55)' : 'rgba(255,214,92,0.35)'), o.x, o.y);
@@ -361,32 +408,24 @@ export function drawBoard(ctx, s, view, tick) {
     ctx.drawImage(img, Math.round(c.x - img.width / 2), Math.round(c.y - img.height + 2));
   }
 
-  // Enemy intents. The red target tiles always show. The path and damage of an
-  // attack show for the enemy you tap (or its victim), or for everyone with Threats on.
-  for (const e of s.units.filter((u) => u.side === 'enemy')) {
-    for (const intent of e.intents ?? []) {
-      const eff = intentEffect(s, e, intent);
-      const targetTiles = intent.type === 'melee' || intent.type === 'crush' ? eff.tiles : eff.hits.map((h) => h.unit);
-      for (const t of targetTiles) {
-        const o = tileOrigin(t.col, t.row);
-        ctx.drawImage(maskSprite(tick % 2 ? 'rgba(255,60,60,0.45)' : 'rgba(255,60,60,0.3)'), o.x, o.y);
-      }
-      const detail = view.showThreats || at(e, view.inspect) || at(e, view.hover) || eff.hits.some((h) => focused(h.unit)) || targetTiles.some((t) => at(t, view.inspect) || at(t, view.hover));
-      if (!detail) continue;
-      let last = center(e);
-      for (const t of eff.tiles) {
-        const c = center(t);
-        pixelLine(ctx, last.x, last.y, c.x, c.y, 'rgba(255,90,90,0.85)', tick % 4);
-        last = c;
-      }
-      if (eff.fizzle) {
-        const c = center(eff.fizzle);
-        drawIcon(ctx, 'fizzle', '#7fd6ff', c.x, c.y);
-      }
-      for (const h of eff.hits) {
-        const c = center(h.unit);
-        drawNumber(ctx, h.damage, c.x, c.y - 38, '#ff5a5a');
-      }
+  // Attack details: the path and damage show for the enemy you tap (or its
+  // victim), or for every enemy with Threats on.
+  for (const { e, eff, targetTiles } of attacks) {
+    const detail = view.showThreats || at(e, view.inspect) || at(e, view.hover) || eff.hits.some((h) => focused(h.unit)) || targetTiles.some((t) => at(t, view.inspect) || at(t, view.hover));
+    if (!detail) continue;
+    let last = center(e);
+    for (const t of eff.tiles) {
+      const c = center(t);
+      pixelLine(ctx, last.x, last.y, c.x, c.y, 'rgba(255,90,90,0.85)', tick % 4);
+      last = c;
+    }
+    if (eff.fizzle) {
+      const c = center(eff.fizzle);
+      drawIcon(ctx, 'fizzle', '#7fd6ff', c.x, c.y);
+    }
+    for (const h of eff.hits) {
+      const c = center(h.unit);
+      drawNumber(ctx, h.damage, c.x, c.y - 38, '#ff5a5a');
     }
   }
 
