@@ -13,7 +13,7 @@
 
 ## Current prototype vs. this design
 
-**Status (2026-12-05): Act 1 is built and playable.** It includes the rules engine, the 9 people available in Act 1, the Crystal Flats enemies and boss, 12 handwritten missions with branching outcomes, the minimal ship (Bridge, Clones, Med Bay, Comms, Planet), the company quota, the Planet Wound, adaptation, and the pixel-art Canvas renderer. The first prototype, built **before** this redesign, looked like this:
+**Status (2026-12-06): the full story campaign is built and playable:** four acts and the finale (55 handwritten missions, about 43 played per campaign), 30 people in 8 classes, five biomes with their own palettes and tiles, every act's enemies and boss, crew conversations, the endings system, upgrades, sound, music and effects. Endless mode (Phase 4) is not built yet. The first prototype, built **before** this redesign, looked like this:
 
 | Prototype now | This design |
 |---|---|
@@ -39,7 +39,7 @@
 - Pixel-art Crystal Flats tileset and sprites.
 - **Goal:** answer "Is the campaign loop fun?"
 
-### Phase 3: full campaign
+### Phase 3: full campaign (done)
 - Acts 2–4 and the finale, the remaining ship rooms, adaptation, and the endings system.
 
 ### Phase 4: endless mode
@@ -49,5 +49,5 @@
 
 - **"10 missions per act":** read as 10 *played* per act, with more written for branches. Not yet confirmed.
 - **Numbers to tune in playtesting:** fuel per mission, reprint costs, fallen-deposit refund, quota sizes, Med Bay durations, Planet Wound thresholds.
-- **Hyperactive enemies:** exactly what "shorter warnings" means during field collapse.
+- **Hyperactive enemies:** decided: with the field down, enemies strike right after moving, without a warning. Needs a playtest.
 - **The final list of core endings.**

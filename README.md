@@ -8,7 +8,7 @@
 
 ### ▶ [Play now: praneth2580.github.io/Project-Mayaksetra](https://praneth2580.github.io/Project-Mayaksetra/)
 
-Act 1 (Crystal Flats) is playable in the browser and built for phones held in landscape. It installs as an app (PWA) and works offline after the first visit:
+The whole story campaign is playable in the browser: four acts (Crystal Flats, the Overgrowth, the Fractured Lab, the Epicentre) and the finale, Māyā, with endings assembled from your choices. It is built for phones held in landscape. It installs as an app (PWA) and works offline after the first visit:
 - **Android / Chrome / Edge:** tap **Install app** on the title screen, or use the browser menu's *Install* option.
 - **iPhone / iPad (Safari):** tap **Share**, then **Add to Home Screen**.
 

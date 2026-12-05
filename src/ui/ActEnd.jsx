@@ -9,8 +9,8 @@ export default function ActEnd({ campaign, onShip, onNew, onNextAct }) {
     <div className="screen">
       <header className="topbar">
         <div>
-          <p className="muted">End of Act {campaign.act}</p>
-          <h1>{act.title}</h1>
+          <p className="muted">{act.final ? 'The end' : `End of Act ${campaign.act}`}</p>
+          <h1>{act.final ? 'Kṣetra-4' : act.title}</h1>
         </div>
         <div className="topbar__actions">
           <button className="btn" onClick={onShip}>

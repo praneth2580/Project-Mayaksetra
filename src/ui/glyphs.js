@@ -156,6 +156,7 @@ export const ENEMY_GLYPHS = {
   weaver: { body: [['range', 1, 'protect'], ['sword', 1, 'critical']], power: ['Weave', [['fog', null, 'caution'], ['collapse', null, 'severe'], { t: 'field edge' }]] },
   maw: { body: [['range', 1, 'protect'], ['sword', 2, 'critical'], { t: 'drains AFG in field' }], power: ['Swallow', [['spawn', null, 'critical'], ['heart', '+1', 'good']]] },
   heart: { body: [['shield', 2, 'protect'], { t: 'unless in field' }, ['spawn', null, 'critical']], power: ['Pulse', [['line', '∞', 'protect'], ['sword', 2, 'critical'], { t: '×3' }]] },
+  maya: { body: [['shield', 2, 'protect'], { t: 'unless in field' }, ['sword', 3, 'critical']], power: ['Everything it learned', [['line', '∞', 'protect'], ['pull'], ['poison', null, 'severe'], ['collapse', null, 'severe']]] },
   overseer: { body: [['line', 6, 'protect'], ['sword', 2, 'critical'], { t: '×2' }], power: ['Rewrite', [['collapse', '×2', 'severe'], { t: 'under you' }]] },
 };
 

@@ -3,6 +3,7 @@
 // shifts, spawns, fuel, corruption; then the enemy phase for the next turn.
 import { AFG_MAX_HP, CORRUPTION_DRIFTED, CORRUPTION_HOLLOWED, FIELD_RADIUS, ORE_VEIN_AMOUNT } from '../constants.js';
 import { CLONE_SLOT_COST } from '../data/upgrades.js';
+import { MUTATIONS } from '../data/mutations.js';
 import { ENEMIES, OBJECTS } from '../data/enemies.js';
 import { PEOPLE } from '../data/people.js';
 import { CHAR_TO_TERRAIN } from '../data/terrain.js';
@@ -111,6 +112,8 @@ export function createMission(mission, { squad, fuel, mutations = [], wound = 0,
 
   for (const [turn, line] of Object.entries(mission.shifts ?? {})) s.script.shifts[turn] = parseShifts(line);
   s.doorCycle = mission.doorCycle ?? 0; // blast doors toggle at the end of every Nth turn
+  s.livingGround = Boolean(mission.livingGround); // finale: the ground itself attacks
+  if (mission.allMutations) s.mutations = Object.keys(MUTATIONS); // finale: everything the planet ever learned
   const spawnLines = { ...(mission.spawns ?? {}) };
   if (mission.woundSpawns && wound >= mission.woundSpawns.minWound) {
     for (const [turn, line] of Object.entries(mission.woundSpawns.spawns)) {
@@ -230,7 +233,7 @@ function baseHitValue(s, hit) {
 
 function scoreAttack(s, enemy, intent) {
   const eff = intentEffect(s, enemy, intent);
-  return eff.hits.reduce((sum, h) => sum + hitValue(s, h, enemy), 0);
+  return eff.hits.reduce((sum, h) => sum + (h.poison && !h.damage ? (h.unit.side === 'enemy' ? -4 : 4) : hitValue(s, h, enemy)), 0);
 }
 
 function isForecast(s, p) {
@@ -249,6 +252,7 @@ function planEnemy(s, enemy) {
   if (def.plan === 'canopy') return planCanopy(s, enemy);
   if (def.plan === 'overseer') return planOverseer(s, enemy);
   if (def.plan === 'heart') return planHeart(s, enemy);
+  if (def.plan === 'maya') return planMaya(s, enemy);
   if (def.static || !def.attack) return;
 
   // Bosses stay put and fire two beams (or crush something adjacent).
@@ -372,6 +376,42 @@ function planHeart(s, enemy) {
   for (const intent of enemy.intents) claim(s, enemy, intent);
 }
 
+// Māyā cycles through every biome's attack, one a turn, and crushes whatever touches it.
+function planMaya(s, enemy) {
+  const options = [];
+  const phase = s.turn % 4;
+  if (phase === 0) {
+    for (let dir = 0; dir < 6; dir++) options.push({ type: 'beam', dir, damage: 2 });
+  } else if (phase === 1) {
+    for (let dir = 0; dir < 6; dir++) options.push({ type: 'drag', dir, damage: 1, range: 6 });
+  } else if (phase === 2) {
+    for (const from of enemy.footprint ?? []) for (let dir = 0; dir < 6; dir++) options.push({ type: 'laser', dir, damage: 2, range: 6, from });
+  } else {
+    for (const c of clonesOf(s)) options.push({ type: 'spores', at: { col: c.col, row: c.row } });
+  }
+  const scored = options.map((intent) => ({ intent, score: scoreAttack(s, enemy, intent) })).sort((a, b) => b.score - a.score);
+  const picks = [];
+  for (const o of scored) {
+    if (o.score <= 0 || picks.length >= 2) break;
+    const first = intentEffect(s, enemy, o.intent).hits[0]?.unit;
+    if (picks.some((p) => intentEffect(s, enemy, p).hits[0]?.unit === first)) continue;
+    picks.push(o.intent);
+  }
+  // Crush first, if anything is pressed against it.
+  for (const f of enemy.footprint ?? []) {
+    for (const n of neighbors(f)) {
+      if (!inBounds(s, n) || distance(n, enemy) < 2) continue;
+      const u = unitAt(s, n);
+      if (!u || u.side === 'enemy') continue;
+      picks.unshift({ type: 'crush', dir: n.dir, damage: 3, from: { col: f.col, row: f.row } });
+      break;
+    }
+    if (picks[0]?.type === 'crush') break;
+  }
+  enemy.intents = picks.slice(0, 2);
+  for (const intent of enemy.intents) claim(s, enemy, intent);
+}
+
 // Spore Bloomer: lob a cloud where it poisons the most (it never moves).
 function planSpores(s, enemy) {
   const def = ENEMIES[enemy.kind];
@@ -473,6 +513,24 @@ export function enemyPhase(s) {
     const marks = clonesOf(s).filter((c) => !isStabilised(s, c) && !s.forecasts.some((f) => f.col === c.col && f.row === c.row)).slice(0, ENEMIES[boss.kind].rewrites);
     for (const c of marks) s.forecasts.push({ type: 'collapse', col: c.col, row: c.row, rewritten: true });
     if (marks.length) log(s, 'The Overseer rewrites the forecast.');
+  }
+  // The living ground: in the finale, shifts rise up right next to the squad.
+  if (s.livingGround) {
+    const types = ['corrode', 'upheaval', 'collapse'];
+    clonesOf(s)
+      .sort((a, b) => a.uid - b.uid)
+      .slice(0, 3)
+      .forEach((c, i) => {
+        const ring = neighbors(c);
+        for (let k = 0; k < 6; k++) {
+          const n = ring[(s.turn + c.uid + k) % 6];
+          if (!inBounds(s, n) || isStabilised(s, n) || unitAt(s, n) || blocksAt(s, n) || terrainAt(s, n).chasm || isForecast(s, n) || tileAt(s, n).t === 'beacon') continue;
+          const type = types[(s.turn + i) % 3];
+          s.forecasts.push({ type, col: n.col, row: n.row, ...(type === 'upheaval' ? { dir: (n.dir + 3) % 6 } : {}) });
+          break;
+        }
+      });
+    log(s, 'The ground itself moves against you.');
   }
   // Rift Weavers tear the field's edge nearest the squad into a rift and forecast a collapse there.
   for (const wv of enemiesOf(s).filter((e) => ENEMIES[e.kind].weaves && !inField(s, e))) {

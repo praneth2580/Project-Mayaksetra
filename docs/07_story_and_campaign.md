@@ -103,6 +103,14 @@ These flags shape which endings the finale offers.
 ### Finale: Māyā
 - **The reveal:** every mutation was the planet studying you. It has been fighting the extraction all along.
 - **The battle:** against the planet itself, using everything it learned from this player (see the finale in [Enemies](04_enemies.md)).
+- **Three missions, no quota:**
+  1. **The Ground Wakes** (survive): no creature does the worst damage; every turn the ground forecasts a shift right next to each squad member.
+  2. **Everything It Learned** (survive): every mutation in the game is active at once.
+  3. **The final choice,** made on the bridge, each its own mission against Māyā's eye:
+     - **Silence** (kill Māyā) → *Silence*, or *The Dead World* if the Planet Wound is 20+.
+     - **The Accord** (hold the listening stone for 7 turns) → *The Accord*, or *Becoming* (some of the crew choose to stay and join the planet) with a Planet Wound of 12 or less, the lab's research or Echo, and a choice that tried to teach the planet. Only offered with a Planet Wound of 22 or less, Meera aboard, or the listening field built.
+     - **Lift Off** (get the AFG to the last pad) → *The Long Way Home*.
+     - Failing any of them → *Unfinished*.
 
 ## Crew conversations (Act 1)
 
@@ -141,8 +149,8 @@ Every choice sets a flag that the Act 1 ending reads, and that later acts can bu
 
 Endings are **assembled from pieces,** so many combinations are possible from a manageable amount of writing:
 
-1. **Core ending (3–5 versions),** decided by the **Planet Wound** level, the player's relationship with the company, and a final choice. For example: destroy the planet, escape, make peace, or join it.
-2. **Epilogue cards:** one for each major thread (Meera, the Hollowed, the Overseer, the company, the original crew, Arjun Mehta, and more), each with 2–3 versions depending on choices.
+1. **Core ending (six versions):** Silence, The Dead World, The Accord, Becoming, The Long Way Home, Unfinished. Decided by the final mission, its result and the Planet Wound. The company's line depends on its standing (warnings and cuts).
+2. **Epilogue cards:** Meera or the gene vault, Leo, Marta, VEDA, Arjun Mehta, the Sagara's survivors, Echo, the Consortium's agents, plus the total clone deaths, the planet's learned tricks and the final Planet Wound.
 
 ## Cast
 | Character | Role |

@@ -58,8 +58,9 @@ Every enemy also has a **tier** that decides how it handles reality shifts (see 
 | **Boss: The Heart of Māyā** | — | 12 | Fills 7 tiles. Takes 2 less damage unless the field covers its centre. Births a Reality Hound every other turn | **Pulse:** three beams a turn, 2 damage to every unit in the fog they cross | Defeating it does **not** end the distortion |
 
 ## Finale: Māyā, the planet itself
-- **The board is the enemy:** the terrain attacks, and the field is constantly under pressure.
-- **It cycles through the mechanics of all four biomes.**
+- **The board is the enemy:** in *The Ground Wakes*, every turn the ground forecasts a shift on a free tile right next to each squad member (corrode, upheaval, collapse in turn).
+- **Everything it learned:** in *Everything It Learned*, every mutation is active.
+- **Boss: Māyā,** the planet's eye. 12 HP, fills 7 tiles, takes 2 less damage unless the field covers its centre, crushes anything pressed against it for 3. **It cycles through the mechanics of all four biomes,** one per turn: crystal beams, hungry vines (drag), lasers, spore clouds. Every turn it also calls a collapse under one squad member on unstable ground.
 - **It uses every mutation it learned from this player's campaign** (below). Every player's final boss is built from their own play style.
 
 ## Hollowed

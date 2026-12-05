@@ -135,6 +135,49 @@ function heart() {
   return outlined(g);
 }
 
+// Māyā: the planet's eye. A crystal-shard lid around a living iris, vines and rifts beneath.
+function maya() {
+  const W = 84;
+  const H = 64;
+  const g = Array.from({ length: H }, () => Array(W).fill('.'));
+  const cx = 42;
+  const cy = 26;
+  // Crystal shards radiating from behind the eye.
+  for (let k = 0; k < 14; k++) {
+    const a = Math.PI + (k / 13) * Math.PI;
+    const len = 26 + (k % 3) * 5;
+    for (let t = 0; t < len; t++) {
+      const x = Math.round(cx + Math.cos(a) * t * 1.5);
+      const y = Math.round(cy + Math.sin(a) * t);
+      for (const dx of [0, 1]) if (g[y]?.[x + dx] === '.') g[y][x + dx] = t > len - 4 ? 'c' : t % 5 === 0 ? 'C' : 'v';
+    }
+  }
+  // The eye: an almond of flesh-and-crystal lids.
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const u = (x - cx) / 34;
+      const h = 16 * (1 - u * u);
+      if (Math.abs(u) >= 1 || Math.abs(y - cy) > h) continue;
+      const edge = h - Math.abs(y - cy);
+      g[y][x] = edge < 2 ? 'b' : edge < 4 ? 'P' : 'w';
+      const d = Math.hypot(x - cx, (y - cy) * 1.15);
+      if (d < 13) g[y][x] = d < 5 ? 'x' : d < 6 ? 'R' : d < 9 ? (noise(x, y) > 0.5 ? 'G' : 'H') : d < 11 ? 'Z' : 'M';
+    }
+  }
+  g[cy - 3][cx - 3] = 'W';
+  g[cy - 3][cx - 2] = 'W';
+  g[cy - 2][cx - 3] = 'W';
+  // Roots and rifts beneath.
+  for (const [tx, ty, col] of [[6, H - 2, 'T'], [22, H - 2, 'R'], [42, H - 2, 'B'], [62, H - 2, 'R'], [78, H - 2, 'T']]) {
+    for (let t = 0; t <= 1; t += 0.015) {
+      const x = Math.round(cx + (tx - cx) * t);
+      const y = Math.round(cy + 12 + (ty - cy - 12) * t);
+      for (const dx of [0, 1]) if (g[y]?.[x + dx] === '.') g[y][x + dx] = col;
+    }
+  }
+  return outlined(g);
+}
+
 export const SPRITES2 = {
   // ---------- Act 2: The Overgrowth ----------
   // Thornwolf: a crouched green wolf, yellow eyes, thorns on its shoulders.
@@ -232,6 +275,22 @@ export const SPRITES2 = {
   ]),
   canopy: canopy(),
   heart: heart(),
+  maya: maya(),
+  // Listening Stone: a ring of pale stones around a soft blue light.
+  stone: mirror([
+    '.....kkk',
+    '....kwwv',
+    '...kwvvv',
+    '..kwvcvv',
+    '..kvvcvv',
+    '..kwvvvv',
+    '...kvvvv',
+    '..kgkkkk',
+    '.kgggk.k',
+    'kggdgk.k',
+    'kgdddkkd',
+    '.kkkkkkk',
+  ]),
   // ---------- Act 4: The Epicentre ----------
   // Reality Hound: a lean red beast, half there, with a glowing spine.
   hound: mirror([

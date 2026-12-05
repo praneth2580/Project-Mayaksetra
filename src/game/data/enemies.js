@@ -286,6 +286,27 @@ export const ENEMIES = {
     body: 'Fills 7 tiles. Takes 2 less damage unless its heart is inside the field. Births a Reality Hound every other turn.',
     power: 'Pulse: three beams across the board each turn, 2 damage to every unit in the fog they cross.',
   },
+
+  // ---------- Finale: Māyā ----------
+  maya: {
+    name: 'Māyā',
+    act: 5,
+    tier: 'boss',
+    hp: 12,
+    move: 0,
+    boss: true,
+    static: true,
+    unpushable: true,
+    footprint: 'ring',
+    drawScale: 1,
+    drawDy: 18,
+    plan: 'maya',
+    fieldArmor: 2,
+    rewrites: 1,
+    attack: { type: 'beam', damage: 2 },
+    body: 'The planet\'s own eye. Fills 7 tiles. Takes 2 less damage unless the field covers its centre. Crushes anything pressed against it for 3.',
+    power: 'Everything it learned: it cycles through every biome\'s attack, one a turn: crystal beams, hungry vines, lasers, spore clouds. Every turn it also calls a collapse under one squad member on unstable ground.',
+  },
 };
 
 // Neutral mission objects.
@@ -300,5 +321,6 @@ export const OBJECTS = {
   archive: { name: 'Lab Archive', hp: 5, info: "The experiment's research. Keep it standing until it is copied." },
   lure: { name: 'Lure', hp: 1, info: "Rosa's decoy. Enemies would rather hit it than anything else." },
   core: { name: 'Containment Core', hp: 5, info: "The Overseer's containment core. Keep it standing until evac." },
+  stone: { name: 'Listening Stone', hp: 5, info: 'Meera\'s field, tuned to listen. Keep it standing until the planet has heard you.' },
   greenhouse: { name: 'Amara\'s Greenhouse', hp: 4, info: 'Amara\'s research lives here. Keep it standing.' },
   vault: { name: 'Gene Vault', hp: 5, info: 'Frozen templates of the Sagara\'s soldiers. Keep it standing until it is loaded.' },};

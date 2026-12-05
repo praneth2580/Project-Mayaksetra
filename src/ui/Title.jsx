@@ -15,7 +15,7 @@ export default function Title({ hasSave, onContinue, onNew, onReset }) {
         <h1 className="title__name">
           <img className="title__logo pixel" src={`${import.meta.env.BASE_URL}logo.svg`} alt="Māyākṣetra" />
         </h1>
-        <p className="muted">Field of Illusion · Act 1: Crystal Flats</p>
+        <p className="muted">Field of Illusion · The full campaign: four acts and the finale</p>
         {showIOSHint && <p className="muted install-hint">To install: tap Share, then "Add to Home Screen".</p>}
       </div>
       <div className="title__menu">

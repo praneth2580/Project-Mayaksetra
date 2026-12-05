@@ -114,7 +114,7 @@ function Bridge({ campaign, onChange, onPick, onActEnd }) {
   if (campaign.actComplete) {
     return (
       <>
-        <p>Act {campaign.act} is complete.</p>
+        <p>{campaign.campaignComplete ? 'The campaign is over.' : `Act ${campaign.act} is complete.`}</p>
         <button className="btn btn--primary" onClick={onActEnd}>
           {campaign.campaignComplete ? 'Read the ending' : `Read the Act ${campaign.act} ending`}
         </button>
@@ -124,7 +124,7 @@ function Bridge({ campaign, onChange, onPick, onActEnd }) {
   return (
     <>
       <p className="muted">
-        Act {campaign.act} · {ACTS[campaign.act].title} · Mission {missionsInAct(campaign) + 1} of 10
+        {ACTS[campaign.act].final ? 'Finale' : `Act ${campaign.act}`} · {ACTS[campaign.act].title} · Mission {missionsInAct(campaign) + 1} of {ACTS[campaign.act].missions ?? 10}
         {campaign.available.length > 1 ? ' · Choose one. The other path closes.' : ''}
       </p>
       {campaign.planetNotes.length > 0 && <p className="note">VEDA: "Local fauna behaviour is changing. Unusual." (See Planet.)</p>}
