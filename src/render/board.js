@@ -229,7 +229,7 @@ function drawArrow(ctx, a, b, colour) {
   const inset = Math.min(11, len * 0.3);
   const start = { x: a.x + ux * inset, y: a.y + uy * inset };
   const tip = { x: b.x - ux * inset, y: b.y - uy * inset };
-  const HEAD = 7;
+  const HEAD = 5;
   const shaft = Math.max(0, Math.hypot(tip.x - start.x, tip.y - start.y) - HEAD + 1);
   const shape = (size, colourNow) => {
     const off = size / 2;
@@ -241,8 +241,61 @@ function drawArrow(ctx, a, b, colour) {
       for (let w = -half; w <= half; w += 0.5) dot(tip.x - ux * i - uy * w, tip.y - uy * i + ux * w);
     }
   };
-  shape(5, '#141221');
-  shape(3, colour);
+  shape(4, '#141221');
+  shape(2, colour);
+}
+
+// Fills a triangle with whole pixels.
+function fillTriangle(ctx, a, b, c) {
+  const minY = Math.floor(Math.min(a.y, b.y, c.y));
+  const maxY = Math.ceil(Math.max(a.y, b.y, c.y));
+  const edge = (p, q, y) => (p.y === q.y ? null : (y - p.y) / (q.y - p.y));
+  for (let y = minY; y <= maxY; y++) {
+    const xs = [];
+    for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+      const t = edge(p, q, y + 0.5);
+      if (t !== null && t >= 0 && t <= 1) xs.push(p.x + (q.x - p.x) * t);
+    }
+    if (xs.length < 2) continue;
+    const x0 = Math.round(Math.min(...xs));
+    const x1 = Math.round(Math.max(...xs));
+    ctx.fillRect(x0, y, Math.max(1, x1 - x0), 1);
+  }
+}
+
+// A small chevron on the edge of a unit's tile, pointing the way it will attack.
+function drawChevron(ctx, unit, dir, colour) {
+  const o = tileOrigin(unit.col, unit.row);
+  const [ca, cb] = EDGE_BY_DIR[dir];
+  const m = { x: o.x + (CORNERS[ca][0] + CORNERS[cb][0]) / 2, y: o.y + (CORNERS[ca][1] + CORNERS[cb][1]) / 2 };
+  const from = center(unit);
+  const to = center(step(unit, dir));
+  const len = Math.hypot(to.x - from.x, to.y - from.y);
+  const ux = (to.x - from.x) / len;
+  const uy = (to.y - from.y) / len;
+  const tri = (grow) => {
+    const tip = { x: m.x + ux * (4 + grow), y: m.y + uy * (4 + grow) };
+    const back = { x: m.x - ux * (3 + grow), y: m.y - uy * (3 + grow) };
+    const w = 4.5 + grow;
+    fillTriangle(ctx, tip, { x: back.x - uy * w, y: back.y + ux * w }, { x: back.x + uy * w, y: back.y - ux * w });
+  };
+  ctx.fillStyle = '#141221';
+  tri(1.5);
+  ctx.fillStyle = colour;
+  tri(0);
+}
+
+// Corner brackets on a tile: marks where an attack will land without covering the tile.
+function drawBrackets(ctx, p, colour) {
+  const o = tileOrigin(p.col, p.row);
+  const order = ['top', 'ur', 'lr', 'bottom', 'll', 'ul'];
+  const pts = order.map((k) => ({ x: o.x + CORNERS[k][0], y: o.y + CORNERS[k][1] }));
+  pts.forEach((c, i) => {
+    for (const n of [pts[(i + 5) % 6], pts[(i + 1) % 6]]) {
+      const end = { x: c.x + (n.x - c.x) * 0.32, y: c.y + (n.y - c.y) * 0.32 };
+      pixelLine(ctx, c.x, c.y, end.x, end.y, colour);
+    }
+  });
 }
 
 function outlineTile(ctx, p, colour) {
@@ -307,7 +360,7 @@ export function drawBoard(ctx, s, view, tick) {
     for (const intent of e.intents ?? []) {
       const eff = intentEffect(s, e, intent);
       const targetTiles = intent.type === 'melee' || intent.type === 'crush' ? eff.tiles : eff.hits.map((h) => h.unit);
-      attacks.push({ e, eff, targetTiles });
+      attacks.push({ e, eff, targetTiles, intent });
     }
   }
 
@@ -424,18 +477,25 @@ export function drawBoard(ctx, s, view, tick) {
     ctx.drawImage(img, Math.round(c.x - img.width / 2), Math.round(c.y - img.height + 2));
   }
 
-  // Enemy attacks: a solid red arrow from the attacker to where the attack lands.
-  // The damage number shows for the enemy you tap (or its victim), or for all with Threats on.
-  const onBoard = (p) => p.col >= 0 && p.row >= 0 && p.col < s.w && p.row < s.h;
-  for (const { e, eff, targetTiles } of attacks) {
-    const end = eff.hits.length && eff.hits.length === 1 ? eff.hits[0].unit : eff.fizzle ?? eff.tiles[eff.tiles.length - 1];
-    if (end && onBoard(end)) drawArrow(ctx, center(e), center(end), '#ff4545');
+  // Enemy attacks: a small chevron on the enemy's tile edge shows which way it will strike,
+  // and corner brackets mark the tiles it will hit. The full path and the damage show for
+  // the enemy you tap (or its victim), or for every enemy with Threats on.
+  const attackRed = tick % 2 ? '#ff4545' : '#ff7272';
+  for (const { e, eff, targetTiles, intent } of attacks) {
+    drawChevron(ctx, e, intent.dir, '#ff4545');
+    for (const t of targetTiles) drawBrackets(ctx, t, attackRed);
     if (eff.fizzle) {
       const c = center(eff.fizzle);
       drawIcon(ctx, 'fizzle', '#7fd6ff', c.x, c.y);
     }
     const detail = view.showThreats || at(e, view.inspect) || at(e, view.hover) || eff.hits.some((h) => focused(h.unit)) || targetTiles.some((t) => at(t, view.inspect) || at(t, view.hover));
     if (!detail) continue;
+    let last = center(e);
+    for (const t of eff.tiles) {
+      const c = center(t);
+      pixelLine(ctx, last.x, last.y, c.x, c.y, 'rgba(255,90,90,0.9)', tick % 4);
+      last = c;
+    }
     for (const h of eff.hits) {
       const c = center(h.unit);
       drawNumber(ctx, h.damage, c.x, c.y - 38, '#ff5a5a');
