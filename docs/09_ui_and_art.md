@@ -56,6 +56,17 @@
 - **Readable text:** pixel font for headings and buttons, a plain font for descriptions. Touch targets are at least 40px. Respects the notch areas. No page scrolling or zooming.
 - **Desktop:** the same layout, plus mouse hover details.
 
+## Visual effects
+
+Worked out by comparing each new board state with the one before it, so effects always match what actually happened, including during the step-by-step turn resolution.
+
+- **Movement:** units slide between tiles (with a small hop) instead of jumping; pushes slide too. Teleports and warps show a puff at both ends.
+- **Hits:** a white flash on the unit, a damage number that pops and rises, flying debris, and a screen shake for hits of 2 or more (or on the AFG). Healing shows a rising green number.
+- **Deaths:** a burst of pixels in the unit's colours with a ring. Units that fall into a chasm shrink and sink into it.
+- **Spawns:** purple wisps; the enemy fades in.
+- **The world:** dust and a shake when ground collapses, debris when rock erupts, a splash for sludge, flying shards when a spire shatters, an explosion ring and shake for bombs, gold sparkles and a "+1" for mining, a large ring and shake when the field collapses.
+- **Reduced motion:** if the device asks for reduced motion, shakes and sliding are turned off and particles are halved.
+
 ## Sound
 
 - **Synthesised in the browser** (Web Audio API): chiptune-style blips, thuds and chimes to match the pixel art. There are no audio files, so nothing extra to download or cache offline.

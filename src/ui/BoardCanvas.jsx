@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { boardSize, drawBoard, tileAtPixel } from '../render/board.js';
+import { BG, boardSize, drawBoard, tileAtPixel } from '../render/board.js';
+import { createVfx } from '../render/vfx.js';
 
 const TICK_MS = 450;
 const TAP_SLOP = 8; // px a pointer may wander before a tap becomes a drag
@@ -23,6 +24,12 @@ export default function BoardCanvas({ state, view, onTap, onHover, inset }) {
   const gesture = useRef(null);
   const dragged = useRef(false);
   const [tick, setTick] = useState(0);
+  const vfx = useRef(null);
+  const prevState = useRef(null);
+  const raf = useRef(0);
+  const latest = useRef({ state, view, tick });
+  latest.current = { state, view, tick };
+  if (!vfx.current) vfx.current = createVfx();
   const { width, height } = boardSize(state);
   const insetTop = inset?.top ?? 0;
   const insetBottom = inset?.bottom ?? 0;
@@ -104,9 +111,43 @@ export default function BoardCanvas({ state, view, onTap, onHover, inset }) {
     return () => el.removeEventListener('wheel', onWheel);
   }, [zoomAt]);
 
+  // Draw the board, with the effects layer on top (sliding units, particles, shakes).
+  const render = useCallback((now) => {
+    const ctx = canvasRef.current?.getContext('2d');
+    if (!ctx) return;
+    const { state: st, view: v, tick: tk } = latest.current;
+    const fx = vfx.current;
+    const shake = fx.shakeOffset(now);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = BG;
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.setTransform(1, 0, 0, 1, shake.x, shake.y);
+    drawBoard(ctx, st, { ...v, anim: fx.anim(now) }, tk);
+    fx.draw(ctx, now);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }, []);
+
+  const loop = useCallback(() => {
+    cancelAnimationFrame(raf.current);
+    const frame = (now) => {
+      render(now);
+      if (vfx.current.active(now)) raf.current = requestAnimationFrame(frame);
+    };
+    raf.current = requestAnimationFrame(frame);
+  }, [render]);
+
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+
+  // A new state: start effects for whatever changed, then animate until they finish.
   useEffect(() => {
-    drawBoard(canvasRef.current.getContext('2d'), state, view, tick);
-  }, [state, view, tick]);
+    vfx.current.diff(prevState.current, state, performance.now());
+    prevState.current = state;
+    loop();
+  }, [state, loop]);
+
+  useEffect(() => {
+    render(performance.now());
+  }, [view, tick, render]);
 
   function local(event) {
     const rect = panRef.current.getBoundingClientRect();

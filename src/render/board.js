@@ -17,7 +17,7 @@ const LIFT = 5; // how far hill tiles rise above the ground
 const PAD = 8;
 const PAD_TOP = 32;
 
-const BG = '#0b0a14';
+export const BG = '#0b0a14';
 
 // Crystal Flats palette.
 const TERRAIN_COLOURS = {
@@ -49,6 +49,12 @@ function useState(s) {
 
 export function tileOrigin(col, row) {
   return { x: PAD + col * TW + (row & 1) * (TW / 2), y: PAD_TOP + row * ROW - (raised(col, row) ? LIFT : 0) };
+}
+
+// The centre of a tile in a given state (hills raise it). Used by the effects layer.
+export function unitCenter(s, p) {
+  useState(s);
+  return center(p);
 }
 
 const center = (p) => {
@@ -252,7 +258,7 @@ function drawIcon(ctx, name, colour, cx, cy) {
   ctx.drawImage(icon(name, colour), Math.round(cx - 3.5 * U), Math.round(cy - 4 * U), 7 * U, 7 * U);
 }
 
-function drawNumber(ctx, text, x, y, colour, bg = '#141221') {
+export function drawNumber(ctx, text, x, y, colour, bg = '#141221') {
   const chars = String(text).split('');
   const w = (chars.length * 4 + 1) * U;
   const left = Math.round(x - w / 2);
@@ -279,7 +285,7 @@ const EDGE_BY_DIR = [
   ['top', 'ur'], // NE
 ];
 
-function unitSprite(u) {
+export function unitSprite(u) {
   if (u.side === 'clone') return sprite(u.kind, { accent: PEOPLE[u.person].accent });
   if (u.kind === 'hollowed') {
     const cls = u.person ? PEOPLE[u.person].classId : 'scout';
@@ -288,22 +294,43 @@ function unitSprite(u) {
   return sprite(u.kind);
 }
 
+// A white silhouette of a sprite, for hit flashes.
+const flashCache = new Map();
+function flashOf(img) {
+  if (flashCache.has(img)) return flashCache.get(img);
+  const canvas = document.createElement('canvas');
+  canvas.width = img.width;
+  canvas.height = img.height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, img.width, img.height);
+  flashCache.set(img, canvas);
+  return canvas;
+}
+
 function drawUnit(ctx, s, u, view, tick) {
-  const c = center(u);
+  const base = center(u);
+  // view.anim (from the effects layer) can slide, flash or fade a unit.
+  const off = view.anim?.offsets.get(u.uid);
+  const c = off ? { x: base.x + off.dx, y: base.y + off.dy } : base;
   const img = unitSprite(u);
   const bob = u.side === 'enemy' && tick % 2 === 0 ? U : 0;
   const x = Math.round(c.x - img.width / 2);
   const y = Math.round(c.y + 6 - img.height) + bob;
+  const fade = view.anim?.alpha.get(u.uid);
+  if (fade !== undefined) ctx.globalAlpha = fade;
   // A coloured base ring says whose side a unit is on: red enemy, green squad, gold objective.
   const ring = u.side === 'enemy' ? '#ff5a5a' : u.side === 'clone' ? '#6be3a4' : u.side === 'afg' ? '#7fd6ff' : u.objId ? '#ffd65c' : null;
   ctx.fillStyle = 'rgba(0,0,0,0.4)';
-  drawEllipse(ctx, c.x, c.y + 3, 11, 5, true);
+  drawEllipse(ctx, base.x, base.y + 3, 11, 5, true);
   if (ring) {
     ctx.fillStyle = ring;
-    drawEllipse(ctx, c.x, c.y + 3, 12, 6, false);
+    drawEllipse(ctx, base.x, base.y + 3, 12, 6, false);
   }
   if (u.side === 'afg' && u.hp <= 0) ctx.globalAlpha = 0.45;
-  ctx.drawImage(img, x, y);
+  ctx.drawImage(view.anim?.flash.has(u.uid) ? flashOf(img) : img, x, y);
   ctx.globalAlpha = 1;
 }
 
@@ -392,7 +419,7 @@ function outlineTile(ctx, p, colour) {
 }
 
 // A pixel ellipse: filled, or a 1-pixel outline.
-function drawEllipse(ctx, cx, cy, rx, ry, fill) {
+export function drawEllipse(ctx, cx, cy, rx, ry, fill) {
   for (let dy = -ry; dy <= ry; dy++) {
     const half = Math.round(rx * Math.sqrt(1 - (dy * dy) / (ry * ry + 0.5)));
     const y = Math.round(cy + dy);
