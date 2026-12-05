@@ -41,6 +41,6 @@ Reality shifts turn fog tiles into chasm, rock, sludge or ground, or warp them. 
 - **Teaches:** timing, planning around machinery.
 
 ### Act 4: The Epicentre
-- **Look:** raw distortion. Red-black, with tiles visibly breaking apart.
-- **Special tile, rift:** permanently unstable. **The field can't stabilise it,** so shifts can happen on rifts even inside the field.
+- **Look:** raw distortion. Dark red ground, blood pools, red-black fog with red mist.
+- **Special tile, rift** (`R`): permanently unstable. **The field can't stabilise it,** so forecast shifts and spawns on rifts happen even inside the field (their icons stay bright). Drawn as a glowing red tear. Rift Weavers make new ones at the field's edge.
 - **Teaches:** surviving when the field itself is not enough.

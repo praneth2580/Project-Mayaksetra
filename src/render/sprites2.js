@@ -96,6 +96,45 @@ function canopy() {
   return outlined(g);
 }
 
+// The Heart of Māyā: a vast crystal heart, veined and pulsing, wrapped in red rifts.
+function heart() {
+  const W = 72;
+  const H = 62;
+  const g = Array.from({ length: H }, () => Array(W).fill('.'));
+  // Two lobes and a point: the classic heart, but made of faceted crystal.
+  const inHeart = (x, y) => {
+    const u = (x - 36) / 22;
+    const v = (26 - y) / 22;
+    return (u * u + v * v - 1) ** 3 - u * u * v * v * v < 0;
+  };
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (!inHeart(x, y)) continue;
+      const n = noise(x, y);
+      const facet = (Math.floor((x + y) / 7) + Math.floor((x - y + 80) / 9)) % 3;
+      const lit = (36 - x) * 0.02 + (30 - y) * 0.025 + facet * 0.12;
+      g[y][x] = n > 0.95 ? 'W' : lit > 0.55 ? 'F' : lit > 0.25 ? 'r' : lit > -0.05 ? 'R' : 'X';
+    }
+  }
+  // Glowing veins.
+  for (const [x0, y0, x1, y1] of [[36, 8, 30, 30], [30, 30, 36, 46], [36, 8, 46, 26], [46, 26, 38, 40], [22, 14, 30, 30]]) {
+    for (let t = 0; t <= 1; t += 0.02) {
+      const x = Math.round(x0 + (x1 - x0) * t);
+      const y = Math.round(y0 + (y1 - y0) * t);
+      if (g[y]?.[x] && g[y][x] !== '.') g[y][x] = 'y';
+    }
+  }
+  // Rift roots below.
+  for (const [tx, ty] of [[8, H - 2], [24, H - 2], [48, H - 2], [64, H - 2]]) {
+    for (let t = 0; t <= 1; t += 0.02) {
+      const x = Math.round(36 + (tx - 36) * t);
+      const y = Math.round(44 + (ty - 44) * t);
+      if (g[y]?.[x] === '.') g[y][x] = t > 0.6 ? 'X' : 'R';
+    }
+  }
+  return outlined(g);
+}
+
 export const SPRITES2 = {
   // ---------- Act 2: The Overgrowth ----------
   // Thornwolf: a crouched green wolf, yellow eyes, thorns on its shoulders.
@@ -192,6 +231,59 @@ export const SPRITES2 = {
     '.k..kk.k',
   ]),
   canopy: canopy(),
+  heart: heart(),
+  // ---------- Act 4: The Epicentre ----------
+  // Reality Hound: a lean red beast, half there, with a glowing spine.
+  hound: mirror([
+    'k.........',
+    'kXk.......',
+    'kRXk.kkkkk',
+    '.kRRkRRRRR',
+    '.kRWRRRRRR',
+    '..kRRRRRRy',
+    '..kRRRRRyk',
+    '...kRRRRRR',
+    '.k.kXRRRRR',
+    'kRkkXXXXXX',
+    'kXXXXXXXXX',
+    'kXXkXXXXXX',
+    '.kXk.kXXXX',
+    '.kXk.kXXkk',
+    '.kkk.kkk..',
+  ]),
+  // Rift Weaver: a spindly many-armed shape pulling red threads.
+  weaver: mirror([
+    '.....kkkk',
+    '....kNNNN',
+    '....kNyNN',
+    '.....kNNN',
+    'k...kNNNN',
+    'Rk.kNNRNN',
+    '.RkNNNNRN',
+    '..kNNNNNN',
+    '.kRkNNNNN',
+    'kR..kNNNN',
+    'R...kNkNN',
+    '...kNk.kN',
+    '..kRk...k',
+    '..R......',
+  ]),
+  // Null Maw: a squat black mouth ringed with teeth, hungry for the field.
+  maw: mirror([
+    '....kkkkkk',
+    '..kkxxxxxx',
+    '.kxxxNNNNN',
+    'kxxNNkkkkk',
+    'kxNkwkwkwk',
+    'kxNkXXXXXX',
+    'kxNkXRRRRR',
+    'kxNkXXXXXX',
+    'kxNkwkwkwk',
+    '.kxNNkkkkk',
+    '..kxxxNNNN',
+    '..kkxkkxxk',
+    '...kk..kk.',
+  ]),
   // Turret: Sofia's little gun on a tripod.
   turret: mirror([
     '......k',

@@ -52,10 +52,10 @@ Every enemy also has a **tier** that decides how it handles reality shifts (see 
 ## The Epicentre (Act 4)
 | Enemy | Tier | HP | Body | Fog power | Notes |
 |---|---|---|---|---|---|
-| **Reality Hound** | Advanced | 4 | Bite, 2 damage | **Phases** through units and walls | **Rides shifts:** standing on a shifting tile gives it +2 move |
-| **Rift Weaver** | Advanced | 2 | Weak | **Creates new shifts,** even right at the field edge | A must-kill |
-| **Null Maw** | Advanced | 5 | Drains 1 AFG HP per turn while inside the field | Swallows spawn points, which grows it | Physical, so the field doesn't stop it |
-| **Boss: The Heart of Māyā** | — | — | The planet's focus point | — | Defeating it does **not** end the distortion |
+| **Reality Hound** | Mid | 3 | Bite: adjacent, 2 damage | **Phases** through units and walls while in the fog | **Rides shifts:** starting its move on a forecast tile gives it +2 move |
+| **Rift Weaver** | Mid | 2 | Snag: adjacent, 1 damage. Hangs back 3 tiles from the squad | **Weave:** every turn, turns the free field-edge tile nearest a squad member into a rift and forecasts a collapse there | A must-kill |
+| **Null Maw** | Mid | 5 | Bite: adjacent, 2 damage. Drains 1 AFG HP every turn it stands inside the field | **Swallow:** eats spawns about to appear next to it, gaining 1 HP each | Physical, so the field doesn't stop it |
+| **Boss: The Heart of Māyā** | — | 12 | Fills 7 tiles. Takes 2 less damage unless the field covers its centre. Births a Reality Hound every other turn | **Pulse:** three beams a turn, 2 damage to every unit in the fog they cross | Defeating it does **not** end the distortion |
 
 ## Finale: Māyā, the planet itself
 - **The board is the enemy:** the terrain attacks, and the field is constantly under pressure.
@@ -74,6 +74,7 @@ The planet is the true enemy, and **it learns from how the player actually plays
 - **What it tracks:** the player's most-used tactics.
 - **What it does:** enemies gain **mutations** that counter those tactics.
 - **Timing:** between missions only, never mid-mission. In the campaign, at scripted story points (a few missions per act); in endless mode, every 3 missions *(draft)*. **From Act 2, it learns two tricks at a time.**
+- **Act 3 adds** Cloak-piercers (lures, cloaks, taunts) and Anchor-breakers (spawns ignore pylons and anchors); **Act 4 adds** Hardened Hide (+1 HP for every enemy) and Shift-riders.
 - **Act 2 counters specific skills:** Bomb-sense (Charge), Brace-breaker (Brace, Bulwark, Shield), Structure Hunters (pylons, turrets, barricades), plus Regrowth (wounded enemies heal in the fog, triggered by many kills) and Field Hunters (enemies inside the field move further).
 - **Always visible:** mutations are shown as icons on enemies, and recorded in the Codex's **"Planet's Memory"** page.
 - **Story role:** the player sees it happening long before understanding why. Log lines hint at it ("Local fauna behaviour is changing. Unusual.") until the finale explains it.

@@ -8,6 +8,7 @@ import { ENEMIES } from '../data/enemies.js';
 import {
   afgOf,
   blocksAt,
+  enterTile,
   isStabilised,
   clonesOf,
   damage,
@@ -716,6 +717,34 @@ export const SKILLS = {
       mineOre(s, tileAt(s, t), 2, 1, true);
       log(s, 'The vein goes up in a shower of ore.');
       for (const n of neighbors(t)) if (inBounds(s, n) && unitAt(s, n) !== u) damage(s, unitAt(s, n), has(u, 'blastMine2') ? 3 : 2, 'blast');
+    },
+  },
+
+  // ---------- Act 4 ----------
+  decoy: {
+    name: 'Decoy',
+    text: 'Fog only: leave a copy of yourself on a fog tile within 3. Enemies aim at it until it fades next turn.',
+    fogOnly: true,
+    targets: (s, u) => (inField(s, u) ? [] : tilesWithin(s, u, 3).filter((p) => isStandable(s, p) && !inField(s, p))),
+    apply(s, u, t) {
+      const hp = has(u, 'decoy2') ? 2 : 1;
+      s.units.push({ uid: s.nextUid++, side: 'neutral', kind: 'lure', name: 'Decoy', col: t.col, row: t.row, hp, maxHp: hp, static: true, expires: s.turn + 1 });
+    },
+  },
+  realitySwap: {
+    name: 'Reality Swap',
+    text: 'Fog only: trade places with any unit in the fog within 4.',
+    fogOnly: true,
+    targets: (s, u) =>
+      inField(s, u)
+        ? []
+        : s.units.filter((x) => x !== u && !x.static && !x.footprint && x.side !== 'afg' && !inField(s, x) && distance(x, u) <= (has(u, 'realitySwap2') ? 6 : 4)).map((x) => ({ col: x.col, row: x.row })),
+    apply(s, u, t) {
+      const other = unitAt(s, t);
+      swapUnits(u, other);
+      enterTile(s, u, u);
+      enterTile(s, other, other);
+      if (other.side === 'enemy') other.disoriented = true;
     },
   },
 

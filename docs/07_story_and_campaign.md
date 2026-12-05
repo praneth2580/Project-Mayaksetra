@@ -74,6 +74,31 @@ No one source tells the whole truth. The player pieces it together from:
 ### Act 4: The Epicentre — *"Destroy the source"*
 - **What happens:** the player fights to the **Heart of Māyā,** believing it is the source.
 - **The turn:** defeating it changes nothing. The Heart was the planet's focus point, not its mind.
+- **Choice:** the Consortium's mother lode (+ore, Planet Wound +2, standing improves) **or** the quiet path across the veins without mining (Planet Wound −2, the company is displeased).
+
+| # | Mission | Type | Notes |
+|---|---|---|---|
+| 1 | Descent | Relocate | Teaches rifts and Reality Hounds |
+| 2 | The Weavers | Purge | Teaches Rift Weavers. Survivors follow you into mission 3 |
+| 3 | Hunger | Defend | Teaches Null Maws |
+| 4 | Echo in the Deep | Rescue | Echo, a Riftwalker (Decoy, Reality Swap) |
+| 5a / 5b | Vale's Order / The Quiet Path | Harvest 5 / Relocate | The ore choice |
+| 6 | Old Friends | Purge | Hollowed copies of the starting crew. If they survive, one returns in mission 7 |
+| 7 | The Last Seam | Harvest 4 | |
+| 8 | The Breach | Survive | A plain of rifts |
+| 9 | Heartwall | Relocate | |
+| 10 | The Heart of Māyā | Boss | Act 4 ending |
+
+## Crew conversations (Act 4)
+
+| Conversation | Appears | Choices |
+|---|---|---|
+| The seismic charge (Vale) | After mission 2 of the act | Back the Consortium's planet-killing charge · or refuse |
+| Echo's drawings | Once Echo is aboard | Ask if it could learn what we are: Planet Wound −1 · or doubt it |
+| Meera's last theory | Meera aboard, after mission 4 | Build the listening field · or say there's no time |
+| What the crew wants | After mission 6 of the act | Finish this · or bring everyone home |
+
+These flags shape which endings the finale offers.
 
 ### Finale: Māyā
 - **The reveal:** every mutation was the planet studying you. It has been fighting the extraction all along.

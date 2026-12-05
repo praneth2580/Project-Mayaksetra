@@ -126,6 +126,8 @@ export function damage(s, unit, amount, cause = 'attack', { fromEnemy = false } 
   if (unit.marked) dmg += 1;
   if (unit.braced && !(fromEnemy && hasMutation(s, 'braceBreaker'))) dmg -= unit.braced === 2 ? 2 : 1;
   if (unit.armor) dmg -= unit.armor;
+  // The Heart is only vulnerable once the field reaches its centre.
+  if (ENEMIES[unit.kind]?.fieldArmor && !inField(s, unit)) dmg -= ENEMIES[unit.kind].fieldArmor;
   if (unit.side === 'enemy' && hasMutation(s, 'fieldHardened') && inField(s, unit)) dmg -= 1;
   if (dmg <= 0) return;
 

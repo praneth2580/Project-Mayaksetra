@@ -334,6 +334,19 @@ export const PEOPLE = {
     accent: '#ae2012',
     onDeath: 'Gregor (original): "Bill the Consortium for the clone. They can afford it."',
   },
+
+  // ---------- Act 4: The Epicentre ----------
+  echoSubject: {
+    name: '"Echo"',
+    title: 'A test subject who escaped into the Epicentre',
+    classId: 'riftwalker',
+    hp: 3,
+    move: 3,
+    skills: ['decoy', 'realitySwap'],
+    reprint: 4,
+    accent: '#ff70a6',
+    onDeath: 'Echo: "There\'s another one of me out there somewhere. There always is."',
+  },
 };
 
 export const STARTING_ROSTER = Object.keys(PEOPLE).filter((id) => PEOPLE[id].starting);

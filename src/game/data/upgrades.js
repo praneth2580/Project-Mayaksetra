@@ -72,6 +72,8 @@ export const SKILL_UPGRADES = {
   cleanCut: { name: 'Clean Cut II', text: 'Mines 2 ore, still without wounding the planet.' },
   deepDrill: { name: 'Deep Drill II', text: '4 ore.' },
   blastMine: { name: 'Blast Mine II', text: '3 damage to everything next to the vein.' },
+  decoy: { name: 'Decoy II', text: 'The decoy has 2 HP.' },
+  realitySwap: { name: 'Reality Swap II', text: 'Range 6.' },
 };
 
 export const AFG_UPGRADES = {

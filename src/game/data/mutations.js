@@ -15,5 +15,7 @@ export const MUTATIONS = {
   pylonHunters: { name: 'Structure Hunters', skills: ['anchorSpike', 'turret', 'barricade'], weight: 1, minAct: 2, text: 'Enemies go after your pylons and turrets first.' },
   cloakPiercers: { name: 'Cloak-piercers', skills: ['cloak', 'plantLure', 'taunt'], weight: 1, minAct: 3, text: 'Enemies ignore lures and see through cloaks.' },
   anchorBreakers: { name: 'Anchor-breakers', skills: ['personalAnchor', 'seal', 'linger', 'stretch', 'anchorSpike'], weight: 0.8, minAct: 3, text: 'Spawns ignore pylons and Personal Anchors.' },
+  hardenedHide: { name: 'Hardened Hide', stat: 'kills', weight: 0.12, minAct: 4, text: 'Every enemy has 1 more HP.' },
+  shiftRiders: { name: 'Shift-riders', skills: ['tremor', 'callShift', 'redirect', 'stabilise'], weight: 1, minAct: 4, text: 'Mid-tier enemies standing on a forecast shift move 2 further.' },
   fieldHunters: { name: 'Field Hunters', stat: 'fieldKills', weight: 0.6, minAct: 2, text: 'Enemies that start inside the field move 1 tile further.' },
 };

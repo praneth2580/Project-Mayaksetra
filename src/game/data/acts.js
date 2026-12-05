@@ -3,6 +3,7 @@
 import { ACT1_INTRO, act1Epilogue } from './missions/act1.js';
 import { ACT2_INTRO, act2Epilogue } from './missions/act2.js';
 import { ACT3_INTRO, act3Epilogue } from './missions/act3.js';
+import { ACT4_INTRO, act4Epilogue } from './missions/act4.js';
 
 export const ACTS = {
   1: {
@@ -31,6 +32,15 @@ export const ACTS = {
     first: 'a3m1',
     intro: ACT3_INTRO,
     epilogue: act3Epilogue,
+  },
+  4: {
+    title: 'The Epicentre',
+    subtitle: 'Destroy the source',
+    biome: 'epicentre',
+    quota: 20,
+    first: 'a4m1',
+    intro: ACT4_INTRO,
+    epilogue: act4Epilogue,
   },
 };
 

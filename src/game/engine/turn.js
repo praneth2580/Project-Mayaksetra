@@ -177,6 +177,7 @@ export function createMission(mission, { squad, fuel, mutations = [], wound = 0,
 
 function spawnEnemy(s, kind, pos, objId) {
   const def = ENEMIES[kind];
+  const hp = def.hp + (hasMutation(s, 'hardenedHide') && !def.static ? 1 : 0);
   const unit = {
     uid: s.nextUid++,
     side: 'enemy',
@@ -184,8 +185,8 @@ function spawnEnemy(s, kind, pos, objId) {
     objId,
     col: pos.col,
     row: pos.row,
-    hp: def.hp,
-    maxHp: def.hp,
+    hp,
+    maxHp: hp,
     move: def.move,
     armor: def.armor ?? 0,
     unpushable: def.unpushable,
@@ -247,6 +248,7 @@ function planEnemy(s, enemy) {
   if (def.plan === 'spores') return planSpores(s, enemy);
   if (def.plan === 'canopy') return planCanopy(s, enemy);
   if (def.plan === 'overseer') return planOverseer(s, enemy);
+  if (def.plan === 'heart') return planHeart(s, enemy);
   if (def.static || !def.attack) return;
 
   // Bosses stay put and fire two beams (or crush something adjacent).
@@ -258,7 +260,11 @@ function planEnemy(s, enemy) {
   const origin = { col: enemy.col, row: enemy.row };
   const rooted = isRooted(s, enemy);
   // Hyperactive while the field is down; Field Hunters move further inside the field.
-  const move = def.move + (s.collapsed ? 1 : 0) + (hasMutation(s, 'fieldHunters') && inField(s, origin) ? 1 : 0);
+  const move =
+    def.move +
+    (s.collapsed ? 1 : 0) +
+    (hasMutation(s, 'fieldHunters') && inField(s, origin) ? 1 : 0) +
+    ((def.ridesShifts || (hasMutation(s, 'shiftRiders') && def.tier === 'mid')) && isForecast(s, origin) ? def.ridesShifts ?? 2 : 0); // riding the shifts
   const options = [{ ...origin, cost: 0 }];
   if (!rooted) for (const [idx, cost] of reachable(s, enemy, move)) options.push({ ...idxToPos(s, idx), cost });
   // Pack leap: from the fog, a Thornwolf can jump next to a packmate.
@@ -320,7 +326,8 @@ function planEnemy(s, enemy) {
   for (const pos of options) {
     if (isForecast(s, pos) || terrainAt(s, pos).damage) continue;
     const d = Math.min(...targets.map((t) => distance(pos, t)));
-    const score = -d - 0.05 * pos.cost;
+    // Casters (keepsAway) hang back in the fog at a set distance instead of closing in.
+    const score = def.keepsAway ? -Math.abs(d - def.keepsAway) - (inField(s, pos) ? 5 : 0) - 0.05 * pos.cost : -d - 0.05 * pos.cost;
     if (!approach || score > approach.score) approach = { score, pos };
   }
   enemy.col = origin.col;
@@ -350,6 +357,19 @@ function planOverseer(s, enemy) {
   }
   enemy.intents = picks;
   for (const intent of picks) claim(s, enemy, intent);
+}
+
+// The Heart of Māyā: three beams down its best lines.
+function planHeart(s, enemy) {
+  const def = ENEMIES[enemy.kind];
+  const beams = [];
+  for (let dir = 0; dir < 6; dir++) {
+    const intent = { type: 'beam', dir, damage: def.attack.damage };
+    beams.push({ intent, score: scoreAttack(s, enemy, intent) });
+  }
+  beams.sort((a, b) => b.score - a.score);
+  enemy.intents = beams.slice(0, def.attack.beams).filter((b) => b.score > 0).map((b) => b.intent);
+  for (const intent of enemy.intents) claim(s, enemy, intent);
 }
 
 // Spore Bloomer: lob a cloud where it poisons the most (it never moves).
@@ -454,6 +474,26 @@ export function enemyPhase(s) {
     for (const c of marks) s.forecasts.push({ type: 'collapse', col: c.col, row: c.row, rewritten: true });
     if (marks.length) log(s, 'The Overseer rewrites the forecast.');
   }
+  // Rift Weavers tear the field's edge nearest the squad into a rift and forecast a collapse there.
+  for (const wv of enemiesOf(s).filter((e) => ENEMIES[e.kind].weaves && !inField(s, e))) {
+    let best = null;
+    for (let row = 0; row < s.h; row++) {
+      for (let col = 0; col < s.w; col++) {
+        const p = { col, row };
+        const t = tileAt(s, p).t;
+        if (t === 'beacon' || t === 'rift' || blocksAt(s, p) || terrainAt(s, p).chasm || unitAt(s, p)) continue;
+        const edge = fieldActive(s) ? inField(s, p) && neighbors(p).some((n) => inBounds(s, n) && !inField(s, n)) : true;
+        if (!edge || s.forecasts.some((f) => f.col === col && f.row === row)) continue;
+        const d = Math.min(99, ...clonesOf(s).map((c) => distance(c, p)));
+        if (!best || d < best.d) best = { p, d };
+      }
+    }
+    if (best) {
+      tileAt(s, best.p).t = 'rift';
+      s.forecasts.push({ type: 'collapse', ...best.p });
+      log(s, 'A Rift Weaver tears the ground open.');
+    }
+  }
   // Glitches scramble the ground around a squad member in the fog.
   for (const g of enemiesOf(s).filter((e) => ENEMIES[e.kind].scrambles && !inField(s, e))) {
     const target = clonesOf(s)
@@ -473,9 +513,20 @@ export function enemyPhase(s) {
     log(s, 'A Distorted Echo splits in two.');
   }
   s.spawnMarkers = [...(s.script.spawns[s.turn] ?? [])];
+  // Null Maws swallow spawns about to appear next to them.
+  for (const maw of enemiesOf(s).filter((e) => ENEMIES[e.kind].swallows)) {
+    const eaten = s.spawnMarkers.filter((m) => distance(m, maw) <= 1);
+    if (!eaten.length) continue;
+    s.spawnMarkers = s.spawnMarkers.filter((m) => !eaten.includes(m));
+    maw.maxHp += eaten.length;
+    maw.hp += eaten.length;
+    log(s, 'A Null Maw swallows a spawn and grows.');
+  }
   for (const nest of enemiesOf(s).filter((e) => ENEMIES[e.kind].spawns)) {
     if (s.turn % 2 !== 1) continue;
-    const spot = neighbors(nest).find((n) => inBounds(s, n) && !unitAt(s, n) && !blocksAt(s, n) && !terrainAt(s, n).chasm);
+    // Big spawners birth from any tile next to their whole body.
+    const around = nest.footprint ? nest.footprint.flatMap((f) => neighbors(f)) : neighbors(nest);
+    const spot = around.find((n) => inBounds(s, n) && !unitAt(s, n) && !blocksAt(s, n) && !terrainAt(s, n).chasm && !(nest.footprint && inField(s, n)));
     if (spot) s.spawnMarkers.push({ enemy: ENEMIES[nest.kind].spawns, col: spot.col, row: spot.row });
   }
 }
@@ -656,6 +707,11 @@ export function endTurn(s) {
       executeIntent(s, enemy, intent);
       acted = true;
     }
+    if (ENEMIES[enemy.kind].drainsInField && s.units.includes(enemy) && fieldActive(s) && inField(s, enemy)) {
+      log(s, `${nameOf(enemy)} feeds on the field.`);
+      damage(s, afgOf(s), 1, 'drain');
+      acted = true;
+    }
     if (ENEMIES[enemy.kind].drainsAFG && s.units.includes(enemy) && fieldActive(s) && distance(enemy, afgOf(s)) === 1) {
       log(s, `${nameOf(enemy)} drains the AFG.`);
       damage(s, afgOf(s), 1, 'drain');
@@ -794,6 +850,7 @@ export function endTurn(s) {
     pylon.pylonTurns -= 1;
     if (pylon.pylonTurns <= 0) s.units = s.units.filter((u) => u !== pylon);
   }
+  s.units = s.units.filter((u) => !(u.expires && u.expires <= s.turn)); // Echo's decoys fade
   s.afgMoved = false;
   s.afgExtra = 0;
   s.stretch = null;

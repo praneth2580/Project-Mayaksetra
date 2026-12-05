@@ -61,6 +61,8 @@ export const SKILL_GLYPHS = {
   cleanCut: [['ore', '+1', 'resource'], { t: 'no wound' }],
   deepDrill: [['ore', '+3', 'resource'], ['diamond', '+2', 'critical'], { t: 'wound' }],
   blastMine: [['range', 1, 'protect'], ['ore', '+2', 'resource'], ['sword', 2, 'critical']],
+  decoy: [['fog', null, 'caution'], ['range', 3, 'protect'], ['self', null, 'resource'], { t: 'decoy' }],
+  realitySwap: [['fog', null, 'caution'], ['range', 4, 'protect'], ['swap']],
   riftBlink: [['fog', null, 'caution'], ['range', 3, 'protect'], ['leap']],
   mine: [['ore', '+1', 'resource']],
   rebuild: [['wrench'], { t: 'AFG' }],
@@ -126,6 +128,8 @@ export const SKILL_GLYPHS_II = {
   cleanCut: [['ore', '+2', 'resource'], { t: 'no wound' }],
   deepDrill: [['ore', '+4', 'resource'], ['diamond', '+2', 'critical'], { t: 'wound' }],
   blastMine: [['range', 1, 'protect'], ['ore', '+2', 'resource'], ['sword', 3, 'critical']],
+  decoy: [['fog', null, 'caution'], ['range', 3, 'protect'], ['self', 2, 'resource'], { t: 'decoy' }],
+  realitySwap: [['fog', null, 'caution'], ['range', 6, 'protect'], ['swap']],
 };
 
 // Body = physical attack (works everywhere). Power = distortion (fog only).
@@ -148,6 +152,10 @@ export const ENEMY_GLYPHS = {
   lurker: { body: [['range', 1, 'protect'], ['sword', 3, 'critical']], power: ['Phase', [['eye', null, 'caution'], { t: 'invisible' }]] },
   drone: { body: [['line', 4, 'protect'], ['sword', 2, 'critical'], { t: 'works in field' }] },
   firewall: { body: [['shield', null, 'protect'], { t: 'guards the boss' }] },
+  hound: { body: [['range', 1, 'protect'], ['sword', 2, 'critical'], { t: '+2 move on shifts' }], power: ['Phase', [['leap'], { t: 'through walls' }]] },
+  weaver: { body: [['range', 1, 'protect'], ['sword', 1, 'critical']], power: ['Weave', [['fog', null, 'caution'], ['collapse', null, 'severe'], { t: 'field edge' }]] },
+  maw: { body: [['range', 1, 'protect'], ['sword', 2, 'critical'], { t: 'drains AFG in field' }], power: ['Swallow', [['spawn', null, 'critical'], ['heart', '+1', 'good']]] },
+  heart: { body: [['shield', 2, 'protect'], { t: 'unless in field' }, ['spawn', null, 'critical']], power: ['Pulse', [['line', '∞', 'protect'], ['sword', 2, 'critical'], { t: '×3' }]] },
   overseer: { body: [['line', 6, 'protect'], ['sword', 2, 'critical'], { t: '×2' }], power: ['Rewrite', [['collapse', '×2', 'severe'], { t: 'under you' }]] },
 };
 

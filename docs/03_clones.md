@@ -96,7 +96,7 @@ Every clone is a copy of a **real person**, printed from that person's **genetic
 |---|---|---|---|---|
 | **Subject Seven** | 3/3 | **Blink:** teleports up to 4 tiles within the fog | **Rift Strike:** 2 damage to an enemy in the fog, range 3 | Act 3 choice: a test subject of the experiment |
 | **Arjun Mehta** | 3/3 | **Call Shift:** creates a new forecast shift on a fog tile | **Redirect:** changes a forecast's type, for example Mend → Collapse | Act 3: the experiment's lead scientist (cloning him is a moral choice) |
-| **"Echo"** | 3/3 | **Decoy:** a fake copy in the fog that enemies target for 1 turn | **Reality Swap:** swaps two units that are both in the fog | Act 4: a test subject who escaped into the Epicentre |
+| **"Echo"** | 3/3 | **Decoy:** a copy on a fog tile within 3 that enemies aim at until it fades next turn | **Reality Swap:** trade places with any unit in the fog within 4 (Echo must be in the fog) | Act 4: a test subject who escaped into the Epicentre |
 
 ### Infiltrator *(the alternative to the Riftwalker in Act 3)*
 | Person | HP/Move | Skill 1 | Skill 2 | Template source |
