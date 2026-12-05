@@ -12,18 +12,21 @@ import {
   needsEmergencyPrint,
   nextSlotCost,
   quotaOnTrack,
+  missionsInAct,
   readyPeople,
   reprint,
+  reprintCost,
   standingText,
   upgradeInfo,
 } from '../game/campaign.js';
 import { AFG_UPGRADES, CLONE_SLOTS, GENERAL_UPGRADES } from '../game/data/upgrades.js';
-import { CONVERSATIONS } from '../game/data/conversations/act1.js';
+import { CONVERSATIONS } from '../game/data/conversations/index.js';
+import { ACTS } from '../game/data/acts.js';
 import { ENEMIES } from '../game/data/enemies.js';
 import Dialogue from './Dialogue.jsx';
 import { ENEMY_GLYPHS, TIER_SHORT } from './glyphs.js';
 import { Glyphs } from './icons.jsx';
-import { MISSIONS } from '../game/data/missions/act1.js';
+import { MISSIONS } from '../game/data/missions/index.js';
 import { MUTATIONS } from '../game/data/mutations.js';
 import { CLASSES, PEOPLE } from '../game/data/people.js';
 import { SKILLS } from '../game/engine/skills.js';
@@ -111,9 +114,9 @@ function Bridge({ campaign, onChange, onPick, onActEnd }) {
   if (campaign.actComplete) {
     return (
       <>
-        <p>Act 1 is complete. The Overgrowth awaits in Act 2, coming soon.</p>
+        <p>Act {campaign.act} is complete.</p>
         <button className="btn btn--primary" onClick={onActEnd}>
-          Read the Act 1 ending
+          {campaign.campaignComplete ? 'Read the ending' : `Read the Act ${campaign.act} ending`}
         </button>
       </>
     );
@@ -121,7 +124,7 @@ function Bridge({ campaign, onChange, onPick, onActEnd }) {
   return (
     <>
       <p className="muted">
-        Act 1 · Crystal Flats · Mission {campaign.completed.length + 1} of 10
+        Act {campaign.act} · {ACTS[campaign.act].title} · Mission {missionsInAct(campaign) + 1} of 10
         {campaign.available.length > 1 ? ' · Choose one. The other path closes.' : ''}
       </p>
       {campaign.planetNotes.length > 0 && <p className="note">VEDA: "Local fauna behaviour is changing. Unusual." (See Planet.)</p>}
@@ -185,8 +188,8 @@ function Clones({ campaign, onChange }) {
               </span>
               {rec.memories.length > 0 && <span className="memory">"{rec.memories[rec.memories.length - 1]}"</span>}
               {rec.status === 'dead' && !lost && (
-                <button className="btn btn--small" disabled={campaign.ore < p.reprint} onClick={() => onChange(reprint(campaign, id))}>
-                  Reprint ({p.reprint} ore)
+                <button className="btn btn--small" disabled={campaign.ore < reprintCost(campaign, id)} onClick={() => onChange(reprint(campaign, id))}>
+                  Reprint ({reprintCost(campaign, id)} ore)
                 </button>
               )}
             </div>
@@ -405,15 +408,14 @@ function Comms({ campaign, onChange }) {
   );
 }
 
-const ACT1_ENEMIES = ['stalk', 'leech', 'shardback', 'spitter', 'nest', 'hollowed', 'colossus'];
-
+// The Codex only counts enemies from acts the squad has reached.
 function Codex({ campaign }) {
   const seen = campaign.seenEnemies ?? [];
-  const unknown = ACT1_ENEMIES.filter((k) => !seen.includes(k)).length;
+  const unknown = Object.keys(ENEMIES).filter((k) => (ENEMIES[k].act ?? 1) <= campaign.act && !seen.includes(k)).length;
   return (
     <>
       <h2>Codex: what lives here</h2>
-      <p className="muted">Everything your squads have met on Kṣetra-4.{unknown ? ` ${unknown} more in the Crystal Flats still unknown.` : ''}</p>
+      <p className="muted">Everything your squads have met on Kṣetra-4.{unknown ? ` ${unknown} more still unknown.` : ''}</p>
       {seen.length ? (
         <div className="grid">
           {seen.map((k) => {
@@ -421,7 +423,7 @@ function Codex({ campaign }) {
             const g = ENEMY_GLYPHS[k] ?? { body: [] };
             return (
               <article key={k} className="panel person">
-                <SpriteImg name={k === 'hollowed' ? 'scout' : k} hollow={k === 'hollowed'} scale={k === 'colossus' ? 1.5 : 2} alt={def.name} />
+                <SpriteImg name={k === 'hollowed' ? 'scout' : k} hollow={k === 'hollowed'} scale={def.boss ? (k === 'canopy' ? 0.6 : 1.5) : 2} alt={def.name} />
                 <div className="person__body">
                   <b>{def.name}</b>
                   <span className="muted">{TIER_SHORT[def.tier]}</span>

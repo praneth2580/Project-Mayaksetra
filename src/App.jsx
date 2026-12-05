@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { setMusic } from './audio/music.js';
-import { clearSave, createCampaign, deliverOre, finishMission, loadCampaign, planetLearns, saveCampaign, startMission } from './game/campaign.js';
-import { ACT1_INTRO, MISSIONS } from './game/data/missions/act1.js';
+import { clearSave, createCampaign, deliverOre, finishMission, loadCampaign, planetLearns, saveCampaign, startMission, startNextAct } from './game/campaign.js';
+import { ACTS } from './game/data/acts.js';
+import { MISSIONS } from './game/data/missions/index.js';
 import { MUTATIONS } from './game/data/mutations.js';
 import ActEnd from './ui/ActEnd.jsx';
 import Debrief from './ui/Debrief.jsx';
@@ -79,12 +80,16 @@ function Game() {
     let c = campaign;
     let extra = [];
     if (mission.adaptBefore && !(c.adapted ?? []).includes(id)) {
-      const res = planetLearns(c);
-      c = { ...res.campaign, adapted: [...(c.adapted ?? []), id] };
-      if (res.learned) {
-        const m = MUTATIONS[res.learned];
-        extra = [['VEDA', `Planet's Memory updated. ${m.name}: ${m.text}`]];
+      // From Act 2 on, the planet learns two of your tricks at a time.
+      for (let k = 0; k < (c.act >= 2 ? 2 : 1); k++) {
+        const res = planetLearns(c);
+        c = res.campaign;
+        if (res.learned) {
+          const m = MUTATIONS[res.learned];
+          extra.push(['VEDA', `Planet's Memory updated. ${m.name}: ${m.text}`]);
+        }
       }
+      c = { ...c, adapted: [...(c.adapted ?? []), id] };
       setCampaign(c);
     }
     setMissionId(id);
@@ -122,7 +127,8 @@ function Game() {
     return <Title hasSave={Boolean(campaign)} onContinue={continueCampaign} onNew={newCampaign} onReset={resetProgress} />;
   }
   if (screen === 'intro') {
-    return <Dialogue title="Act 1: Crystal Flats" subtitle="A routine mining job" lines={ACT1_INTRO} onDone={() => setScreen('ship')} doneLabel="Board the Dhruva" />;
+    const act = ACTS[campaign.act];
+    return <Dialogue key={campaign.act} title={`Act ${campaign.act}: ${act.title}`} subtitle={act.subtitle} lines={act.intro} onDone={() => setScreen('ship')} doneLabel={campaign.act === 1 ? 'Board the Dhruva' : 'To the ship'} />;
   }
   if (screen === 'ship') {
     return <Ship campaign={campaign} onChange={setCampaign} onPickMission={pickMission} onActEnd={() => setScreen('actEnd')} onTitle={() => setScreen('title')} onReset={resetProgress} />;
@@ -140,7 +146,17 @@ function Game() {
   if (screen === 'debrief') {
     return <Debrief campaign={campaign} report={report} onDeliver={deliver} />;
   }
-  return <ActEnd campaign={campaign} onShip={() => setScreen('ship')} onNew={newCampaign} />;
+  return (
+    <ActEnd
+      campaign={campaign}
+      onShip={() => setScreen('ship')}
+      onNew={newCampaign}
+      onNextAct={() => {
+        setCampaign(startNextAct(campaign));
+        setScreen('intro');
+      }}
+    />
+  );
 }
 
 export default function App() {

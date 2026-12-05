@@ -41,10 +41,10 @@ Company quota met? ──► Company supplies ore ◄── less ore if you defy
 
 ## The company quota
 
-- **What it is:** the company demands an amount of ore each act (12 in Act 1), expected to arrive at a steady pace across its 10 missions.
+- **What it is:** the company demands an amount of ore each act (12 in Act 1, 16 in Act 2, 18 in Act 3, 20 in Act 4), expected to arrive at a steady pace across that act's 10 missions. The count starts again each act; the company's standing (warnings and cuts) carries over.
 - **If you meet it:** better supplies, story branches toward the company path (Gregor Stahl's template), and a higher Planet Wound.
 - **If you fall behind, sanctions build up slowly:**
-  1. **Grace period:** deliveries are first judged at the end of mission 4.
+  1. **Grace period:** deliveries are first judged at the end of mission 4 of the campaign (Act 1 only).
   2. **Tolerance:** being up to 2 ore behind the expected pace still counts as on track.
   3. **Warning,** then **final warning:** the first two times you're behind, nothing is cut.
   4. **Fuel cuts:** after that, each mission behind cuts the fuel supplied for missions by 1 more turn, up to a maximum of 3.

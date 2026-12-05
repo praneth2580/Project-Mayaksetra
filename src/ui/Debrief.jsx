@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { QUOTA_GRACE_MISSIONS } from '../game/constants.js';
-import { fuelCut, quotaExpected, quotaOnTrack, standingText, strikesAfter } from '../game/campaign.js';
+import { fuelCut, inGracePeriod, quotaExpected, quotaOnTrack, reprintCost, standingText, strikesAfter } from '../game/campaign.js';
 import { PEOPLE } from '../game/data/people.js';
 import { StatusBar } from './Ship.jsx';
 import { PersonSprite } from './SpriteImg.jsx';
@@ -12,7 +12,7 @@ export default function Debrief({ campaign, report, onDeliver }) {
   const after = campaign.quota.delivered + amount;
   const onTrack = quotaOnTrack(campaign, after);
   const next = strikesAfter(campaign, after);
-  const grace = campaign.completed.length < QUOTA_GRACE_MISSIONS; // this debrief's delivery is not judged
+  const grace = inGracePeriod(campaign); // this debrief's delivery is not judged
   const outlook = grace
     ? `Grace period: the Consortium first judges your deliveries at the end of mission ${QUOTA_GRACE_MISSIONS}.`
     : next === 0
@@ -97,7 +97,7 @@ export default function Debrief({ campaign, report, onDeliver }) {
                 <div key={i} className="person">
                   <PersonSprite person={d.person} scale={2} hollow={d.hollowed} />
                   <span>
-                    {PEOPLE[d.person].name} {d.hollowed ? 'turned Hollowed' : 'died'}. Reprinting costs {PEOPLE[d.person].reprint} ore.
+                    {PEOPLE[d.person].name} {d.hollowed ? 'turned Hollowed' : 'died'}. Reprinting costs {reprintCost(campaign, d.person)} ore.
                     {d.reaction && <em className="memory"> {d.reaction}</em>}
                   </span>
                 </div>

@@ -2,6 +2,7 @@
 // Sprites are baked once into small offscreen canvases and cached.
 
 export const PALETTE = {
+  ...PALETTE2,
   k: '#141221', // outline
   w: '#e8eef8',
   g: '#9aa3b5',
@@ -27,12 +28,14 @@ export const PALETTE = {
   O: '#b8601a',
 };
 
+import { PALETTE2, SPRITES2 } from './sprites2.js';
+
 // Mechs are drawn as a left half and mirrored, so they are always symmetrical.
 const mirror = (rows) => rows.map((row) => row + [...row].reverse().join(''));
 
 // Drawn at full board resolution. Every other sprite is drawn at half
 // resolution and smoothed up 2x (see scale2x below).
-const HIRES = new Set(['survivor', 'pod', 'terminal', 'pylon', 'bomb', 'remains', 'wreck', 'heavy', 'scout', 'engineer', 'medic', 'stalk', 'leech', 'shardback', 'spitter', 'nest', 'colossus', 'afg', 'drill']);
+const HIRES = new Set([...Object.keys(SPRITES2), 'survivor', 'pod', 'terminal', 'pylon', 'bomb', 'remains', 'wreck', 'heavy', 'scout', 'engineer', 'medic', 'stalk', 'leech', 'shardback', 'spitter', 'nest', 'colossus', 'afg', 'drill']);
 
 export const SPRITES = {
   // Fallen mech: broken armour in the pilot's colour, glowing with recoverable ore.
@@ -408,6 +411,8 @@ export const ICONS = {
   skull: ['..xxx..', '.xxxxx.', 'xkxxxkx', 'xxxxxxx', '.xxkxx.', '.x.x.x.', '.......'],
   fizzle: ['x.....x', '.x...x.', '..x.x..', '...x...', '..x.x..', '.x...x.', 'x.....x'],
   shield: ['.xxxxx.', 'xkkkkkx', 'xkxxxkx', 'xkxxxkx', '.xkxkx.', '..xkx..', '...x...'],
+  root: ['x.....x', '.x...x.', '.x.x.x.', '..xxx..', '...x...', '..x.x..', '.x...x.'],
+  poison: ['...x...', '..xxx..', '.xxxxx.', '.xxkxx.', 'xxkxxxx', 'xxxxxxx', '.xxxxx.'],
 };
 
 // 3x5 digits for damage numbers.
@@ -489,7 +494,8 @@ export function sprite(name, { accent, hollow } = {}) {
   const hull = accent ?? '#8a93a8';
   const colours = { ...PALETTE, a: hull, A: darken(hull, 0.62), L: lighten(hull, 0.45), D: '#2b2e3d' };
   if (hollow) Object.assign(colours, { w: '#3a2d52', g: '#2a2140', d: '#1c1530', a: '#8a4fd0', A: '#4f2a80', L: '#b98cff', v: '#ff4fff', y: '#ff4fff', r: '#b06cff', s: '#5a3d6a' });
-  return bake(key, HIRES.has(name) ? SPRITES[name] : scale2x(SPRITES[name]), colours);
+  const rows = SPRITES[name] ?? SPRITES2[name];
+  return bake(key, HIRES.has(name) ? rows : scale2x(rows), colours);
 }
 
 export function icon(name, colour) {

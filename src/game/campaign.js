@@ -1,11 +1,12 @@
 // Campaign state between missions: ore, the Planet Wound, the company quota,
 // the roster of templates, story flags, and the planet's learned mutations.
-import { MEDBAY_MISSIONS, MISSIONS_PER_ACT, QUOTA_ACT1, QUOTA_GRACE_MISSIONS, QUOTA_TOLERANCE, SANCTION_FUEL_CUT, START_ORE } from './constants.js';
+import { MEDBAY_MISSIONS, MISSIONS_PER_ACT, QUOTA_GRACE_MISSIONS, QUOTA_TOLERANCE, SANCTION_FUEL_CUT, START_ORE } from './constants.js';
+import { ACTS } from './data/acts.js';
 import { MUTATIONS } from './data/mutations.js';
 import { AFG_UPGRADES, CLONE_SLOT_COST, CLONE_SLOTS, GENERAL_UPGRADES, SKILL_UPGRADES } from './data/upgrades.js';
 import { PEOPLE, STARTING_ROSTER } from './data/people.js';
-import { MISSIONS } from './data/missions/act1.js';
-import { CONVERSATIONS } from './data/conversations/act1.js';
+import { MISSIONS } from './data/missions/index.js';
+import { CONVERSATIONS } from './data/conversations/index.js';
 import { createMission, objectiveProgress } from './engine/turn.js';
 
 const SAVE_KEY = 'mayaksetra.campaign.v1';
@@ -14,11 +15,12 @@ export function createCampaign() {
   return {
     version: 1,
     act: 1,
-    available: ['a1m1'],
+    actStart: 0, // missions completed before this act began
+    available: [ACTS[1].first],
     completed: [],
     ore: START_ORE,
     wound: 0,
-    quota: { target: QUOTA_ACT1, delivered: 0 },
+    quota: { target: ACTS[1].quota, delivered: 0 },
     afgUpgrades: [],
     seenEnemies: [],
     memorial: [],
@@ -29,7 +31,7 @@ export function createCampaign() {
     flags: {},
     fragments: [],
     mutations: [],
-    stats: { pushes: 0, pulls: 0, shiftKills: 0, chasmKills: 0, fieldKills: 0, spawnCancels: 0, actions: {} },
+    stats: { pushes: 0, pulls: 0, shiftKills: 0, chasmKills: 0, fieldKills: 0, spawnCancels: 0, kills: 0, actions: {}, skills: {} },
     planetNotes: [],
     actComplete: false,
   };
@@ -52,8 +54,9 @@ export function loadCampaign() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     // Fill in fields added since older saves were written.
-    const c = { strikes: 0, afgUpgrades: [], seenEnemies: [], memorial: [], conversationsRead: [], ...JSON.parse(raw) };
+    const c = { strikes: 0, afgUpgrades: [], seenEnemies: [], memorial: [], conversationsRead: [], act: 1, actStart: 0, ...JSON.parse(raw) };
     for (const rec of Object.values(c.roster)) rec.upgrades = rec.upgrades ?? [];
+    c.stats = { kills: 0, skills: {}, ...c.stats };
     return c;
   } catch {
     return null;
@@ -70,9 +73,15 @@ export function clearSave() {
 
 // ---------- Company and fuel ----------
 
+// Missions played so far in the current act.
+export const missionsInAct = (c) => c.completed.length - (c.actStart ?? 0);
+
 export function quotaExpected(c) {
-  return Math.ceil((c.quota.target * c.completed.length) / MISSIONS_PER_ACT);
+  return Math.ceil((c.quota.target * missionsInAct(c)) / MISSIONS_PER_ACT);
 }
+
+// The grace period only covers the first missions of the campaign.
+export const inGracePeriod = (c) => (c.act ?? 1) === 1 && c.completed.length < QUOTA_GRACE_MISSIONS;
 
 // On track if no more than a couple of ore behind what's expected by now.
 export function quotaOnTrack(c, delivered = c.quota.delivered) {
@@ -83,7 +92,7 @@ export function quotaOnTrack(c, delivered = c.quota.delivered) {
 // one step better if on track, and nothing at all during the grace period.
 export function strikesAfter(c, delivered = c.quota.delivered) {
   const strikes = c.strikes ?? 0;
-  if (c.completed.length < QUOTA_GRACE_MISSIONS) return strikes; // still in the grace period
+  if (inGracePeriod(c)) return strikes; // still in the grace period
   if (quotaOnTrack(c, delivered)) return Math.max(0, strikes - 1);
   return Math.min(SANCTION_FUEL_CUT.length - 1, strikes + 1);
 }
@@ -114,9 +123,12 @@ export function deliverOre(c, amount) {
 
 export const readyPeople = (c) => Object.keys(c.roster).filter((id) => c.roster[id].status === 'ready');
 
+// The gene vault's cloning tanks halve every reprint.
+export const reprintCost = (c, personId) => (c.flags?.geneVault ? Math.ceil(PEOPLE[personId].reprint / 2) : PEOPLE[personId].reprint);
+
 export function reprint(c, personId) {
   const rec = c.roster[personId];
-  const cost = PEOPLE[personId].reprint;
+  const cost = reprintCost(c, personId);
   if (!rec || rec.status !== 'dead' || c.ore < cost || c.lostTemplates.includes(personId)) return c;
   return { ...c, ore: c.ore - cost, roster: { ...c.roster, [personId]: { ...rec, status: 'ready' } } };
 }
@@ -126,7 +138,7 @@ export function reprint(c, personId) {
 export function needsEmergencyPrint(c) {
   if (readyPeople(c).length) return false;
   const dead = Object.keys(c.roster).filter((id) => c.roster[id].status === 'dead' && !c.lostTemplates.includes(id));
-  return dead.length > 0 && dead.every((id) => PEOPLE[id].reprint > c.ore);
+  return dead.length > 0 && dead.every((id) => reprintCost(c, id) > c.ore);
 }
 
 export function emergencyPrint(c) {
@@ -184,7 +196,7 @@ export function buyAfgUpgrade(c, id) {
 // ---------- Crew conversations ----------
 
 export function availableConversations(c) {
-  return CONVERSATIONS.filter((cv) => !(c.conversationsRead ?? []).includes(cv.id) && cv.when(c));
+  return CONVERSATIONS.filter((cv) => cv.act === (c.act ?? 1) && !(c.conversationsRead ?? []).includes(cv.id) && cv.when(c));
 }
 
 // Play out a choice: mark the conversation read and apply its effects.
@@ -214,9 +226,11 @@ export function planetLearns(c) {
   const totalActions = Object.values(c.stats.actions).reduce((a, b) => a + b, 0);
   let best = null;
   for (const [id, m] of Object.entries(MUTATIONS)) {
-    if (c.mutations.includes(id)) continue;
+    if (c.mutations.includes(id) || (m.minAct ?? 1) > (c.act ?? 1)) continue;
     let value;
-    if (m.stat === 'favourite') {
+    if (m.skills) {
+      value = m.skills.reduce((sum, sk) => sum + (c.stats.skills?.[sk] ?? 0), 0) * m.weight;
+    } else if (m.stat === 'favourite') {
       const fav = favouriteClone(c);
       value = fav && totalActions ? (c.stats.actions[fav] / totalActions) * 6 : 0;
     } else {
@@ -274,7 +288,7 @@ export function finishMission(c, missionId, s) {
   const mission = MISSIONS[missionId];
   const r = buildResult(c, mission, s);
   const outcome = mission.outcomes.find((o) => o.when(r)) ?? mission.outcomes[mission.outcomes.length - 1];
-  const fx = outcome.effects ?? {};
+  const fx = (typeof outcome.effects === 'function' ? outcome.effects(r) : outcome.effects) ?? {};
 
   const bonuses = (mission.bonus ?? []).map((b) => ({ ...b, met: !r.squadLost && b.check(r) }));
   let ore = c.ore + r.oreMined + (fx.ore ?? 0);
@@ -318,7 +332,7 @@ export function finishMission(c, missionId, s) {
     const rec = roster[u.person];
     if (u.corruption >= 3) {
       rec.status = 'medbay';
-      rec.medbay = MEDBAY_MISSIONS.drifted;
+      rec.medbay = MEDBAY_MISSIONS.drifted - (c.flags.corruptionCure ? 1 : 0); // Amara and Elena's cure
     } else if (u.corruption >= 1) {
       rec.status = 'medbay';
       rec.medbay = MEDBAY_MISSIONS.touched;
@@ -340,8 +354,10 @@ export function finishMission(c, missionId, s) {
   }
 
   const stats = { ...c.stats, actions: { ...c.stats.actions } };
-  for (const key of ['pushes', 'pulls', 'shiftKills', 'chasmKills', 'fieldKills', 'spawnCancels']) stats[key] += s.stats[key];
+  for (const key of ['pushes', 'pulls', 'shiftKills', 'chasmKills', 'fieldKills', 'spawnCancels', 'kills']) stats[key] = (stats[key] ?? 0) + (s.stats[key] ?? 0);
   for (const [p, n] of Object.entries(s.stats.actions)) stats.actions[p] = (stats.actions[p] ?? 0) + n;
+  stats.skills = { ...(c.stats.skills ?? {}) };
+  for (const [k, n] of Object.entries(s.stats.skills ?? {})) stats.skills[k] = (stats.skills[k] ?? 0) + n;
 
   const missionNumber = c.completed.length + 1;
   const memorial = [
@@ -350,7 +366,10 @@ export function finishMission(c, missionId, s) {
   ];
   const seenEnemies = [...new Set([...(c.seenEnemies ?? []), ...(s.track.seen ?? [])])];
 
-  const next = outcome.next === 'act1_end' ? [] : [].concat(outcome.next);
+  // `next` may depend on earlier choices; a string ending in "_end" closes the act.
+  const nextRaw = typeof outcome.next === 'function' ? outcome.next(r) : outcome.next;
+  const actEnds = typeof nextRaw === 'string' && nextRaw.endsWith('_end');
+  const next = actEnds ? [] : [].concat(nextRaw);
   const campaign = {
     ...c,
     ore,
@@ -365,7 +384,8 @@ export function finishMission(c, missionId, s) {
     memorial,
     seenEnemies,
     available: next,
-    actComplete: outcome.next === 'act1_end',
+    actComplete: actEnds,
+    campaignComplete: actEnds && Boolean(ACTS[c.act ?? 1]?.final),
   };
 
   return {
@@ -381,5 +401,23 @@ export function finishMission(c, missionId, s) {
       medbay,
       unlocked,
     },
+  };
+}
+
+// ---------- Acts ----------
+
+// Move on to the next act: a fresh quota, the act's first mission, everything else carried over.
+export function startNextAct(c) {
+  const act = (c.act ?? 1) + 1;
+  const def = ACTS[act];
+  if (!def) return c;
+  return {
+    ...c,
+    act,
+    actStart: c.completed.length,
+    available: [def.first],
+    actComplete: false,
+    quota: { target: def.quota, delivered: 0 },
+    actHistory: [...(c.actHistory ?? []), { act: c.act ?? 1, delivered: c.quota.delivered, target: c.quota.target, wound: c.wound }],
   };
 }

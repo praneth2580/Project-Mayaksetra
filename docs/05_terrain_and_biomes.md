@@ -26,10 +26,11 @@ Reality shifts turn fog tiles into chasm, rock, sludge or ground, or warp them. 
 - **Teaches:** the field, forecasts, pushing, mining.
 
 ### Act 2: The Overgrowth
-- **Look:** a living jungle. Deep greens, with poisonous yellow accents.
+- **Look:** a living jungle. Deep green moss, mossy boulders, bog pools, a dark green fog with pale green mist. Poisonous yellow accents.
 - **Special tiles:**
-  - **Vines:** a unit entering is Rooted (can't move next turn).
-  - **Spore pods:** burst when hit, poisoning adjacent units.
+  - **Vines** (`v`): a unit entering is Rooted (can't move on its next turn). A pushed unit stops on vines. Drawn as thick dark vines across the tile.
+  - **Spore pods** (`*`): block movement. A unit pushed into one bursts it, Poisoning everything next to it. Drawn as a swollen yellow sac.
+  - Rootminds grow new vines across the fog every turn.
 - **Teaches:** area denial, terrain that changes even without shifts.
 
 ### Act 3: The Fractured Lab

@@ -6,6 +6,8 @@ import { PEOPLE } from '../data/people.js';
 import { TERRAIN } from '../data/terrain.js';
 import { distance, neighbors, samePos, step } from '../hex.js';
 
+export { step };
+
 // ---------- Board queries ----------
 
 export const inBounds = (s, p) => p.col >= 0 && p.row >= 0 && p.col < s.w && p.row < s.h;
@@ -24,21 +26,33 @@ export function fieldActive(s) {
 }
 
 // Inside the field: no shifts, no spawns, no distortion powers.
+// Meera's Stretch moves the field 2 tiles one way for a turn (Stretch II keeps the old area too).
 export function inField(s, p) {
   if (!fieldActive(s)) return false;
-  return distance(afgOf(s), p) <= (s.fieldRadius ?? FIELD_RADIUS);
+  const afg = afgOf(s);
+  const radius = s.fieldRadius ?? FIELD_RADIUS;
+  if (s.stretch) {
+    if (distance(step(afg, s.stretch.dir, 2), p) <= radius) return true;
+    if (!s.stretch.keep) return false;
+  }
+  return distance(afg, p) <= radius;
 }
 
 // Stabilised against shifts and spawns: in the field or next to an Anchor Pylon.
+// Rifts are never stable, not even inside the field. A Personal Anchor steadies the ground around Meera.
 export function isStabilised(s, p) {
+  if (inBounds(s, p) && tileAt(s, p).t === 'rift') return false;
   if (inField(s, p)) return true;
-  return s.units.some((u) => u.kind === 'pylon' && distance(u, p) <= 1);
+  return s.units.some((u) => (u.kind === 'pylon' && distance(u, p) <= 1) || (u.anchor && distance(u, p) <= u.anchor));
 }
 
 export function blocksMovement(s, p) {
   if (!inBounds(s, p)) return true;
-  return Boolean(terrainAt(s, p).blocks);
+  return blocksAt(s, p);
 }
+
+// Blocking terrain, including blast doors while they are shut.
+export const blocksAt = (s, p) => Boolean(terrainAt(s, p).blocks || tileAt(s, p).closed);
 
 export const hasMutation = (s, id) => s.mutations.includes(id);
 
@@ -50,9 +64,47 @@ export function log(s, text) {
   s.log.push({ turn: s.turn, text });
 }
 
+// ---------- Statuses ----------
+
+// Rooted units can't move on their next turn (or, with `now`, this turn).
+export function root(s, unit, now = false) {
+  if (!unit || unit.side === 'afg' || unit.static) return;
+  unit.rootedUntil = Math.max(unit.rootedUntil ?? 0, now ? s.turn : s.turn + 1);
+}
+export const isRooted = (s, unit) => (unit.rootedUntil ?? 0) >= s.turn;
+
+// Poison: 1 damage at the end of each turn, for `turns` turns.
+export function poison(s, unit, turns = 2) {
+  if (!unit || unit.side === 'afg' || unit.static) return;
+  unit.poison = Math.max(unit.poison ?? 0, turns);
+}
+
+// A spore pod bursts: it becomes ground and poisons everything next to it.
+export function burstSpore(s, p) {
+  tileAt(s, p).t = 'ground';
+  log(s, 'A spore pod bursts!');
+  for (const n of neighbors(p)) if (inBounds(s, n)) poison(s, unitAt(s, n));
+}
+
+// Whatever happens when a unit arrives on a tile, however it got there.
+export function enterTile(s, unit, p) {
+  if (unit.hp <= 0 || !s.units.includes(unit)) return;
+  if (tileAt(s, p).t === 'vines' && !isFlying(unit)) {
+    root(s, unit);
+    log(s, `${nameOf(unit)} is caught in the vines.`);
+  }
+  const trap = (s.traps ?? []).find((t) => t.col === p.col && t.row === p.row);
+  if (trap && unit.side === 'enemy') {
+    s.traps = s.traps.filter((t) => t !== trap);
+    root(s, unit);
+    unit.disoriented = true;
+    log(s, `${nameOf(unit)} springs a snare mine.`);
+  }
+}
+
 // ---------- Damage and death ----------
 
-export function damage(s, unit, amount, cause = 'attack') {
+export function damage(s, unit, amount, cause = 'attack', { fromEnemy = false } = {}) {
   if (!unit || unit.hp <= 0) return;
   if (unit.shielded) {
     unit.shielded = false;
@@ -60,15 +112,21 @@ export function damage(s, unit, amount, cause = 'attack') {
     return;
   }
   let dmg = amount;
-  if (unit.braced) dmg -= unit.braced === 2 ? 2 : 1;
+  if (unit.marked) dmg += 1;
+  if (unit.braced && !(fromEnemy && hasMutation(s, 'braceBreaker'))) dmg -= unit.braced === 2 ? 2 : 1;
   if (unit.armor) dmg -= unit.armor;
   if (unit.side === 'enemy' && hasMutation(s, 'fieldHardened') && inField(s, unit)) dmg -= 1;
   if (dmg <= 0) return;
 
   unit.hp -= dmg;
   unit.disoriented = true;
+  unit.revealed = true;
   log(s, `${nameOf(unit)} takes ${dmg} damage${cause === 'attack' ? '' : ` (${cause})`}.`);
   if (unit.side === 'clone') s.track.cloneDamaged = true;
+  if (unit.side === 'enemy' && ENEMIES[unit.kind]?.sporesWhenHit) {
+    log(s, `${nameOf(unit)} bursts with spores.`);
+    for (const n of neighbors(unit)) if (inBounds(s, n)) poison(s, unitAt(s, n));
+  }
   if (unit.hp <= 0) kill(s, unit, cause);
 }
 
@@ -88,7 +146,8 @@ export function kill(s, unit, cause) {
 
   if (unit.side === 'clone') {
     const person = PEOPLE[unit.person];
-    s.deposits.push({ col: unit.col, row: unit.row, kind: 'fallen', person: unit.person, value: Math.floor((person.reprint + (unit.spent ?? 0)) * FALLEN_REFUND_RATE) });
+    const full = person.reprint + (unit.spent ?? 0);
+    s.deposits.push({ col: unit.col, row: unit.row, kind: 'fallen', person: unit.person, value: Math.floor(full * FALLEN_REFUND_RATE), full });
     s.track.deaths.push({ person: unit.person, cause });
     log(s, `${person.name} is dead (${cause}).`);
     return;
@@ -96,6 +155,7 @@ export function kill(s, unit, cause) {
 
   if (unit.side === 'enemy') {
     if (unit.objId) s.track.killed.push(unit.objId);
+    s.stats.kills = (s.stats.kills ?? 0) + 1;
     if (unit.recoverable && unit.person) {
       if (cause === 'chasm' || terrainAt(s, unit).chasm) log(s, `${nameOf(unit)}'s remains are lost to the chasm.`);
       else s.deposits.push({ col: unit.col, row: unit.row, kind: 'remains', person: unit.person });
@@ -145,11 +205,12 @@ export function push(s, unit, dir, dist = 1, by = null) {
 
   for (let i = 0; i < dist; i++) {
     const next = step(unit, dir);
-    if (!inBounds(s, next) || terrainAt(s, next).blocks) {
+    if (!inBounds(s, next) || blocksAt(s, next)) {
       if (inBounds(s, next) && tileAt(s, next).t === 'spire') {
         tileAt(s, next).t = 'ground';
         log(s, 'A crystal spire shatters.');
       }
+      if (inBounds(s, next) && tileAt(s, next).t === 'spore') burstSpore(s, next);
       damage(s, unit, BUMP_DAMAGE, 'bump');
       return;
     }
@@ -175,6 +236,8 @@ export function push(s, unit, dir, dist = 1, by = null) {
     unit.row = next.row;
     if (terrainAt(s, next).damage) damage(s, unit, terrainAt(s, next).damage, 'sludge');
     if (unit.hp <= 0) return;
+    enterTile(s, unit, next);
+    if (tileAt(s, next).t === 'vines' && !isFlying(unit)) return; // vines stop the slide
   }
 }
 
@@ -197,6 +260,7 @@ export function moveUnit(s, unit, to) {
   const t = terrainAt(s, to);
   if (t.chasm && !isFlying(unit)) kill(s, unit, 'chasm');
   else if (t.damage) damage(s, unit, t.damage, 'sludge');
+  enterTile(s, unit, to);
 }
 
 export function swapUnits(a, b) {
@@ -222,9 +286,11 @@ export function reachable(s, unit, maxCost) {
     for (const n of neighbors(cur)) {
       if (!inBounds(s, n)) continue;
       const t = terrainAt(s, n);
-      if (t.blocks || (t.chasm && !isFlying(unit))) continue;
+      // Phasing enemies pass through walls and units while they are in the fog.
+      const phase = unit.side === 'enemy' && ENEMIES[unit.kind]?.phases && !inField(s, n);
+      if ((blocksAt(s, n) && !phase) || (t.chasm && !isFlying(unit))) continue;
       const occupant = unitAt(s, n);
-      if (occupant && occupant.side !== unit.side) continue;
+      if (occupant && occupant.side !== unit.side && !phase) continue;
       const cost = cur.cost + (t.cost === 2 && !surefoot ? 2 : 1);
       if (cost > maxCost) continue;
       const idx = n.row * s.w + n.col;
@@ -237,7 +303,7 @@ export function reachable(s, unit, maxCost) {
   best.delete(startIdx);
   for (const idx of [...best.keys()]) {
     const p = { col: idx % s.w, row: Math.floor(idx / s.w) };
-    if (unitAt(s, p)) best.delete(idx);
+    if (unitAt(s, p) || blocksAt(s, p)) best.delete(idx);
   }
   return best;
 }

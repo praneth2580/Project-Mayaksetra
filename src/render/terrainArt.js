@@ -2,7 +2,7 @@
 // Light always comes from the top left. Each has a few variants so the board doesn't repeat.
 
 const OUTLINE = '#141221';
-const STONE = ['#c4bfdc', '#9893b5', '#6b6688', '#47425f']; // light → dark
+const STONE_FLATS = ['#c4bfdc', '#9893b5', '#6b6688', '#47425f']; // light → dark
 const CRYSTAL = { light: '#d9f7ff', mid: '#6fd0f5', dark: '#2f78b0', tip: '#ffffff' };
 const ORE = { light: '#fff3b8', top: '#ffd65c', mid: '#ff9f2a', dark: '#b8601a' };
 
@@ -46,9 +46,9 @@ const ROCK_BLOBS = [
 ];
 
 // A chunky boulder: overlapping domes, lit from the top left, with a crack.
-export function rockSprite(variant) {
+export function rockSprite(variant, STONE = STONE_FLATS) {
   const blobs = ROCK_BLOBS[variant % ROCK_BLOBS.length];
-  return bake(`rock|${variant % 3}`, 26, 21, (grid) => {
+  return bake(`rock|${variant % 3}|${STONE[0]}`, 26, 21, (grid) => {
     const dome = (x, y, [cx, cy, rx, ry]) => 1 - ((x - cx) / rx) ** 2 - ((y - cy) / ry) ** 2;
     const inside = (x, y) => y >= 0 && y < 20 && blobs.some((b) => dome(x, y, b) > 0);
     for (let y = 0; y < 20; y++) {
@@ -149,4 +149,37 @@ export function oreSparkle(amount) {
   const chunks = ORE_CHUNKS[Math.min(2, Math.max(1, amount))];
   const [cx, cy, r] = chunks.reduce((a, b) => (b[2] > a[2] ? b : a));
   return { x: cx, y: cy - r };
+}
+
+// Spore pod: a swollen yellow sac with darker spots, sitting in a ring of leaves.
+export function podSprite(variant) {
+  return bake(`pod|${variant % 3}`, 18, 16, (grid) => {
+    const cx = 9;
+    const cy = 8 - (variant % 3 === 1 ? 1 : 0);
+    const inside = (x, y) => ((x + 0.5 - cx) / 6.5) ** 2 + ((y + 0.5 - cy) / 6) ** 2 < 1 && y < 14;
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 18; x++) {
+        if (!inside(x, y)) continue;
+        const lit = -((x - cx) / 6.5) * 0.5 - ((y - cy) / 6) * 0.8;
+        grid[y][x] = lit > 0.45 ? '#f6f7a8' : lit > -0.1 ? '#c8e04a' : '#8fa82a';
+      }
+    }
+    for (const [x, y] of [[6, 7], [11, 6], [9, 10], [12, 10], [5, 10]]) if (inside(x, y)) grid[y][x] = '#6b7a1a';
+    for (const [x, y] of [[2, 13], [3, 12], [4, 13], [13, 13], [14, 12], [15, 13], [8, 14], [9, 14], [10, 14]]) grid[y][x] = '#2f6b35';
+    outline(grid, (x, y) => x >= 0 && y >= 0 && x < 18 && y < 16 && grid[y][x] && grid[y][x] !== OUTLINE);
+  });
+}
+
+// Blast door: a heavy metal frame; shut, a slab with hazard stripes fills it.
+export function doorSprite(closed) {
+  return bake(`door|${closed ? 1 : 0}`, 24, 22, (grid) => {
+    for (let y = 0; y < 22; y++) {
+      for (let x = 0; x < 24; x++) {
+        const frame = x < 3 || x > 20 || y < 3;
+        if (frame) grid[y][x] = x < 3 && y > 2 ? '#6c717e' : x > 20 && y > 2 ? '#454a56' : '#9a9fab';
+        else if (closed) grid[y][x] = (x + y) % 6 < 3 && y > 15 ? '#ffd65c' : y > 15 ? '#141221' : x < 12 ? '#c0c6d0' : '#9a9fab';
+      }
+    }
+    outline(grid, (x, y) => x >= 0 && y >= 0 && x < 24 && y < 22 && grid[y][x] && grid[y][x] !== OUTLINE);
+  });
 }

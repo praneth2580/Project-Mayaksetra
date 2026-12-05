@@ -8,4 +8,10 @@ export const MUTATIONS = {
   deepSpawn: { name: 'Deep Spawn', stat: 'spawnCancels', weight: 2, text: 'Spawns under the field move to the nearest fog tile instead of being cancelled.' },
   sureFooted: { name: 'Sure-footed', stat: 'chasmKills', weight: 2, text: 'Each enemy survives its first fall into a chasm.' },
   grudge: { name: 'Grudge', stat: 'favourite', weight: 1, text: 'Enemies go after your most-used clone.' },
+  // From Act 2 the planet starts countering specific skills (skills: which skill uses count).
+  regrowth: { name: 'Regrowth', stat: 'kills', weight: 0.2, minAct: 2, text: 'Wounded enemies in the fog regain 1 HP each turn.' },
+  bombSense: { name: 'Bomb-sense', skills: ['charge'], weight: 1.5, minAct: 2, text: 'Enemies back away from bombs just before they explode.' },
+  braceBreaker: { name: 'Brace-breaker', skills: ['brace', 'bulwark', 'shield'], weight: 1, minAct: 2, text: 'Enemy attacks ignore Brace.' },
+  pylonHunters: { name: 'Structure Hunters', skills: ['anchorSpike', 'turret', 'barricade'], weight: 1, minAct: 2, text: 'Enemies go after your pylons and turrets first.' },
+  fieldHunters: { name: 'Field Hunters', stat: 'fieldKills', weight: 0.6, minAct: 2, text: 'Enemies that start inside the field move 1 tile further.' },
 };

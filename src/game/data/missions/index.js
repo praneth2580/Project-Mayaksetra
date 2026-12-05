@@ -1,0 +1,11 @@
+// Every campaign mission, keyed by id. Each act's file sets its own missions;
+// here they are merged and tagged with their act and biome.
+import { MISSIONS as ACT1 } from './act1.js';
+import { MISSIONS as ACT2 } from './act2.js';
+
+const BY_ACT = { 1: [ACT1, 'flats'], 2: [ACT2, 'overgrowth'] };
+
+export const MISSIONS = {};
+for (const [act, [missions, biome]] of Object.entries(BY_ACT)) {
+  for (const m of Object.values(missions)) MISSIONS[m.id] = { ...m, act: Number(act), biome: m.biome ?? biome };
+}

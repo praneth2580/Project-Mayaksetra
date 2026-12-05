@@ -52,11 +52,18 @@ const ICONS = {
   sound: ['....x....', '...xx..x.', 'xxxxx...x', 'xxxxx.x.x', 'xxxxx.x.x', 'xxxxx...x', '...xx..x.', '....x....', '.........'],
   mute: ['....x....', '...xx....', 'xxxxx.x.x', 'xxxxx..x.', 'xxxxx.x.x', 'xxxxx....', '...xx....', '....x....', '.........'],
   eye: ['.........', '...xxx...', '.xx...xx.', 'x..xxx..x', 'x.xx.xx.x', 'x..xxx..x', '.xx...xx.', '...xxx...', '.........'],
+  root: ['x.......x', '.x.....x.', '.x..x..x.', '..x.x.x..', '...xxx...', '....x....', '...x.x...', '..x...x..', '.x.....x.'],
+  poison: ['....x....', '...xxx...', '..xxxxx..', '.xxxxxxx.', '.xx.xxxx.', 'xx.xxxxxx', 'xxxxxxxxx', '.xxxxxxx.', '..xxxxx..'],
+  turret: ['....x....', '....x....', '..xxxxx..', '.xxxxxxx.', '.xxxxxxx.', '..xxxxx..', '...x.x...', '..x...x..', '.x.....x.'],
+  grab: ['xxx......', 'x.x......', 'xxxxxxxxx', '......x.x', '......xxx', '.........', '.........', '.........', '.........'],
   log: ['.xxxxxxx.', '.x.....x.', '.x.xxx.x.', '.x.....x.', '.x.xxx.x.', '.x.....x.', '.x.xx..x.', '.x.....x.', '.xxxxxxx.'],
 };
 
 // The colour each icon gets when nothing more specific is said.
 export const ICON_TONE = {
+  root: 'caution',
+  poison: 'severe',
+  turret: 'protect',
   danger: 'critical',
   sword: 'critical',
   skull: 'critical',

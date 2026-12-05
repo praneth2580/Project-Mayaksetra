@@ -77,10 +77,16 @@ Every clone is a copy of a **real person**, printed from that person's **genetic
 | **Amara Diallo** | 3/3 | **Cleanse Wave:** −1 corruption to all allies within 2 | **Stabilise:** cancels one forecast shift | Act 2: a botanist who learned to treat corruption |
 | **Dr. Viktor Hale** | 3/3 | **Revive:** brings a Downed clone back at 1 HP | **Adrenaline:** an ally gets an extra move. *Passive: while he's deployed, clones at 0 HP are Downed for 1 turn instead of dying* | Act 3: the lab's chief surgeon |
 
+### Gene vault soldiers *(Act 2: saving the gene vault instead of Meera)*
+| Person | Class | HP/Move | Skill 1 | Skill 2 |
+|---|---|---|---|---|
+| **Ravi Kapoor**, Sagara marine | Heavy | 5/2 | **Cleave:** the three tiles in front of you, 1 damage each, pushed away | **Bulwark:** you and adjacent allies take 1 less damage until your next turn |
+| **Mei Lin**, Sagara sniper | Scout | 3/4 | **Pin Shot:** line, range 2–5, 1 damage, target Rooted | **Kick-off:** kick an adjacent unit 1 tile away and spring up to 2 tiles back |
+
 ### Warden *(unlocked by saving Dr. Meera Iyer in Act 2)*
 | Person | HP/Move | Skill 1 | Skill 2 | Template source |
 |---|---|---|---|---|
-| **Dr. Meera Iyer** | 4/3 | **Stretch:** for 1 turn, the field reaches 2 tiles further in one direction and shrinks on the opposite side | **Personal Anchor:** a 1-tile stable zone around her, even in the fog | Act 2 choice: save her instead of the gene vault |
+| **Dr. Meera Iyer** | 4/3 | **Stretch:** until the end of the turn, the field shifts 2 tiles in one direction (reaching further that way, pulling back on the other) | **Personal Anchor:** until the end of the turn, the ground within 1 of her is stable: no shifts, no spawns, no corruption | Act 2 choice: save her instead of the gene vault |
 | **Kofi Mensah** | 5/2 | **Edge Pulse:** enemies standing on the field's edge are pushed out 1 | **Seal:** no enemy can enter the field this turn | Act 3: Meera's assistant (only if Meera is alive) |
 | **Lena Hoffman** | 3/3 | **Linger:** the old field area stays stable for 1 turn after the AFG moves | **Contract:** the field shrinks to radius 1, but the AFG is immune this turn | Act 3: Meera's research partner, from lab records |
 

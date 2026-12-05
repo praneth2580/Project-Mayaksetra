@@ -6,8 +6,11 @@ import { has } from '../data/upgrades.js';
 import { dirTo, distance, neighbors, opposite, step, DIRS } from '../hex.js';
 import {
   afgOf,
+  blocksAt,
   clonesOf,
   damage,
+  fieldActive,
+  root,
   enemiesOf,
   inBounds,
   inField,
@@ -50,7 +53,7 @@ function firstInLine(s, from, dir, maxRange) {
   return null;
 }
 
-const isFree = (s, p) => inBounds(s, p) && !terrainAt(s, p).blocks && !unitAt(s, p);
+const isFree = (s, p) => inBounds(s, p) && !blocksAt(s, p) && !unitAt(s, p);
 const isStandable = (s, p) => isFree(s, p) && !terrainAt(s, p).chasm;
 
 // ---------- Skills ----------
@@ -285,6 +288,209 @@ export const SKILLS = {
     },
   },
 
+  // ---------- Act 2 people ----------
+  grapple: {
+    name: 'Grapple',
+    text: 'Straight line, range 2-4 (crosses chasms): pull a small unit to you, or pull yourself up to a wall or a big enemy.',
+    targets: (s, u) => DIRS.map((_, dir) => grappleLine(s, u, dir)).filter(Boolean).map((g) => g.pos),
+    apply(s, u, t) {
+      const g = DIRS.map((_, dir) => grappleLine(s, u, dir)).find((x) => x && x.pos.col === t.col && x.pos.row === t.row);
+      if (g.pullUnit) pull(s, g.pullUnit, opposite(g.dir), u, u);
+      else moveUnit(s, u, step(u, g.dir, g.dist - 1));
+    },
+  },
+  snareMine: {
+    name: 'Snare Mine',
+    text: 'Range 2: hide a mine on an empty tile. The first enemy to step on it is Rooted and Disoriented.',
+    targets: (s, u) => tilesWithin(s, u, has(u, 'snareMine2') ? 3 : 2).filter((p) => isStandable(s, p) && !s.traps.some((t) => t.col === p.col && t.row === p.row)),
+    apply(s, u, t) {
+      s.traps.push({ col: t.col, row: t.row, kind: 'snare' });
+    },
+  },
+  hammer: {
+    name: 'Hammer',
+    text: 'Adjacent unit: 3 damage. No push.',
+    targets: (s, u) => adjacent(s, u).filter((p) => unitAt(s, p) && unitAt(s, p).side !== 'afg'),
+    apply(s, u, t) {
+      damage(s, unitAt(s, t), has(u, 'hammer2') ? 4 : 3);
+    },
+  },
+  taunt: {
+    name: 'Taunt',
+    text: 'Adjacent enemies turn their attacks on you.',
+    targets: (s, u) => [{ col: u.col, row: u.row }],
+    apply(s, u) {
+      const reach = has(u, 'taunt2') ? 2 : 1;
+      for (const e of enemiesOf(s)) {
+        const d = distance(e, u);
+        const dir = dirTo(e, u);
+        if (d > reach || dir < 0) continue;
+        for (const intent of e.intents ?? []) {
+          if (intent.type === 'spores') intent.at = { col: u.col, row: u.row };
+          else if (intent.dir !== undefined && !intent.from && (d === 1 || intent.type !== 'melee')) intent.dir = dir;
+        }
+        log(s, `${nameOf(e)} turns on ${nameOf(u)}.`);
+      }
+    },
+  },
+  barricade: {
+    name: 'Barricade',
+    text: 'Straight line, range 2: raise a 2-tile rock wall across the line.',
+    targets: (s, u) => tilesWithin(s, u, 2).filter((p) => dirTo(u, p) >= 0 && isStandable(s, p)),
+    apply(s, u, t) {
+      const d = dirTo(u, t);
+      const wall = [t, step(t, (d + 2) % 6), ...(has(u, 'barricade2') ? [step(t, (d + 5) % 6)] : [])];
+      for (const p of wall) if (isStandable(s, p)) tileAt(s, p).t = 'rock';
+    },
+  },
+  turret: {
+    name: 'Turret',
+    text: 'Range 2: build a 2 HP turret. It hits the nearest enemy within 3 for 1 damage at the end of each turn. One at a time.',
+    targets: (s, u) => tilesWithin(s, u, 2).filter((p) => isStandable(s, p)),
+    apply(s, u, t) {
+      s.units = s.units.filter((x) => !(x.kind === 'turret' && x.builder === u.uid));
+      const hp = has(u, 'turret2') ? 3 : 2;
+      s.units.push({ uid: s.nextUid++, side: 'neutral', kind: 'turret', name: 'Turret', builder: u.uid, col: t.col, row: t.row, hp, maxHp: hp, static: true });
+    },
+  },
+  overclock: {
+    name: 'Overclock',
+    text: 'The AFG may move one more tile this turn. Costs 1 fuel.',
+    targets: (s, u) => (fieldActive(s) && (has(u, 'overclock2') || s.fuel > 1) ? [{ col: u.col, row: u.row }] : []),
+    apply(s, u) {
+      s.afgExtra = (s.afgExtra ?? 0) + 1;
+      if (!has(u, 'overclock2')) s.fuel -= 1;
+      log(s, 'The AFG\'s motors scream. It can move again.');
+    },
+  },
+  repulse: {
+    name: 'Repulse',
+    text: 'The AFG pushes every adjacent enemy away by 1, from anywhere on the map.',
+    targets: (s, u) => (afgOf(s)?.hp > 0 ? [{ col: afgOf(s).col, row: afgOf(s).row }] : []),
+    apply(s, u) {
+      for (const n of neighbors(afgOf(s))) {
+        const e = inBounds(s, n) ? unitAt(s, n) : null;
+        if (e?.side !== 'enemy') continue;
+        if (has(u, 'repulse2')) damage(s, e, 1);
+        if (s.units.includes(e)) push(s, e, n.dir, 1, u);
+      }
+      log(s, 'The AFG\'s repulsor fires.');
+    },
+  },
+  cleanseWave: {
+    name: 'Cleanse Wave',
+    text: 'You and allies within 2: -1 corruption, poison cured.',
+    targets: (s, u) => [{ col: u.col, row: u.row }],
+    apply(s, u) {
+      for (const c of clonesOf(s).filter((x) => distance(x, u) <= 2)) {
+        c.corruption = Math.max(0, c.corruption - (has(u, 'cleanseWave2') ? 2 : 1));
+        c.poison = 0;
+      }
+    },
+  },
+  stabilise: {
+    name: 'Stabilise',
+    text: 'Range 3: cancel one forecast shift.',
+    targets: (s, u) => s.forecasts.filter((f) => distance(f, u) <= (has(u, 'stabilise2') ? 5 : 3)).map((f) => ({ col: f.col, row: f.row })),
+    apply(s, u, t) {
+      s.forecasts = s.forecasts.filter((f) => !(f.col === t.col && f.row === t.row));
+      log(s, 'Amara steadies the ground. The shift is cancelled.');
+    },
+  },
+  salvage: {
+    name: 'Salvage',
+    text: 'Strip a wreck or scrap pile on or next to you for its full value, even in the fog.',
+    targets: (s, u) => s.deposits.filter((d) => d.kind !== 'remains' && distance(d, u) <= (has(u, 'salvage2') ? 2 : 1)).map((d) => ({ col: d.col, row: d.row })),
+    apply(s, u, t) {
+      const d = s.deposits.find((x) => x.col === t.col && x.row === t.row && x.kind !== 'remains');
+      s.deposits = s.deposits.filter((x) => x !== d);
+      const value = d.full ?? d.value;
+      s.track.oreMined += value;
+      log(s, `Nell salvages ${value} ore.`);
+    },
+  },
+  refuel: {
+    name: 'Refuel',
+    text: 'Next to the AFG: feed it 2 ore mined this mission for +1 fuel. Restarts a field that ran dry.',
+    targets: (s, u) => (s.track.oreMined >= 2 && afgOf(s)?.hp > 0 ? adjacent(s, u).filter((p) => unitAt(s, p)?.side === 'afg') : []),
+    apply(s, u) {
+      s.track.oreMined -= 2;
+      s.fuel += has(u, 'refuel2') ? 2 : 1;
+      if (s.collapsed && afgOf(s).hp > 0) {
+        s.collapsed = false;
+        log(s, 'Fresh ore in the tanks. The field returns!');
+      } else log(s, 'Nell feeds ore into the AFG.');
+    },
+  },
+  stretch: {
+    name: 'Stretch',
+    text: 'Pick a direction: until the end of the turn, the field reaches 2 tiles further that way and pulls back on the other side.',
+    targets: (s, u) => (fieldActive(s) && !s.stretch ? neighbors(afgOf(s)).filter((p) => inBounds(s, p)).map(({ col, row }) => ({ col, row })) : []),
+    apply(s, u, t) {
+      s.stretch = { dir: dirTo(afgOf(s), t), keep: has(u, 'stretch2') };
+      log(s, 'Meera bends the field.');
+    },
+  },
+  personalAnchor: {
+    name: 'Personal Anchor',
+    text: 'Until the end of the turn, the ground within 1 of you is stable, even in the fog: no shifts, no spawns, no corruption.',
+    targets: (s, u) => [{ col: u.col, row: u.row }],
+    apply(s, u) {
+      u.anchor = has(u, 'personalAnchor2') ? 2 : 1;
+    },
+  },
+  cleave: {
+    name: 'Cleave',
+    text: 'Sweep the three tiles in front of you: 1 damage each, pushed away.',
+    targets: (s, u) => adjacent(s, u).filter((p) => cleaveArc(s, u, p.dir).some((q) => unitAt(s, q) && unitAt(s, q).side !== 'afg')).map(({ col, row }) => ({ col, row })),
+    apply(s, u, t) {
+      const d = dirTo(u, t);
+      const hits = [-1, 0, 1].map((k) => ({ dir: (d + k + 6) % 6 })).map((h) => ({ ...h, unit: unitAt(s, step(u, h.dir)) })).filter((h) => h.unit && h.unit.side !== 'afg' && h.unit !== u);
+      for (const h of hits) {
+        damage(s, h.unit, has(u, 'cleave2') ? 2 : 1);
+        if (s.units.includes(h.unit)) push(s, h.unit, h.dir, 1, u);
+      }
+    },
+  },
+  bulwark: {
+    name: 'Bulwark',
+    text: 'You and adjacent allies take 1 less damage until your next turn.',
+    targets: (s, u) => [{ col: u.col, row: u.row }],
+    apply(s, u) {
+      u.braced = has(u, 'bulwark2') ? 2 : 1;
+      for (const c of clonesOf(s)) if (c !== u && distance(c, u) === 1) c.braced = Math.max(c.braced || 0, 1);
+    },
+  },
+  pinShot: {
+    name: 'Pin Shot',
+    text: 'Straight line, range 2-5: 1 damage, and the target is Rooted.',
+    targets: (s, u) =>
+      DIRS.map((_, dir) => firstInLine(s, u, dir, 5))
+        .filter((hit) => hit && hit.dist >= 2 && hit.unit.side !== 'afg')
+        .map((hit) => hit.pos),
+    apply(s, u, t) {
+      const target = unitAt(s, t);
+      damage(s, target, has(u, 'pinShot2') ? 2 : 1);
+      if (s.units.includes(target)) root(s, target);
+    },
+  },
+  kickOff: {
+    name: 'Kick-off',
+    text: 'Kick an adjacent unit 1 tile away and spring up to 2 tiles back the other way.',
+    targets: (s, u) => adjacent(s, u).filter((p) => unitAt(s, p) && isPushable(s, unitAt(s, p))),
+    apply(s, u, t) {
+      const d = dirTo(u, t);
+      push(s, unitAt(s, t), d, has(u, 'kickOff2') ? 2 : 1, u);
+      let land = null;
+      for (const n of [1, 2]) {
+        const p = step(u, opposite(d), n);
+        if (!isStandable(s, p)) break;
+        land = p;
+      }
+      if (land) moveUnit(s, u, land);
+    },
+  },
+
   // Distortion power gained by Drifted clones. Fog only.
   riftBlink: {
     name: 'Rift Blink',
@@ -316,7 +522,7 @@ export const SKILLS = {
           log(s, `${PEOPLE[deposit.person].name}'s genetic template recovered.`);
         } else {
           s.track.oreMined += deposit.value;
-          log(s, `Recovered ${deposit.value} ore from ${PEOPLE[deposit.person].name}'s remains.`);
+          log(s, `Recovered ${deposit.value} ore from ${deposit.person ? `${PEOPLE[deposit.person].name}'s remains` : 'the scrap'}.`);
         }
         return;
       }
@@ -353,6 +559,26 @@ function rebuildAFG(s, amount) {
     log(s, 'AFG rebuild in progress.');
   }
 }
+
+// Grapple: the first thing along a line, 2-4 tiles away (chasms don't stop the line).
+function grappleLine(s, u, dir) {
+  const range = has(u, 'grapple2') ? 5 : 4;
+  for (let i = 1; i <= range; i++) {
+    const p = step(u, dir, i);
+    if (!inBounds(s, p)) return null;
+    const unit = unitAt(s, p);
+    const wall = blocksAt(s, p);
+    if (!unit && !wall) continue;
+    if (i < 2) return null;
+    if (unit && unit.side === 'afg') return null;
+    const small = unit && isPushable(s, unit) && !unit.footprint;
+    if (!small && terrainAt(s, step(u, dir, i - 1)).chasm) return null;
+    return { dir, dist: i, pos: { col: p.col, row: p.row }, pullUnit: small ? unit : null };
+  }
+  return null;
+}
+
+const cleaveArc = (s, u, d) => [-1, 0, 1].map((k) => step(u, (d + k + 6) % 6)).filter((p) => inBounds(s, p));
 
 function chargeEnd(s, u, dir) {
   let end = { col: u.col, row: u.row };

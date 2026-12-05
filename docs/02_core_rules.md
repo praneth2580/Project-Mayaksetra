@@ -53,6 +53,8 @@ Numbers marked *(draft)* are starting values to tune in playtesting.
   - **Bump:** a unit pushed into another unit or an obstacle takes **1 damage**, and so does the unit it hits *(draft)*.
   - **Chasm:** a ground unit pushed into, or ending on, a chasm **dies instantly.** **Flying units are immune.**
 - **Disoriented:** a unit that was pushed, pulled or damaged this turn is Disoriented until the end of the turn. It matters for shift dodging (below).
+- **Rooted** *(from Act 2)*: can't move on its next turn, but can still act. Caused by vines, Vine Trappers, Pin Shot and snare mines. A pushed unit stops when it slides onto vines.
+- **Poisoned** *(from Act 2)*: 1 damage at the end of each turn, for 2 turns. Caused by spore pods, Spore Bloomers and their clouds. Cleanse Wave cures it.
 
 ## Reality shifts
 

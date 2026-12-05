@@ -1,11 +1,11 @@
 // Player actions during the player phase, plus outcome previews.
 import { neighbors } from '../hex.js';
-import { afgOf, fieldActive, inBounds, log, nameOf, posToIdx, push, reachable, terrainAt, unitAt, unitById } from './core.js';
+import { afgOf, enterTile, fieldActive, inBounds, isRooted, log, nameOf, posToIdx, push, reachable, terrainAt, unitAt, unitById } from './core.js';
 import { SKILLS, skillsFor } from './skills.js';
 import { checkOver } from './turn.js';
 
 export function moveTargets(s, unit) {
-  if (unit.side !== 'clone' || unit.moved || s.phase !== 'player') return new Map();
+  if (unit.side !== 'clone' || unit.moved || s.phase !== 'player' || isRooted(s, unit) || unit.hp <= 0) return new Map();
   return reachable(s, unit, unit.move);
 }
 
@@ -16,7 +16,7 @@ export function skillTargets(s, unit, skillId) {
 }
 
 export function afgTargets(s) {
-  if (s.afgMoved || !fieldActive(s) || s.phase !== 'player') return [];
+  if ((s.afgMoved && !(s.afgExtra > 0)) || !fieldActive(s) || s.phase !== 'player') return [];
   const afg = afgOf(s);
   const ok = (p) => inBounds(s, p) && !unitAt(s, p) && !terrainAt(s, p).blocks && !terrainAt(s, p).chasm;
   const near = neighbors(afg).filter(ok).map(({ col, row }) => ({ col, row }));
@@ -57,17 +57,21 @@ export function applyAction(state, action) {
         unit.hp = 1; // can't walk to your own death; sludge leaves you at 1 HP
       }
     }
+    enterTile(s, unit, unit);
   } else if (action.type === 'skill') {
     const unit = unitById(s, action.uid);
     if (!unit || !has(skillTargets(s, unit, action.skill), action.target)) return null;
     SKILLS[action.skill].apply(s, unit, action.target);
     unit.acted = true;
     if (unit.person) s.stats.actions[unit.person] = (s.stats.actions[unit.person] ?? 0) + 1;
+    s.stats.skills = s.stats.skills ?? {};
+    s.stats.skills[action.skill] = (s.stats.skills[action.skill] ?? 0) + 1;
   } else if (action.type === 'afg') {
     if (!has(afgTargets(s), action.to)) return null;
     const afg = afgOf(s);
     afg.col = action.to.col;
     afg.row = action.to.row;
+    if (s.afgMoved) s.afgExtra -= 1; // an Overclocked extra move
     s.afgMoved = true;
   } else if (action.type === 'repulse') {
     if (!canRepulse(s)) return null;

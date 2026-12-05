@@ -1,0 +1,311 @@
+// Pixel art for Acts 2-5: enemies, mission objects and the extra mech classes.
+// Same format as sprites.js: a grid of palette keys, drawn at full board resolution.
+
+// Symmetrical sprites are drawn as a left half and mirrored.
+const mirror = (rows) => rows.map((row) => row + [...row].reverse().join(''));
+
+// Extra palette keys used by these sprites (merged into PALETTE in sprites.js).
+export const PALETTE2 = {
+  J: '#c8e04a', // poison yellow-green
+  T: '#2f6b35', // deep jungle green
+  Q: '#1d3d22', // darkest green
+  B: '#6b4a2a', // bark
+  F: '#e07a8a', // flesh
+  I: '#c0c6d0', // steel
+  Z: '#ff3cf0', // glitch magenta
+  R: '#d0263a', // rift red
+  X: '#5a0f18', // dried blood
+  W: '#ffe9a8', // pale glow
+};
+
+// A rough, deterministic noise for the procedural sprites.
+const noise = (x, y) => {
+  let n = (x * 374761393 + y * 668265263) | 0;
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+};
+
+// Outline every filled cell's empty 4-neighbours in dark.
+function outlined(g) {
+  const h = g.length;
+  const w = g[0].length;
+  const out = g.map((r) => [...r]);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (g[y][x] !== '.') continue;
+      const near = [g[y - 1]?.[x], g[y + 1]?.[x], g[y][x - 1], g[y][x + 1]].some((c) => c && c !== '.' && c !== 'k');
+      if (near) out[y][x] = 'k';
+    }
+  }
+  return out.map((r) => r.join(''));
+}
+
+// The Hungry Canopy: a huge crown of leaves over a toothed maw, roots splayed below.
+function canopy() {
+  const W = 84;
+  const H = 66;
+  const g = Array.from({ length: H }, () => Array(W).fill('.'));
+  const blobs = [
+    [42, 24, 36, 15],
+    [22, 28, 17, 11],
+    [62, 28, 17, 11],
+    [42, 13, 22, 10],
+    [30, 17, 15, 9],
+    [54, 17, 15, 9],
+  ];
+  const crown = (x, y) => blobs.some(([cx, cy, rx, ry]) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1);
+  // Trunk and roots.
+  for (let y = 30; y < H - 1; y++) {
+    const half = 7 + Math.max(0, y - 50) * 0.9;
+    for (let x = Math.round(42 - half); x <= Math.round(42 + half); x++) g[y][x] = x < 42 - half + 3 ? 'O' : noise(x, y) > 0.8 ? 'X' : 'B';
+  }
+  for (const [tx, ty] of [[6, H - 2], [20, H - 2], [64, H - 2], [78, H - 2]]) {
+    for (let t = 0; t <= 1; t += 0.02) {
+      const x = Math.round(42 + (tx - 42) * t);
+      const y = Math.round(52 + (ty - 52) * t);
+      for (const dx of [0, 1]) if (g[y]?.[x + dx]) g[y][x + dx] = 'B';
+    }
+  }
+  // Crown, lit from above.
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (!crown(x, y)) continue;
+      const n = noise(x, y);
+      const shade = y / 40 + (n - 0.5) * 0.35;
+      g[y][x] = n > 0.94 ? 'J' : shade < 0.32 ? 'G' : shade < 0.62 ? 'H' : shade < 0.85 ? 'T' : 'Q';
+    }
+  }
+  // Hanging vines with poison tips.
+  for (const [vx, len] of [[12, 9], [19, 12], [29, 7], [55, 7], [65, 12], [72, 9]]) {
+    const start = blobs.reduce((m, [cx, cy, rx, ry]) => (Math.abs(vx - cx) < rx ? Math.max(m, Math.round(cy + ry * Math.sqrt(Math.max(0, 1 - ((vx - cx) / rx) ** 2)))) : m), 0);
+    for (let k = 0; k < len; k++) if (g[start + k]) g[start + k][vx] = k === len - 1 ? 'J' : 'T';
+  }
+  // The maw.
+  for (let y = 28; y <= 42; y++) {
+    for (let x = 30; x <= 54; x++) {
+      const d = ((x - 42) / 11) ** 2 + ((y - 35) / 6) ** 2;
+      if (d < 1) g[y][x] = d < 0.45 ? 'R' : 'X';
+    }
+  }
+  for (let x = 33; x <= 51; x += 3) {
+    g[30][x] = 'w';
+    g[31][x] = 'w';
+    g[40][x + 1] = 'w';
+    g[39][x + 1] = 'w';
+  }
+  return outlined(g);
+}
+
+export const SPRITES2 = {
+  // ---------- Act 2: The Overgrowth ----------
+  // Thornwolf: a crouched green wolf, yellow eyes, thorns on its shoulders.
+  thornwolf: mirror([
+    'k.........',
+    'kk........',
+    'kTk.......',
+    'kGTkkkkkkk',
+    '.kGGGGGGGG',
+    '.kGyyGGGGG',
+    '.kGykGGGGG',
+    '..kGGGGGGw',
+    '...kGGGGwk',
+    '.k.kTGGGGw',
+    'kJkkTTTTTT',
+    'kTJTTTTTTT',
+    'kTTkTTTTTT',
+    '.kTk.kTTTT',
+    '.kTk.kTTkk',
+    '.kkk.kkk..',
+  ]),
+  // Vine Trapper: a fanged bulb on a stem, ringed by leaves.
+  trapper: mirror([
+    '.........',
+    '......kkk',
+    '....kkJJJ',
+    '...kJJGGG',
+    '..kJGGHHH',
+    '..kGGHkkk',
+    '.kGGHkwkw',
+    '.kGHHkkkk',
+    '.kGHHHHHH',
+    '..kHHHHHH',
+    '...kkHHHH',
+    '.....kkkT',
+    '.kkk...kT',
+    'kTGGk..kT',
+    'kTTGGkkkT',
+    '.kkTTTTTT',
+    '...kkkkkk',
+  ]),
+  // Spore Bloomer: a swollen yellow pod, spotted, on a leafy base.
+  bloomer: mirror([
+    '.....kkkk',
+    '...kkJJJJ',
+    '..kJJyJJJ',
+    '.kJyJJJoJ',
+    '.kJJJoJJJ',
+    'kJJoJJJJy',
+    'kJJJJJyJJ',
+    '.kJJJJJJJ',
+    '.kOJJoJJJ',
+    '..kOOJJJJ',
+    '...kkOOOO',
+    '......kkH',
+    '..kkk..kH',
+    '.kHGHk.kH',
+    'kHGGHHkkH',
+    '.kkHHHHHH',
+    '...kkkkkk',
+  ]),
+  // Rootmind: a knotted, pulsing brain of roots with one glowing eye, on root legs.
+  rootmind: mirror([
+    '....kkkkk',
+    '..kkMmMmM',
+    '.kMmMMmMM',
+    '.kmMMmMMm',
+    'kMMmMMMmM',
+    'kMmMMkkMM',
+    'kMMmkyykM',
+    '.kMMkyykM',
+    '.kkMMkkMM',
+    '..kBkkBBB',
+    '.kBk.kBBk',
+    'kBk..kBk.',
+    'kBk.kBk..',
+    '.kk.kBk..',
+    '.....kk..',
+  ]),
+  // Root Heart: a red, veined bulb half-buried in roots.
+  rootheart: mirror([
+    '....kkkk',
+    '..kkFFFF',
+    '.kFrrFFF',
+    '.kFrFFrF',
+    'kFFFFrFF',
+    'kFrFFFFr',
+    'kFFrFFFF',
+    '.kFFFrFF',
+    '..kFFFFF',
+    '.kBkkkkk',
+    'kBBkBBkB',
+    'kBkkBkBB',
+    '.k..kk.k',
+  ]),
+  canopy: canopy(),
+  // Turret: Sofia's little gun on a tripod.
+  turret: mirror([
+    '......k',
+    '.....kd',
+    '.....kd',
+    '...kkkd',
+    '..kgggg',
+    '.kgwggg',
+    '.kggggr',
+    '.kddddd',
+    '..kkkkk',
+    '....kgd',
+    '...kgkd',
+    '..kg.kd',
+    '.kg..kd',
+    'kk...kk',
+  ]),
+  // Fallen Base: a rusted dome bunker with an antenna and lit windows.
+  base: mirror([
+    '..........k',
+    '..........k',
+    '.........kr',
+    '..........k',
+    '......kkkkk',
+    '....kkgggww',
+    '...kggggwww',
+    '..kgggggggg',
+    '..kgOgggggg',
+    '.kggggvvggg',
+    '.kggOgvvggO',
+    '.kgggggggOg',
+    'kdddddddddd',
+    'kgOgggkkkkk',
+    'kgggggkyyyy',
+    'kggOggkyddy',
+    'kdddddkyddy',
+    'kkkkkkkkkkk',
+  ]),
+  // Amara's greenhouse: a glass dome full of plants.
+  greenhouse: mirror([
+    '.......kkkk',
+    '.....kkcccc',
+    '....kcccccv',
+    '...kccGcccv',
+    '..kcvGGHcvv',
+    '..kcGHGHGcv',
+    '.kccHGJGHGv',
+    '.kcGGHGGHGG',
+    '.kvGHJGHGHG',
+    '.kcHGGHGGHG',
+    'kgggggggggg',
+    'kdddddddddd',
+    'kkkkkkkkkkk',
+  ]),
+  // Gene Vault: a frosted armoured box with hazard stripes and a cold light.
+  vault: mirror([
+    '...kkkkkkkk',
+    '..kIIIIIIII',
+    '.kIwwIIIIII',
+    '.kIwIIIcccc',
+    '.kIIIIIcvvv',
+    '.kIIIIIcvwv',
+    '.kIIIIIcvvv',
+    '.kIIIIIcccc',
+    '.kddddddddd',
+    '.kyykyykyyk',
+    '.kkyykyykyy',
+    '.kddddddddd',
+    '.kkkkkkkkkk',
+  ]),
+  // Warden: a tall walker carrying a floating field ring above its head.
+  warden: mirror([
+    '....kkkkkkkk',
+    '...kv.......',
+    '....kkkkkkkk',
+    '............',
+    '........kkkk',
+    '.......kaaaa',
+    '......kaLLaa',
+    '......kavvvv',
+    '......kaaaaa',
+    '.......kkkkk',
+    '...kkk.kaaaa',
+    '..kaLak.kaaa',
+    '..kaaak.kaav',
+    '..kAAk..kaaa',
+    '...kdk..kAAA',
+    '...kvk...kdd',
+    '...kkk..kaak',
+    '........kaAk',
+    '........kdDk',
+    '.......kaAk.',
+    '.......kaAk.',
+    '......kgggk.',
+    '......kkkkk.',
+  ]),
+  // Harvester: a broad mining rig with twin drill arms and an ore hopper.
+  harvester: mirror([
+    '.......kkkkk',
+    '......kyyyyy',
+    '......kkkkkk',
+    '.....kaaaaaa',
+    '..kk.kaLaaaa',
+    '.kook.kvvvvv',
+    'kooook.aaaaa',
+    'kOoOok.aaaaa',
+    '.kOOkkkAAAAA',
+    '..kOkkaOOOOO',
+    '...kkaOoyoyo',
+    '.....kAAAAAA',
+    '....kkkkkkkk',
+    '..kkdddddddd',
+    '.kdgdgdgdgdg',
+    '.kdddddddddd',
+    '..kkkkkkkkkk',
+  ]),
+};

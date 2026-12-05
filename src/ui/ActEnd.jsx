@@ -1,33 +1,42 @@
-import { act1Epilogue } from '../game/data/missions/act1.js';
+import { ACTS } from '../game/data/acts.js';
 import { StatusBar } from './Ship.jsx';
 
-export default function ActEnd({ campaign, onShip, onNew }) {
+export default function ActEnd({ campaign, onShip, onNew, onNextAct }) {
+  const act = ACTS[campaign.act];
+  const next = ACTS[campaign.act + 1];
+  const played = campaign.completed.slice(campaign.actStart ?? 0);
   return (
     <div className="screen">
       <header className="topbar">
         <div>
-          <p className="muted">End of Act 1</p>
-          <h1>Crystal Flats</h1>
+          <p className="muted">End of Act {campaign.act}</p>
+          <h1>{act.title}</h1>
         </div>
         <div className="topbar__actions">
           <button className="btn" onClick={onShip}>
             Back to the ship
           </button>
-          <button className="btn btn--primary" onClick={onNew}>
-            New campaign
-          </button>
+          {next ? (
+            <button className="btn btn--primary" onClick={onNextAct}>
+              Continue to Act {campaign.act + 1}: {next.title}
+            </button>
+          ) : (
+            <button className="btn btn--primary" onClick={onNew}>
+              New campaign
+            </button>
+          )}
         </div>
       </header>
       <main className="pane">
         <div className="grid">
           <article className="panel">
-            {act1Epilogue(campaign).map((l, i) => (
+            {act.epilogue(campaign).map((l, i) => (
               <p key={i}>{l}</p>
             ))}
           </article>
           <article className="panel">
             <StatusBar campaign={campaign} />
-            <p className="muted">Missions: {campaign.completed.map((c) => c.outcome).join(' → ')}</p>
+            <p className="muted">Missions: {played.map((c) => c.outcome).join(' → ')}</p>
           </article>
         </div>
       </main>

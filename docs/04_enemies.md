@@ -32,11 +32,12 @@ Every enemy also has a **tier** that decides how it handles reality shifts (see 
 ## The Overgrowth (Act 2)
 | Enemy | Tier | HP | Body | Fog power | Notes |
 |---|---|---|---|---|---|
-| **Vine Trapper** | Low | 3 | Stationary; **Roots** any unit within 2 tiles | — | Can't be pushed. Kill it or avoid it |
-| **Spore Bloomer** | Low | 2 | Stationary; when hit, releases poison: 1 damage per turn for 2 turns | Spores **drift with the shifts** | Don't hit it next to your squad |
-| **Thornwolf** | Mid | 3 | Bite, 2 damage; +1 damage when another Thornwolf is adjacent to the target | **Pack Leap:** teleports next to a packmate | Split the pair up |
-| **Rootmind** | Mid | 2 | Weak lash | **Grows vines** onto nearby fog tiles every turn | The map fills up if you ignore it |
-| **Boss: The Hungry Canopy** | — | — | A huge plant | Vines drag clones toward it | — |
+| **Vine Trapper** | Low | 3 | Stationary. At the start of each turn, **Roots** every unit within 2 tiles, friend or foe | — | Can't be pushed. Kill it, avoid it, or lure enemies next to it |
+| **Spore Bloomer** | Low | 2 | Stationary. Whenever it is hit, everything next to it is Poisoned (1 damage a turn for 2 turns) | **Spore drift:** lobs a cloud onto a tile within 3, Poisoning it and its neighbours. Clouds can't land inside the field | Don't hit it next to your squad |
+| **Thornwolf** | Mid | 3 | Bite, 2 damage; +1 when another Thornwolf is next to the target | **Pack leap:** from the fog, jumps next to a packmate | Split the pair up |
+| **Rootmind** | Mid | 2 | Lash, 1 damage | **Overgrow:** grows vines on 2 fog tiles near it every turn | The map fills up if you ignore it |
+| **Root Heart** | Machine | 2 | Stationary, no attack | — | While any Root Heart lives, the Canopy regrows 2 HP at the end of each turn |
+| **Boss: The Hungry Canopy** | — | 8 | Fills 7 tiles (its tile and the six around it). Crush: something pressed against it takes 3 | **Hungry vines:** two lines a turn; the first unit in each takes 1 damage and is dragged up against it. Vines can't reach into the field, and fail entirely while the field covers its heart | Can't be pushed. Kill the Root Hearts first |
 
 ## The Fractured Lab (Act 3)
 | Enemy | Tier | HP | Body | Fog power | Notes |
@@ -71,7 +72,8 @@ The planet is the true enemy, and **it learns from how the player actually plays
 
 - **What it tracks:** the player's most-used tactics.
 - **What it does:** enemies gain **mutations** that counter those tactics.
-- **Timing:** between missions only, never mid-mission. In the campaign, at the start of each act and at scripted story points; in endless mode, every 3 missions *(draft)*.
+- **Timing:** between missions only, never mid-mission. In the campaign, at scripted story points (a few missions per act); in endless mode, every 3 missions *(draft)*. **From Act 2, it learns two tricks at a time.**
+- **Act 2 counters specific skills:** Bomb-sense (Charge), Brace-breaker (Brace, Bulwark, Shield), Structure Hunters (pylons, turrets, barricades), plus Regrowth (wounded enemies heal in the fog, triggered by many kills) and Field Hunters (enemies inside the field move further).
 - **Always visible:** mutations are shown as icons on enemies, and recorded in the Codex's **"Planet's Memory"** page.
 - **Story role:** the player sees it happening long before understanding why. Log lines hint at it ("Local fauna behaviour is changing. Unusual.") until the finale explains it.
 

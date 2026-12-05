@@ -26,8 +26,21 @@ No one source tells the whole truth. The player pieces it together from:
 
 ### Act 2: The Overgrowth — *"The planet is alive"*
 - **What happens:** the earlier expedition's **Fallen Base.** Many Hollowed.
-- **Major choice:** save **Dr. Meera Iyer** (unlocks the Warden class) **or** the **gene vault** (several soldier templates).
-- **Planet hint:** mutations now counter the player's own tactics.
+- **Major choice:** save **Dr. Meera Iyer** (unlocks the Warden class) **or** the **gene vault** (two soldier templates, Ravi Kapoor and Mei Lin, and half-price reprints for the rest of the campaign). It is a bridge choice before mission 9: each option is its own mission and the other is lost.
+- **Planet hint:** mutations now counter the player's own tactics, two at a time.
+
+| # | Mission | Type | Outcomes lead to |
+|---|---|---|---|
+| 1 | Into the Green | Relocate | Teaches vines and Vine Trappers |
+| 2 | Spore Season | Harvest 3 | Teaches Spore Bloomers and spore pods |
+| 3 | Yuna's Signal | Rescue | Yuna Park joins if rescued |
+| 4 | The Fallen Base | Defend | Everyone saved: Marta and Sofia join → 5a · survivors lost → 5b · base lost → 5b, and mission 8 becomes "Reclaim the Base". Mining the reactor veins brings extra Thornwolves into mission 5 |
+| 5a / 5b | The Seed Vault / Burn the Roots | Harvest 3 / Purge | Both lead to the route choice |
+| 6a / 6b | Wren's Hideout / The Scrapyard | Rescue / Harvest 3 | Choose one: Wren and the Overdrive Treads, **or** Nell Okafor (the first Harvester, mid-mission refuel) |
+| 7 | Amara's Garden | Defend | Amara Diallo joins if rescued. A high Planet Wound brings extra enemies |
+| 8a / 8b | Hollow Tide / Reclaim the Base | Survive / Purge | 8b only if the base fell: put down Hollowed Marta and mine her remains to recover her |
+| 9a / 9b | Meera's Lab / The Gene Vault | Rescue / Defend | The big choice |
+| 10 | The Hungry Canopy | Boss | Act 2 ending |
 
 ### Act 3: The Fractured Lab — *"What really happened"*
 - **The twist:** the experiment tried to harness the planet's power to reshape reality and **woke it.** The Overseer AI was trying to contain it.
@@ -56,6 +69,17 @@ Six conversations on the Comms deck, each appearing once its condition is met an
 | VEDA's confession | After mission 7 | Stop her reports: the company notices (a warning step) · or let them continue: standing improves |
 
 Every choice sets a flag that the Act 1 ending reads, and that later acts can build on.
+
+## Crew conversations (Act 2)
+
+| Conversation | Appears | Choices and effects |
+|---|---|---|
+| A road through the green (Vale) | After mission 2 of the act | Burn it: +2 ore, Planet Wound +2, standing improves · or refuse: a warning step |
+| Yuna listens | Once Yuna is aboard | Learn her method: Planet Wound −1, a fragment · or dismiss it |
+| The base's dead (Sofia) | Once Sofia is aboard | Leave the graves: a fragment · or strip the gear: +3 ore |
+| A cure for the fog (Amara) | Once Amara is aboard | Work on the cure: Drifted clones leave the Med Bay a mission sooner · or sell it to the Consortium: +4 ore, standing improves |
+| The field is a voice (Meera) | Once Meera is aboard | Learn to talk to it (Act 3: Kofi Mensah) · or make it a weapon |
+| Asha says it aloud | After mission 6 of the act | Tell the crew the planet is alive · or keep it quiet |
 
 ## Choices and consequences
 

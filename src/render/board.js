@@ -1,13 +1,13 @@
 // Pixel-art renderer for the mission board. The board is drawn at its native
 // resolution and scaled by CSS with crisp, pixelated edges.
-import { FIELD_RADIUS } from '../game/constants.js';
+import { ENEMIES } from '../game/data/enemies.js';
 import { PEOPLE } from '../game/data/people.js';
-import { afgOf, inField } from '../game/engine/core.js';
+import { afgOf, fieldActive, inField, isRooted, isStabilised } from '../game/engine/core.js';
 import { intentEffect } from '../game/engine/intents.js';
 import { distance, neighbors, step } from '../game/hex.js';
 import { getSettings } from '../settings.js';
 import { digit, icon, sprite } from './sprites.js';
-import { oreSparkle, oreSprite, rockSprite, spireSprite, spireTips } from './terrainArt.js';
+import { doorSprite, oreSparkle, oreSprite, podSprite, rockSprite, spireSprite, spireTips } from './terrainArt.js';
 
 export const TW = 32; // tile width
 export const TH = 24; // top-face height
@@ -28,20 +28,81 @@ const PALETTES = {
 };
 const pal = () => PALETTES[getSettings().palette] ?? PALETTES.standard;
 
-// Crystal Flats palette.
-const TERRAIN_COLOURS = {
-  ground: ['#a29ebd', '#8e8aa8', '#b4b0cc'],
-  rough: ['#a2939f', '#7d6f7b', '#c4b6c0'], // hills: a warmer, earthier stone
-  rock: ['#7c7894', '#68647e', '#8a86a0'],
-  spire: ['#9c98b8', '#8a86a6', '#aeaacb'],
-  chasm: ['#07060c', '#0d0b16', '#141022'],
-  sludge: ['#5a3f7d', '#4a3368', '#7a58a6'],
-  ore: ['#a29ebd', '#8e8aa8', '#b4b0cc'],
-  beacon: ['#a29ebd', '#8e8aa8', '#b4b0cc'],
+// One palette per biome (docs/09_ui_and_art.md): top-face colours [base, dark, light] per
+// terrain, side faces, hills, boulders, the fog tint and the colour of drifting mist.
+const BIOMES = {
+  flats: {
+    ground: ['#a29ebd', '#8e8aa8', '#b4b0cc'],
+    rough: ['#a2939f', '#7d6f7b', '#c4b6c0'], // hills: a warmer, earthier stone
+    rock: ['#7c7894', '#68647e', '#8a86a0'],
+    spire: ['#9c98b8', '#8a86a6', '#aeaacb'],
+    sludge: ['#5a3f7d', '#4a3368', '#7a58a6'],
+    pool: ['#6b6688', '#3b2c55', '#4a3368', '#5a3f7d', '#8d6bbb'],
+    sides: ['#4d4966', '#3c3954'],
+    hill: ['#6e6070', '#584b5b', '#dccfd6'],
+    stone: ['#c4bfdc', '#9893b5', '#6b6688', '#47425f'],
+    fog: '#1b1338',
+    mist: '176,160,255',
+    lip: ['#8e8aa8', '#6b6688'],
+  },
+  overgrowth: {
+    ground: ['#5f8a4c', '#4c733d', '#76a35e'],
+    rough: ['#6f8a45', '#556d33', '#8fab5c'],
+    rock: ['#5d6b5a', '#4b5749', '#6f7e6b'],
+    spire: ['#5d6b5a', '#4b5749', '#6f7e6b'],
+    sludge: ['#6b7a2a', '#55621f', '#8a9a38'],
+    pool: ['#4c733d', '#3a4a18', '#55621f', '#6b7a2a', '#c8e04a'],
+    sides: ['#3a5230', '#2c4024'],
+    hill: ['#4a5e30', '#3a4a24', '#b8d48a'],
+    stone: ['#a8c48a', '#6f8f5c', '#4d6644', '#2f4230'],
+    fog: '#0f2418',
+    mist: '170,240,170',
+    lip: ['#4c733d', '#3a5230'],
+  },
+  lab: {
+    ground: ['#8d929e', '#787d89', '#a3a8b4'],
+    rough: ['#7d8290', '#676c79', '#9a9fab'],
+    rock: ['#6c717e', '#5a5f6b', '#80859a'],
+    spire: ['#6c717e', '#5a5f6b', '#80859a'],
+    sludge: ['#7a3f7d', '#5e2f62', '#a058a6'],
+    pool: ['#6c717e', '#4a2c55', '#5e2f62', '#7a3f7d', '#ff3cf0'],
+    sides: ['#4a4f5c', '#3a3e49'],
+    hill: ['#5a5f6b', '#484c57', '#c9ccd4'],
+    stone: ['#c9ccd4', '#9a9fab', '#6c717e', '#454a56'],
+    fog: '#1c1228',
+    mist: '255,120,240',
+    lip: ['#787d89', '#5a5f6b'],
+  },
+  epicentre: {
+    ground: ['#5a3a40', '#4a2e34', '#704a50'],
+    rough: ['#62403c', '#4e322f', '#7c5450'],
+    rock: ['#4a2e34', '#3a2228', '#5e3a40'],
+    spire: ['#4a2e34', '#3a2228', '#5e3a40'],
+    sludge: ['#7a1f2a', '#5a1520', '#a02a38'],
+    pool: ['#4a2e34', '#3a0f18', '#5a1520', '#7a1f2a', '#ff6a6a'],
+    sides: ['#33181f', '#261218'],
+    hill: ['#3e2226', '#2e181c', '#b07a7a'],
+    stone: ['#b06a6a', '#7d4048', '#552a33', '#331a22'],
+    fog: '#220a10',
+    mist: '255,110,110',
+    lip: ['#4a2e34', '#33181f'],
+  },
+  maya: {
+    ground: ['#6a5a86', '#574a70', '#8270a0'],
+    rough: ['#6e5a7a', '#584862', '#8a7498'],
+    rock: ['#4e4266', '#3e3452', '#62547e'],
+    spire: ['#7a8ac0', '#6474a8', '#9aaad8'],
+    sludge: ['#5a3f7d', '#4a3368', '#7a58a6'],
+    pool: ['#574a70', '#3b2c55', '#4a3368', '#5a3f7d', '#ffd65c'],
+    sides: ['#3a2f52', '#2c2440'],
+    hill: ['#4a3a5a', '#3a2c48', '#d8c0f0'],
+    stone: ['#d0a8e0', '#9a70b0', '#6a4a82', '#3f2c55'],
+    fog: '#1a0f2c',
+    mist: '255,214,140',
+    lip: ['#574a70', '#3a2f52'],
+  },
 };
-const SIDE_LEFT = '#4d4966';
-const SIDE_RIGHT = '#3c3954';
-const FOG = '#1b1338'; // fogged ground is tinted violet, never plain black
+let biome = BIOMES.flats;
 
 export function boardSize(s) {
   return {
@@ -53,6 +114,7 @@ export function boardSize(s) {
 // Which tiles are raised. Set from the state being drawn (or tapped).
 let raised = () => false;
 function useState(s) {
+  biome = BIOMES[s.biome] ?? BIOMES.flats;
   raised = (col, row) => col >= 0 && row >= 0 && col < s.w && row < s.h && s.tiles[row * s.w + col].t === 'rough';
 }
 
@@ -111,17 +173,18 @@ const EDGE_DIST = MASK.map((row, y) =>
 // anchored field is the only bright, detailed part of the board. Hills are taller tiles.
 function tileSprite(terrain, fog, seed) {
   const variant = seed % 3;
-  const key = `${terrain}|${fog}|${variant}`;
+  const B = biome;
+  const key = `${B.fog}|${terrain}|${fog}|${variant}`;
   if (tileCache.has(key)) return tileCache.get(key);
   const lift = terrain === 'rough' ? LIFT : 0;
   const canvas = document.createElement('canvas');
   canvas.width = TW;
   canvas.height = TH + SIDE + lift;
   const ctx = canvas.getContext('2d');
-  const [base, dark, light] = TERRAIN_COLOURS[terrain];
+  const [base, dark, light] = B[terrain] ?? B.ground;
   const top = Array.from({ length: TH }, (_, y) => Array.from({ length: TW }, (_, x) => (MASK[y][x] ? base : null)));
 
-  if (terrain === 'ground' || terrain === 'ore' || terrain === 'beacon') {
+  if (['ground', 'ore', 'beacon', 'vines', 'spore', 'door', 'conveyorE', 'conveyorW', 'rift'].includes(terrain)) {
     // Faint cracks and pebbles, different per variant.
     const cracks = [
       [[8, 9], [11, 10], [13, 12], [16, 12]],
@@ -154,7 +217,7 @@ function tileSprite(terrain, fog, seed) {
           const d = 1 - ((x - cx) / rx) ** 2 - ((y - cy) / ry) ** 2;
           if (d <= 0 || !top[y][x]) continue;
           const lit = -((x - cx) / rx) * 0.5 - ((y - cy) / ry) * 0.8 + d * 0.5;
-          top[y][x] = lit > 0.55 ? '#dccfd6' : lit > 0.05 ? light : lit > -0.4 ? base : dark;
+          top[y][x] = lit > 0.55 ? B.hill[2] : lit > 0.05 ? light : lit > -0.4 ? base : dark;
         }
       }
     }
@@ -166,8 +229,8 @@ function tileSprite(terrain, fog, seed) {
       for (let x = 0; x < TW; x++) {
         if (!top[y][x]) continue;
         const d = EDGE_DIST[y][x];
-        top[y][x] = d <= 1 ? '#6b6688' : d <= 2 ? '#3b2c55' : y < TH / 2 - 2 ? '#4a3368' : '#5a3f7d';
-        if (d > 3 && y === Math.round(TH / 2) && x > 9 && x < 19) top[y][x] = '#8d6bbb';
+        top[y][x] = d <= 1 ? B.pool[0] : d <= 2 ? B.pool[1] : y < TH / 2 - 2 ? B.pool[2] : B.pool[3];
+        if (d > 3 && y === Math.round(TH / 2) && x > 9 && x < 19) top[y][x] = B.pool[4];
       }
     }
   }
@@ -179,7 +242,7 @@ function tileSprite(terrain, fog, seed) {
         if (!top[y][x]) continue;
         const d = EDGE_DIST[y][x];
         const n = hash(x + seed * 5, y + seed * 11);
-        if (d <= 1 || (d === 2 && n > 0.55)) top[y][x] = d <= 1 ? '#8e8aa8' : '#6b6688';
+        if (d <= 1 || (d === 2 && n > 0.55)) top[y][x] = d <= 1 ? B.lip[0] : B.lip[1];
         else top[y][x] = y < TH * 0.35 ? '#2a2440' : y < TH * 0.55 ? '#14101f' : '#07060c';
       }
     }
@@ -197,8 +260,70 @@ function tileSprite(terrain, fog, seed) {
     for (const [x, y] of [[16, 5], [9, 9], [23, 9], [9, 14], [23, 14], [16, 18]]) top[y][x] = '#ffd65c';
   }
 
+  if (terrain === 'vines') {
+    // Thick dark vines snaking across the tile, with a few leaves.
+    const strands = [
+      [[3, 12], [9, 9], [15, 13], [22, 9], [29, 12]],
+      [[6, 16], [12, 12], [18, 15], [26, 11]],
+      [[8, 6], [13, 10], [19, 7], [24, 12]],
+    ];
+    for (const strand of variant === 2 ? strands : strands.slice(0, 2 + (variant % 2))) {
+      for (let k = 0; k < strand.length - 1; k++) {
+        const [x0, y0] = strand[k];
+        const [x1, y1] = strand[k + 1];
+        const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+        for (let t = 0; t <= n; t++) {
+          const x = Math.round(x0 + ((x1 - x0) * t) / n);
+          const y = Math.round(y0 + ((y1 - y0) * t) / n);
+          if (top[y]?.[x]) top[y][x] = '#1d3d22';
+          if (top[y - 1]?.[x]) top[y - 1][x] = '#2f6b35';
+        }
+        if (top[y0 - 2]?.[x0]) top[y0 - 2][x0] = '#c8e04a';
+      }
+    }
+  }
+
+  if (terrain === 'conveyorE' || terrain === 'conveyorW') {
+    // A metal belt with chevrons pointing the way it moves.
+    for (let y = 0; y < TH; y++) {
+      for (let x = 0; x < TW; x++) {
+        if (!top[y][x] || EDGE_DIST[y][x] < 3) continue;
+        top[y][x] = y % 4 === 0 ? '#454a56' : '#5a5f6b';
+      }
+    }
+    const sign = terrain === 'conveyorE' ? 1 : -1;
+    for (const cx of [11, 20]) {
+      for (let d = 0; d < 4; d++) {
+        for (const yy of [TH / 2 - d, TH / 2 + d]) {
+          const x = cx + sign * (2 - d);
+          if (top[yy]?.[x]) top[yy][x] = '#ffd65c';
+        }
+      }
+    }
+  }
+
+  if (terrain === 'door') {
+    // The door's track across the floor.
+    for (let x = 4; x < TW - 4; x++) for (const y of [TH / 2 - 1, TH / 2]) if (top[y]?.[x]) top[y][x] = x % 3 ? '#454a56' : '#ffd65c';
+  }
+
+  if (terrain === 'rift') {
+    // A raw red tear in the ground.
+    const path = [[7, 8], [12, 12], [16, 10], [20, 14], [25, 12]];
+    for (let k = 0; k < path.length - 1; k++) {
+      const [x0, y0] = path[k];
+      const [x1, y1] = path[k + 1];
+      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+      for (let t = 0; t <= n; t++) {
+        const x = Math.round(x0 + ((x1 - x0) * t) / n);
+        const y = Math.round(y0 + ((y1 - y0) * t) / n);
+        for (const [dx, dy, c] of [[0, 0, '#ff6a6a'], [0, -1, '#d0263a'], [0, 1, '#5a0f18']]) if (top[y + dy]?.[x + dx]) top[y + dy][x + dx] = c;
+      }
+    }
+  }
+
   const put = (x, y, colour) => {
-    ctx.fillStyle = fog ? mix(colour, FOG, 0.66) : colour;
+    ctx.fillStyle = fog ? mix(colour, B.fog, 0.66) : colour;
     ctx.fillRect(x, y, 1, 1);
   };
   for (let x = 0; x < TW; x++) {
@@ -209,7 +334,7 @@ function tileSprite(terrain, fog, seed) {
       put(x, y, top[y][x]);
     }
     if (bottom < 0) continue;
-    const sides = terrain === 'rough' ? ['#6e6070', '#584b5b'] : [SIDE_LEFT, SIDE_RIGHT];
+    const sides = terrain === 'rough' ? B.hill : B.sides;
     for (let d = 1; d <= SIDE + lift; d++) {
       const side = terrain === 'chasm' ? '#05040a' : x < TW / 2 ? sides[0] : sides[1];
       put(x, bottom + d, d > SIDE + lift - 2 ? shade(side, 0.7) : side);
@@ -294,6 +419,12 @@ const EDGE_BY_DIR = [
   ['top', 'ur'], // NE
 ];
 
+// The row a unit is drawn with: big units go with the lowest row they cover.
+const drawRow = (u) => Math.max(u.row, ...(u.footprint ?? []).map((f) => f.row));
+
+// Invisible enemies stay hidden in the fog until something reveals them.
+export const hidden = (s, u) => u.side === 'enemy' && ENEMIES[u.kind]?.invisible && !u.revealed && !inField(s, u);
+
 export function unitSprite(u) {
   if (u.side === 'clone') return sprite(u.kind, { accent: PEOPLE[u.person].accent });
   if (u.kind === 'hollowed') {
@@ -325,11 +456,12 @@ function drawUnit(ctx, s, u, view, tick) {
   const off = view.anim?.offsets.get(u.uid);
   const c = off ? { x: base.x + off.dx, y: base.y + off.dy } : base;
   const img = unitSprite(u);
-  // Units that fill several tiles are drawn at double size across them.
-  const big = u.footprint ? 2 : 1;
+  // Units that fill several tiles are drawn bigger, across them.
+  const def = ENEMIES[u.kind];
+  const big = def?.drawScale ?? (u.footprint ? 2 : 1);
   const bob = u.side === 'enemy' && tick % 2 === 0 ? U : 0;
   const x = Math.round(c.x - (img.width * big) / 2);
-  const y = Math.round(c.y + 6 - img.height * big) + bob;
+  const y = Math.round(c.y + 6 + (def?.drawDy ?? 0) - img.height * big) + bob;
   const fade = view.anim?.alpha.get(u.uid);
   if (fade !== undefined) ctx.globalAlpha = fade;
   // A coloured base ring says whose side a unit is on: red enemy, green squad, gold objective.
@@ -486,10 +618,11 @@ export function drawBoard(ctx, s, view, tick) {
 
   // Work out every enemy attack once: where it lands is drawn under the units.
   const attacks = [];
-  for (const e of s.units.filter((u) => u.side === 'enemy')) {
+  for (const e of s.units.filter((u) => u.side === 'enemy' && !hidden(s, u))) {
     for (const intent of e.intents ?? []) {
       const eff = intentEffect(s, e, intent);
-      const targetTiles = intent.type === 'melee' || intent.type === 'crush' ? eff.tiles : eff.hits.map((h) => h.unit);
+      // Area attacks mark their centre and whoever they will catch, not every tile.
+      const targetTiles = intent.type === 'melee' || intent.type === 'crush' ? eff.tiles : eff.area ? [eff.tiles[0], ...eff.hits.map((h) => h.unit)] : eff.hits.map((h) => h.unit);
       attacks.push({ e, eff, targetTiles, intent });
     }
   }
@@ -510,9 +643,9 @@ export function drawBoard(ctx, s, view, tick) {
           const len = 8 + Math.floor(h * 12);
           const x = o.x + 2 + ((tick * 2 + Math.floor(h * 97)) % (TW - len - 4));
           const y = o.y + 7 + (Math.floor(h * 53) % 8);
-          ctx.fillStyle = 'rgba(176,160,255,0.22)';
+          ctx.fillStyle = `rgba(${biome.mist},0.22)`;
           ctx.fillRect(x, y, len, 2);
-          ctx.fillStyle = 'rgba(176,160,255,0.12)';
+          ctx.fillStyle = `rgba(${biome.mist},0.12)`;
           ctx.fillRect(x + 4, y + 3, len - 5, 1);
         }
       }
@@ -565,7 +698,13 @@ export function drawBoard(ctx, s, view, tick) {
           ctx.fillRect(sx - 1, sy, 3, 1);
         }
       }
-      if (tile.t === 'rock') place(rockSprite(v));
+      if (tile.t === 'rock') place(rockSprite(v, biome.stone));
+      if (tile.t === 'spore') place(podSprite(v), 0, 5);
+      if (tile.t === 'door') place(doorSprite(tile.closed), 0, 4);
+      if (tile.t === 'rift' && !fog && (tick + col + row) % 2) {
+        ctx.fillStyle = 'rgba(255,90,90,0.35)';
+        ctx.fillRect(Math.round(c.x) - 8, Math.round(c.y) - 3, 16, 5);
+      }
       if (tile.t === 'spire') {
         const img = spireSprite(v);
         place(img);
@@ -582,8 +721,19 @@ export function drawBoard(ctx, s, view, tick) {
         if (d.kind === 'remains') place(sprite('remains'), 0, 4);
         else place(sprite('wreck', { accent: PEOPLE[d.person]?.accent }), 0, 5);
       }
+      for (const t of s.traps ?? []) {
+        if (t.col !== col || t.row !== row) continue;
+        // A snare mine: a small disc with a blinking light.
+        ctx.fillStyle = '#141221';
+        drawEllipse(ctx, c.x, c.y + 1, 5, 2, true);
+        ctx.fillStyle = '#9aa3b5';
+        drawEllipse(ctx, c.x, c.y, 4, 2, true);
+        ctx.fillStyle = tick % 2 ? '#ff4fa8' : '#5a4a6e';
+        ctx.fillRect(Math.round(c.x) - 1, Math.round(c.y) - 1, 2, 2);
+      }
     }
-    for (const u of s.units.filter((x) => x.row === row)) drawUnit(ctx, s, u, view, tick);
+    // Big units are drawn with the lowest row they cover, so tiles in front don't hide them.
+    for (const u of s.units.filter((x) => drawRow(x) === row && !hidden(s, x))) drawUnit(ctx, s, u, view, tick);
   }
 
   // Outline around everywhere the selected mech can reach.
@@ -610,14 +760,14 @@ export function drawBoard(ctx, s, view, tick) {
 
   // Field boundary.
   const afg = afgOf(s);
-  if (afg && fieldOn(afg)) {
+  if (afg && fieldActive(s)) {
     for (let row = 0; row < s.h; row++) {
       for (let col = 0; col < s.w; col++) {
         const p = { col, row };
-        if (distance(afg, p) > (s.fieldRadius ?? FIELD_RADIUS)) continue;
+        if (!fieldOn(p)) continue;
         const o = tileOrigin(col, row);
         neighbors(p).forEach((n) => {
-          if (distance(afg, n) <= (s.fieldRadius ?? FIELD_RADIUS)) return;
+          if (fieldOn(n)) return;
           const [a, b] = EDGE_BY_DIR[n.dir];
           pixelLine(ctx, o.x + CORNERS[a][0], o.y + CORNERS[a][1], o.x + CORNERS[b][0], o.y + CORNERS[b][1], '#7fd6ff', tick % 4);
         });
@@ -629,7 +779,7 @@ export function drawBoard(ctx, s, view, tick) {
   const SHIFT_COLOURS = { collapse: '#ff7b54', upheaval: '#c9a36b', corrode: '#c77dff', warp: '#5cc8f0', mend: '#6be3a4' };
   for (const f of s.forecasts) {
     const c = center(f);
-    const stable = inField(s, f) || s.units.some((u) => u.kind === 'pylon' && distance(u, f) <= 1);
+    const stable = isStabilised(s, f);
     ctx.globalAlpha = stable ? 0.35 : 1;
     drawIcon(ctx, f.type, SHIFT_COLOURS[f.type], c.x, c.y);
     if (f.type === 'warp' && f.link) {
@@ -666,7 +816,19 @@ export function drawBoard(ctx, s, view, tick) {
   // the enemy you tap (or its victim), or for every enemy with Threats on.
   const attackRed = tick % 2 ? pal().attack : pal().attackPulse;
   for (const { e, eff, targetTiles, intent } of attacks) {
-    drawChevron(ctx, e, intent.dir, pal().attack);
+    // Lobbed attacks have no direction: an arc from the enemy to the landing tile instead.
+    if (intent.dir !== undefined) drawChevron(ctx, intent.from ?? (intent.type === 'drag' ? step(e, intent.dir) : e), intent.dir, pal().attack);
+    else if (intent.at) {
+      const a = center(e);
+      const b = center(intent.at);
+      const mid = { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 18 };
+      for (let k = 0; k < 8; k++) {
+        const t0 = k / 8;
+        const t1 = (k + 1) / 8;
+        const q = (t) => ({ x: (1 - t) ** 2 * a.x + 2 * (1 - t) * t * mid.x + t * t * b.x, y: (1 - t) ** 2 * a.y + 2 * (1 - t) * t * mid.y + t * t * b.y });
+        if (k % 2 === tick % 2) pixelLine(ctx, q(t0).x, q(t0).y - 10, q(t1).x, q(t1).y - 10, pal().attack);
+      }
+    }
     for (const t of targetTiles) drawBrackets(ctx, t, attackRed);
     if (eff.fizzle) {
       const c = center(eff.fizzle);
@@ -682,15 +844,21 @@ export function drawBoard(ctx, s, view, tick) {
     }
     for (const h of eff.hits) {
       const c = center(h.unit);
-      drawNumber(ctx, h.damage, c.x, c.y - 38, '#ff5a5a');
+      if (h.damage) drawNumber(ctx, h.damage, c.x, c.y - 38, '#ff5a5a');
+      else if (h.poison) drawIcon(ctx, 'poison', '#c8e04a', c.x, c.y - 38);
     }
   }
 
   // Health pips for enemies, objectives and the AFG, and only where they say something:
   // damaged units and whatever is in focus. Squad health lives in the left rail instead.
   for (const u of s.units) {
+    if (hidden(s, u)) continue;
+    // Small status marks beside the unit: Rooted (vines) and Poisoned (a drop).
+    const cu = center(u);
+    if (isRooted(s, u)) drawIcon(ctx, 'root', '#8fe36a', cu.x - 14, cu.y + 8);
+    if (u.poison > 0) drawIcon(ctx, 'poison', '#c8e04a', cu.x - 14, cu.y - 2);
     if (u.side === 'clone') {
-      if (u.shielded) drawIcon(ctx, 'shield', '#7fd6ff', center(u).x + 14, center(u).y + 8);
+      if (u.shielded) drawIcon(ctx, 'shield', '#7fd6ff', cu.x + 14, cu.y + 8);
       continue;
     }
     if (u.hp < u.maxHp || focused(u)) drawPips(ctx, u);

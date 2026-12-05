@@ -228,7 +228,7 @@ export const MISSIONS = {
       { enemy: 'shardback', at: [8, 4] },
       { enemy: 'leech', at: [0, 5] },
     ],
-    spawns: { 2: 'leech 6,0', 3: 'stalk 0,1', 5: 'shardback 8,2' },
+    spawns: { 2: 'leech 7,0', 3: 'stalk 0,1', 5: 'shardback 8,2' },
     shifts: {
       1: 'c 2,4',
       2: 'r 6,3; c 0,7',
@@ -754,6 +754,6 @@ export function act1Epilogue(c) {
   if (c.flags.hidSagara) lines.push('What the Sagara found stays with its survivors and with you.');
   if (c.flags.vedaFree) lines.push('VEDA no longer reports to the Consortium. Somewhere, someone has noticed.');
   if (c.mutations.length) lines.push(`The planet has learned ${c.mutations.length} of your tricks.`);
-  lines.push('Ahead lies the Overgrowth, where the planet is not crystal but flesh. Act 2 is coming soon.');
+  lines.push('Ahead lies the Overgrowth, where the planet is not crystal but flesh.');
   return lines;
 }

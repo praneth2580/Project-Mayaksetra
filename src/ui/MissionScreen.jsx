@@ -6,7 +6,8 @@ import { CLASSES, PEOPLE } from '../game/data/people.js';
 import { TERRAIN } from '../game/data/terrain.js';
 import { afgTargets, applyAction, canRepulse, moveTargets, previewAction, skillTargets } from '../game/engine/actions.js';
 import { AFG_UPGRADES, has as hasUpgrade, SKILL_UPGRADES } from '../game/data/upgrades.js';
-import { afgOf, inField, nameOf, unitAt } from '../game/engine/core.js';
+import { afgOf, inField, isRooted, nameOf, unitAt } from '../game/engine/core.js';
+import { hidden } from '../render/board.js';
 import { intentEffect } from '../game/engine/intents.js';
 import { SKILLS, skillsFor } from '../game/engine/skills.js';
 import { endTurn, objectiveProgress } from '../game/engine/turn.js';
@@ -78,6 +79,8 @@ function cloneDetails(u, state) {
   if (!inField(state, u)) status.push('in the fog');
   if (u.shielded) status.push('shielded');
   if (u.braced) status.push('braced');
+  if (isRooted(state, u)) status.push("Rooted: can't move this turn");
+  if (u.poison > 0) status.push(`Poisoned: 1 damage a turn for ${u.poison} more turn${u.poison > 1 ? 's' : ''}`);
   return {
     title: p.name,
     lines: [
@@ -314,6 +317,8 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
                   <Badge icon="diamond" tone={u.corruption >= 3 ? 'severe' : 'caution'} value={u.corruption} blink={u.corruption >= 3} title={`Corruption ${u.corruption}/4`} />
                 )}
                 {fog && <Badge icon="fog" title="In the fog" />}
+                {u.poison > 0 && <Badge icon="poison" tone="severe" value={u.poison} title="Poisoned" />}
+                {isRooted(shown, u) && <Badge icon="root" title="Rooted: can't move this turn" />}
                 {u.shielded && <Badge icon="shield" title="Shielded" />}
                 {u.braced && <Badge icon="brace" title="Braced" />}
                 {isDone(u) ? (
@@ -561,6 +566,8 @@ function CloneCard({ unit, state, mode, onSkill, onHold }) {
           <Icon name="bolt" size={14} className={unit.acted ? 'sev-muted' : 'sev-good'} title={unit.acted ? 'Acted' : 'Can act'} />
           {!inField(state, unit) && <Badge icon="fog" size={12} title="In the fog" />}
           {unit.corruption > 0 && <Badge icon="diamond" tone={unit.corruption >= 3 ? 'severe' : 'caution'} value={`${unit.corruption}/4`} size={12} title="Corruption" />}
+          {unit.poison > 0 && <Badge icon="poison" tone="severe" value={unit.poison} size={12} title="Poisoned" />}
+          {isRooted(state, unit) && <Badge icon="root" size={12} title="Rooted: can't move this turn" />}
         </span>
       </HoldButton>
       <div className="skills">
@@ -592,7 +599,8 @@ function CloneCard({ unit, state, mode, onSkill, onHold }) {
 function Info({ state, tile, onClose, onHold }) {
   if (!tile) return null;
 
-  const unit = unitAt(state, tile);
+  const found = unitAt(state, tile);
+  const unit = found && hidden(state, found) ? null : found;
   const t = state.tiles[tile.row * state.w + tile.col];
   const terrain = TERRAIN[t.t];
   const forecast = state.forecasts.find((f) => samePos(f, tile) || samePos(f.link, tile));
@@ -627,6 +635,8 @@ function Info({ state, tile, onClose, onHold }) {
       <span key="t" className="info__row muted">
         <Icon name="dash" size={10} /> {TIER_SHORT[def.tier]}
         {unit.disoriented && <span className="sev-caution"> · dazed now</span>}
+        {isRooted(state, unit) && <span className="sev-caution"> · rooted</span>}
+        {unit.poison > 0 && <span className="sev-severe"> · poisoned</span>}
       </span>,
     );
     text.push(def.body, ...(def.power ? [def.power] : []), TIER_TEXT[def.tier]);
@@ -681,7 +691,21 @@ function Info({ state, tile, onClose, onHold }) {
     text.push('It will not appear if the ground is stabilised (inside the field or next to a pylon).');
   }
   if (deposit) {
-    text.push(deposit.kind === 'remains' ? `${PEOPLE[deposit.person].name}'s remains: mine to recover the template.` : `Fallen clone: mine to recover ${deposit.value} ore.`);
+    text.push(
+      deposit.kind === 'remains'
+        ? `${PEOPLE[deposit.person].name}'s remains: mine to recover the template.`
+        : deposit.person
+          ? `Fallen clone: mine to recover ${deposit.value} ore (a Harvester salvages ${deposit.full ?? deposit.value}).`
+          : `Scrap: mine to recover ${deposit.value} ore.`,
+    );
+  }
+  if (state.traps?.some((tr) => samePos(tr, tile))) {
+    rows.push(
+      <span key="trap" className="info__row sev-protect">
+        <Icon name="root" size={11} /> Snare mine
+      </span>,
+    );
+    text.push('Snare mine: the first enemy to step here is Rooted and Disoriented.');
   }
 
   const title = unit && unit.side !== 'clone' ? (unit.side === 'afg' ? 'AFG' : unit.name ?? nameOf(unit)) : terrain.label;

@@ -2,7 +2,7 @@
 // stands *now*. Moving an enemy moves its attack, which is the core of the
 // displacement puzzle. Used both to draw intents and to resolve them.
 import { ENEMIES } from '../data/enemies.js';
-import { step } from '../hex.js';
+import { distance, neighbors, step } from '../hex.js';
 import { inBounds, inField, terrainAt, unitAt } from './core.js';
 
 export function intentEffect(s, enemy, intent) {
@@ -11,9 +11,37 @@ export function intentEffect(s, enemy, intent) {
   switch (intent.type) {
     case 'melee':
     case 'crush': {
-      const p = step(enemy, intent.dir);
+      const p = step(intent.from ?? enemy, intent.dir);
       const unit = inBounds(s, p) ? unitAt(s, p) : null;
-      return { tiles: [p], hits: unit ? [{ unit, damage: intent.damage }] : [] };
+      if (unit === enemy) return { tiles: [], hits: [] };
+      // Pack hunters bite harder when a packmate is next to the target.
+      const pack = intent.pack && unit && s.units.some((o) => o !== enemy && o.kind === enemy.kind && distance(o, p) === 1) ? 1 : 0;
+      return { tiles: [p], hits: unit ? [{ unit, damage: intent.damage + pack }] : [] };
+    }
+
+    case 'spores': {
+      // Distortion power: a cloud lobbed onto a tile. It can't come down inside the field.
+      if (!fromFog) return { tiles: [], hits: [], powerless: true };
+      const at = intent.at;
+      if (inField(s, at)) return { tiles: [at], hits: [], fizzle: at };
+      const tiles = [at, ...neighbors(at).filter((n) => inBounds(s, n)).map(({ col, row }) => ({ col, row }))];
+      const hits = tiles.map((t) => unitAt(s, t)).filter((u) => u && u.side !== 'afg' && !u.static).map((unit) => ({ unit, damage: 0, poison: 2 }));
+      return { tiles, hits, area: true };
+    }
+
+    case 'drag': {
+      // Vines from a huge rooted enemy: the first unit in the line is dragged back to it.
+      if (!fromFog) return { tiles: [], hits: [], powerless: true };
+      const path = [];
+      for (let i = 2; i <= intent.range; i++) {
+        const p = step(enemy, intent.dir, i);
+        if (!inBounds(s, p) || terrainAt(s, p).blocks) break;
+        path.push(p);
+        if (inField(s, p)) return { tiles: path, hits: [], fizzle: p };
+        const unit = unitAt(s, p);
+        if (unit && unit !== enemy) return unit.side === 'enemy' ? { tiles: path, hits: [] } : { tiles: path, hits: [{ unit, damage: intent.damage, drag: i - 2 }] };
+      }
+      return { tiles: path, hits: [] };
     }
 
     case 'charge': {

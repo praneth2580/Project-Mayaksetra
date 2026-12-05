@@ -6,9 +6,13 @@ import { CLONE_SLOT_COST } from '../data/upgrades.js';
 import { ENEMIES, OBJECTS } from '../data/enemies.js';
 import { PEOPLE } from '../data/people.js';
 import { CHAR_TO_TERRAIN } from '../data/terrain.js';
-import { DIRS, distance, neighbors, step } from '../hex.js';
+import { DIRS, distance, neighbors, opposite, step } from '../hex.js';
 import {
   afgOf,
+  blocksAt,
+  isRooted,
+  poison,
+  root,
   clonesOf,
   damage,
   enemiesOf,
@@ -78,6 +82,7 @@ export function createMission(mission, { squad, fuel, mutations = [], wound = 0,
 
   const s = {
     missionId: mission.id,
+    biome: mission.biome ?? 'flats',
     w,
     h,
     tiles,
@@ -94,11 +99,12 @@ export function createMission(mission, { squad, fuel, mutations = [], wound = 0,
     forecasts: [],
     spawnMarkers: [],
     bombs: [],
+    traps: [],
     deposits: [],
     mutations: [...mutations],
     favourite,
     log: [],
-    stats: { pushes: 0, pulls: 0, shiftKills: 0, chasmKills: 0, fieldKills: 0, spawnCancels: 0, actions: {} },
+    stats: { pushes: 0, pulls: 0, shiftKills: 0, chasmKills: 0, fieldKills: 0, spawnCancels: 0, kills: 0, actions: {}, skills: {} },
     track: { oreMined: 0, wound: 0, rescued: [], killed: [], lost: [], recovered: [], deaths: [], hollowed: [], cloneDamaged: false, shiftKills: 0, seen: [] },
     script: { shifts: {}, spawns: {} },
   };
@@ -149,6 +155,7 @@ export function createMission(mission, { squad, fuel, mutations = [], wound = 0,
     const [col, row] = def.at;
     if (def.enemy) {
       const e = spawnEnemy(s, def.enemy, { col, row }, def.id);
+      if (def.hp) e.hp = e.maxHp = def.hp;
       if (def.person) {
         e.person = def.person;
         e.recoverable = true;
@@ -183,7 +190,8 @@ function spawnEnemy(s, kind, pos, objId) {
     static: def.static,
     intents: [],
   };
-  if (def.footprint) unit.footprint = def.footprint.map(([dc, dr]) => ({ col: pos.col + dc, row: pos.row + dr }));
+  if (def.footprint === 'ring') unit.footprint = neighbors(pos).map(({ col, row }) => ({ col, row }));
+  else if (def.footprint) unit.footprint = def.footprint.map(([dc, dr]) => ({ col: pos.col + dc, row: pos.row + dr }));
   s.units.push(unit);
   if (!s.track.seen.includes(kind)) s.track.seen.push(kind);
   return unit;
@@ -207,7 +215,7 @@ function hitValue(s, hit, enemy) {
 function baseHitValue(s, hit) {
   const u = hit.unit;
   if (u.side === 'afg') return u.hp > 0 ? TARGET_VALUE.afg : 0;
-  if (u.kind === 'pylon') return TARGET_VALUE.pylon;
+  if (u.kind === 'pylon' || u.kind === 'turret') return hasMutation(s, 'pylonHunters') ? 9 : TARGET_VALUE.pylon;
   if (u.side === 'neutral') return TARGET_VALUE.neutral;
   let v = TARGET_VALUE.clone + (u.hp <= hit.damage ? 3 : 0);
   if (hasMutation(s, 'grudge') && u.person === s.favourite) v += 4;
@@ -226,12 +234,14 @@ function isForecast(s, p) {
 function planEnemy(s, enemy) {
   const def = ENEMIES[enemy.kind];
   enemy.intents = [];
-  if (def.static || !def.attack) return;
   if (enemy.stunned) {
     enemy.stunned = false;
     log(s, `${nameOf(enemy)} is stunned.`);
     return;
   }
+  if (def.plan === 'spores') return planSpores(s, enemy);
+  if (def.plan === 'canopy') return planCanopy(s, enemy);
+  if (def.static || !def.attack) return;
 
   // Bosses stay put and fire two beams (or crush something adjacent).
   if (def.boss) {
@@ -240,14 +250,25 @@ function planEnemy(s, enemy) {
   }
 
   const origin = { col: enemy.col, row: enemy.row };
-  const move = def.move + (s.collapsed ? 1 : 0); // hyperactive while the field is down
+  const rooted = isRooted(s, enemy);
+  // Hyperactive while the field is down; Field Hunters move further inside the field.
+  const move = def.move + (s.collapsed ? 1 : 0) + (hasMutation(s, 'fieldHunters') && inField(s, origin) ? 1 : 0);
   const options = [{ ...origin, cost: 0 }];
-  for (const [idx, cost] of reachable(s, enemy, move)) options.push({ ...idxToPos(s, idx), cost });
-  if (def.teleports && !inField(s, origin)) {
+  if (!rooted) for (const [idx, cost] of reachable(s, enemy, move)) options.push({ ...idxToPos(s, idx), cost });
+  // Pack leap: from the fog, a Thornwolf can jump next to a packmate.
+  if (def.packLeap && !rooted && !inField(s, origin)) {
+    for (const mate of enemiesOf(s).filter((o) => o !== enemy && o.kind === enemy.kind)) {
+      for (const n of neighbors(mate)) {
+        if (!inBounds(s, n) || inField(s, n) || unitAt(s, n) || blocksAt(s, n) || terrainAt(s, n).chasm) continue;
+        if (!options.some((o) => o.col === n.col && o.row === n.row)) options.push({ col: n.col, row: n.row, cost: 4 });
+      }
+    }
+  }
+  if (def.teleports && !rooted && !inField(s, origin)) {
     for (let row = 0; row < s.h; row++) {
       for (let col = 0; col < s.w; col++) {
         const p = { col, row };
-        if (inField(s, p) || unitAt(s, p) || terrainAt(s, p).blocks || terrainAt(s, p).chasm) continue;
+        if (inField(s, p) || unitAt(s, p) || blocksAt(s, p) || terrainAt(s, p).chasm) continue;
         if (!options.some((o) => o.col === col && o.row === row)) options.push({ ...p, cost: 6 });
       }
     }
@@ -261,6 +282,7 @@ function planEnemy(s, enemy) {
     let posScore = -0.05 * pos.cost;
     if (isForecast(s, pos)) posScore -= 2;
     if (terrainAt(s, pos).damage) posScore -= 2;
+    if (tileAt(s, pos).t === 'vines' && pos.cost > 0) posScore -= 1;
     if (def.attack.type === 'bolt' && !inField(s, pos)) posScore += 0.5;
     if (def.drainsAFG && fieldActive(s) && distance(pos, afgOf(s)) === 1) posScore += 3;
     for (let dir = 0; dir < 6; dir++) {
@@ -295,6 +317,52 @@ function planEnemy(s, enemy) {
   if (approach) moveUnit(s, enemy, approach.pos);
 }
 
+// Spore Bloomer: lob a cloud where it poisons the most (it never moves).
+function planSpores(s, enemy) {
+  const def = ENEMIES[enemy.kind];
+  if (inField(s, enemy)) return;
+  let best = null;
+  for (let row = 0; row < s.h; row++) {
+    for (let col = 0; col < s.w; col++) {
+      const at = { col, row };
+      const d = distance(enemy, at);
+      if (d < 1 || d > def.attack.range || inField(s, at)) continue;
+      const intent = { type: 'spores', at };
+      const score = intentEffect(s, enemy, intent).hits.reduce((sum, h) => sum + (h.unit.side === 'enemy' ? -4 : h.unit.side === 'clone' ? 5 - CLAIM_PENALTY * 0.4 * (claims.get(h.unit.uid) ?? 0) : 2), 0);
+      if (!best || score > best.score) best = { score, intent };
+    }
+  }
+  if (best && best.score > 0) {
+    enemy.intents = [best.intent];
+    claim(s, enemy, best.intent);
+  }
+}
+
+// The Hungry Canopy: crush something pressed against it, and send vines down the two best lines.
+function planCanopy(s, enemy) {
+  const def = ENEMIES[enemy.kind];
+  const drags = [];
+  for (let dir = 0; dir < 6; dir++) {
+    const intent = { type: 'drag', dir, damage: def.attack.damage, range: def.attack.range };
+    drags.push({ intent, score: scoreAttack(s, enemy, intent) });
+  }
+  drags.sort((a, b) => b.score - a.score);
+  let crush = null;
+  for (const f of enemy.footprint ?? []) {
+    for (const n of neighbors(f)) {
+      if (!inBounds(s, n) || distance(n, enemy) < 2) continue;
+      const u = unitAt(s, n);
+      if (!u || u.side === 'enemy') continue;
+      const intent = { type: 'crush', dir: n.dir, damage: 3, from: { col: f.col, row: f.row } };
+      const score = scoreAttack(s, enemy, intent);
+      if (!crush || score > crush.score) crush = { intent, score };
+    }
+  }
+  const picks = crush ? [crush, drags[0]] : drags.slice(0, 2);
+  enemy.intents = picks.filter((p) => p.score > 0).map((p) => p.intent);
+  for (const intent of enemy.intents) claim(s, enemy, intent);
+}
+
 function planBoss(s, enemy) {
   const def = ENEMIES[enemy.kind];
   const beams = [];
@@ -316,8 +384,32 @@ function claim(s, enemy, intent) {
 
 export function enemyPhase(s) {
   claims = new Map();
+  // Regrowth: wounded enemies in the fog heal a little.
+  if (hasMutation(s, 'regrowth')) {
+    for (const e of enemiesOf(s)) if (!ENEMIES[e.kind].boss && e.hp < e.maxHp && !inField(s, e)) e.hp += 1;
+  }
+  // Vine Trappers root everything near them before anyone moves.
+  for (const trapper of enemiesOf(s).filter((e) => ENEMIES[e.kind].roots)) {
+    for (const u of s.units) if (u !== trapper && distance(u, trapper) <= ENEMIES[trapper.kind].roots) root(s, u, true);
+  }
   for (const enemy of enemiesOf(s).sort((a, b) => a.uid - b.uid)) {
     if (enemy.hp > 0) planEnemy(s, enemy);
+  }
+  // Rootminds grow vines across the fog near the squad.
+  for (const mind of enemiesOf(s).filter((e) => ENEMIES[e.kind].growsVines && !inField(s, e))) {
+    const squad = [afgOf(s), ...clonesOf(s)].filter(Boolean);
+    const spots = [];
+    for (let row = 0; row < s.h; row++) {
+      for (let col = 0; col < s.w; col++) {
+        const p = { col, row };
+        if (distance(mind, p) > 2 || inField(s, p) || unitAt(s, p) || tileAt(s, p).t !== 'ground') continue;
+        spots.push({ p, d: Math.min(99, ...squad.map((u) => distance(u, p))) });
+      }
+    }
+    spots.sort((a, b) => a.d - b.d || a.p.row - b.p.row || a.p.col - b.p.col);
+    const grown = spots.slice(0, ENEMIES[mind.kind].growsVines);
+    for (const { p } of grown) tileAt(s, p).t = 'vines';
+    if (grown.length) log(s, 'Vines creep across the fog.');
   }
   s.forecasts = (s.script.shifts[s.turn] ?? []).filter((f) => inBounds(s, f) && tileAt(s, f).t !== 'beacon');
   s.spawnMarkers = [...(s.script.spawns[s.turn] ?? [])];
@@ -357,12 +449,21 @@ function executeIntent(s, enemy, intent) {
   }
 
   for (const hit of eff.hits) {
-    if (hit.unit.hp > 0 && s.units.includes(hit.unit)) damage(s, hit.unit, hit.damage, nameOf(enemy));
+    if (hit.unit.hp <= 0 || !s.units.includes(hit.unit)) continue;
+    if (hit.damage) damage(s, hit.unit, hit.damage, nameOf(enemy), { fromEnemy: true });
+    if (hit.poison && s.units.includes(hit.unit)) {
+      poison(s, hit.unit, hit.poison);
+      log(s, `${nameOf(hit.unit)} is Poisoned.`);
+    }
+    if (hit.drag && s.units.includes(hit.unit)) {
+      log(s, `Vines drag ${nameOf(hit.unit)} toward ${nameOf(enemy)}.`);
+      push(s, hit.unit, opposite(intent.dir), hit.drag, null);
+    }
   }
 }
 
 function dodges(s, unit) {
-  if (unit.side !== 'enemy') return false;
+  if (unit.side !== 'enemy' || unit.static) return false;
   const def = ENEMIES[unit.kind];
   if (def.shiftImmune) return true;
   if (def.tier === 'machine') return false;
@@ -441,6 +542,19 @@ export function endTurn(s) {
   const frames = [];
   s.phase = 'resolving';
 
+  if (s.bombs.length && hasMutation(s, 'bombSense')) {
+    // Bomb-sense: enemies step away from a bomb just before it goes off.
+    const nearBomb = (p) => s.bombs.some((b) => distance(b, p) <= 1);
+    for (const e of enemiesOf(s)) {
+      if (e.static || e.unpushable || !nearBomb(e) || isRooted(s, e)) continue;
+      const spot = neighbors(e).find((n) => inBounds(s, n) && !nearBomb(n) && !unitAt(s, n) && !blocksAt(s, n) && !terrainAt(s, n).chasm);
+      if (spot) {
+        moveUnit(s, e, spot);
+        log(s, `${nameOf(e)} senses the bomb and backs away.`);
+      }
+    }
+  }
+
   if (s.bombs.length) {
     for (const bomb of s.bombs) {
       log(s, 'A bomb explodes!');
@@ -452,6 +566,21 @@ export function endTurn(s) {
     }
     s.bombs = [];
     snapshot(frames, s, 'Bombs explode');
+  }
+
+  const turrets = s.units.filter((u) => u.kind === 'turret');
+  if (turrets.length) {
+    let fired = false;
+    for (const t of turrets) {
+      const target = enemiesOf(s)
+        .filter((e) => distance(e, t) <= 3)
+        .sort((a, b) => distance(a, t) - distance(b, t) || a.uid - b.uid)[0];
+      if (!target) continue;
+      log(s, `The turret fires at ${nameOf(target)}.`);
+      damage(s, target, 1, 'turret');
+      fired = true;
+    }
+    if (fired) snapshot(frames, s, 'Turrets fire');
   }
 
   for (const enemy of enemiesOf(s).sort((a, b) => a.uid - b.uid)) {
@@ -469,6 +598,14 @@ export function endTurn(s) {
     }
     if (acted) snapshot(frames, s, `${nameOf(enemy)} attacks`);
     if (!clonesOf(s).length) break;
+  }
+
+  const fed = enemiesOf(s).filter((e) => ENEMIES[e.kind].feeds);
+  if (fed.length) {
+    for (const boss of enemiesOf(s).filter((e) => ENEMIES[e.kind].boss && e.hp < e.maxHp)) {
+      boss.hp = Math.min(boss.maxHp, boss.hp + ENEMIES[fed[0].kind].feeds);
+      log(s, `The Root Hearts pulse. ${nameOf(boss)} regrows.`);
+    }
   }
 
   if (s.forecasts.length) {
@@ -519,6 +656,9 @@ export function endTurn(s) {
 
   for (const c of clonesOf(s)) {
     if (inField(s, c)) c.corruption = Math.max(0, c.corruption - 1);
+    else if (isStabilised(s, c)) {
+      /* steady ground (a Personal Anchor or a pylon) holds the fog off for a turn */
+    }
     else if (c.filterLeft > 0) c.filterLeft -= 1; // Fog Filter soaks up the first point
     else c.corruption += 1;
     if (c.corruption >= CORRUPTION_HOLLOWED) {
@@ -535,6 +675,13 @@ export function endTurn(s) {
       log(s, `${PEOPLE[c.person].name} has Drifted and gains a distortion power.`);
     }
   }
+  const poisoned = s.units.filter((u) => u.poison > 0);
+  for (const u of poisoned) {
+    u.poison -= 1;
+    damage(s, u, 1, 'poison');
+  }
+  if (poisoned.length) snapshot(frames, s, 'Poison');
+
   for (const sv of s.units.filter((u) => u.kind === 'survivor')) {
     if (inField(s, sv)) {
       s.units = s.units.filter((u) => u !== sv);
@@ -547,10 +694,14 @@ export function endTurn(s) {
     if (pylon.pylonTurns <= 0) s.units = s.units.filter((u) => u !== pylon);
   }
   s.afgMoved = false;
+  s.afgExtra = 0;
+  s.stretch = null;
   for (const u of s.units) {
     u.disoriented = false;
     u.rootedUsed = false;
     u.braced = false;
+    u.marked = false;
+    u.anchor = 0;
     u.moved = false;
     u.acted = false;
   }
