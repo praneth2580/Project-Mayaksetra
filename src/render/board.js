@@ -429,9 +429,14 @@ export function drawBoard(ctx, s, view, tick) {
     }
   }
 
-  // Health pips only where they say something: damaged or corrupted units, and whatever is in focus.
+  // Health pips for enemies, objectives and the AFG, and only where they say something:
+  // damaged units and whatever is in focus. Squad health lives in the left rail instead.
   for (const u of s.units) {
-    if (u.hp < u.maxHp || u.corruption > 0 || u.shielded || focused(u)) drawPips(ctx, u);
+    if (u.side === 'clone') {
+      if (u.shielded) drawIcon(ctx, 'shield', '#7fd6ff', center(u).x + 14, center(u).y + 8);
+      continue;
+    }
+    if (u.hp < u.maxHp || focused(u)) drawPips(ctx, u);
   }
 
   // Action preview: arrows, damage, deaths.
