@@ -304,7 +304,10 @@ export const SKILLS = {
       }
       const tile = tileAt(s, u);
       tile.ore -= 1;
-      if (tile.ore <= 0) tile.t = 'ground';
+      if (tile.ore <= 0) {
+        tile.t = 'ground';
+        tile.mined = true;
+      }
       s.track.oreMined += 1;
       s.track.wound += 1;
       log(s, 'Mined 1 ore. Somewhere beneath you, the planet flinches.');

@@ -44,7 +44,7 @@ Every clone is a copy of a **real person**, printed from that person's **genetic
 | Person | Class | HP/Move | Skill 1 | Skill 2 |
 |---|---|---|---|---|
 | **Sgt. Rohan Dev**, ship's security chief | Heavy | 5/2 | **Slam:** adjacent, 2 damage, push 1 | **Brace:** −1 damage taken until next turn. *Passive: can't be pushed* |
-| **Asha Rao**, ship's pilot | Scout | 3/4 | **Tether:** line, range 2–4, 1 damage, pulls the target to you | **Flare:** range 3; reveals invisible enemies and Disorients enemies on and next to the tile, so they can't dodge shifts. *Passive: ignores rough terrain* |
+| **Asha Rao**, ship's pilot | Scout | 3/4 | **Tether:** line, range 2–4, 1 damage, pulls the target to you | **Flare:** range 3; reveals invisible enemies and Disorients enemies on and next to the tile, so they can't dodge shifts. *Passive: ignores hills* |
 | **Priya Nair**, chief AFG engineer | Engineer | 4/3 | **Anchor Spike:** a pylon within range 2. It blocks movement and cancels shifts and spawns on its tile and the tiles next to it for 2 turns | **Repair:** AFG +1 HP |
 | **Dr. Elena Cruz**, ship's doctor | Medic | 3/3 | **Patch:** ally +2 HP, −2 corruption | **Swap:** trade places with an ally within 3 |
 

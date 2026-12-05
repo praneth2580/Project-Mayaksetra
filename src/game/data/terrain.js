@@ -1,7 +1,7 @@
 // Map characters used by handwritten missions, and what each tile does.
 export const TERRAIN = {
   ground: { char: '.', label: 'Ground', cost: 1 },
-  rough: { char: ',', label: 'Rough', cost: 2, info: 'Costs 2 movement.' },
+  rough: { char: ',', label: 'Hills', cost: 2, info: 'Raised ground: costs 2 movement.' },
   rock: { char: '#', label: 'Rock', blocks: true, info: 'Blocks movement and shots. Units pushed into it take 1 damage.' },
   spire: {
     char: '^',

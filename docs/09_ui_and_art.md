@@ -25,7 +25,7 @@
 
 ### Production
 - **Art is made in-house** for now: pixel sprites created by the developer (with Claude). It can be replaced by commissioned art later.
-- **Rendering:** a pixel Canvas with 32x24 hex tiles, scaled with sharp, pixelated edges. Mechs, enemies, the AFG and the drill are drawn at full resolution; the survivor, pod, terminal, pylon, rocks, crystals and ore are still older half-resolution art smoothed up 2x.
+- **Rendering:** a pixel Canvas with 32x24 hex tiles (hills rise 5 pixels higher), scaled with sharp, pixelated edges. All units, objects and terrain are drawn at full resolution. Boulders, crystal spires and ore clusters are generated from code, with a few variants each; everything else is hand-placed pixel art.
 
 ## UI (mobile-first, landscape only)
 
