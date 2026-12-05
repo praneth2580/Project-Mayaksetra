@@ -6,9 +6,13 @@ import { CLASSES, PEOPLE } from '../game/data/people.js';
 import { TERRAIN } from '../game/data/terrain.js';
 import { afgTargets, applyAction, moveTargets, previewAction, skillTargets } from '../game/engine/actions.js';
 import { afgOf, inField, nameOf, unitAt } from '../game/engine/core.js';
+import { intentEffect } from '../game/engine/intents.js';
 import { SKILLS, skillsFor } from '../game/engine/skills.js';
 import { endTurn, objectiveProgress } from '../game/engine/turn.js';
 import BoardCanvas from './BoardCanvas.jsx';
+import { ENEMY_GLYPHS, SHIFT, SKILL_GLYPHS, TERRAIN_GLYPHS, TIER_SHORT } from './glyphs.js';
+import HoldButton from './HoldButton.jsx';
+import { Glyphs, Icon, Pips } from './icons.jsx';
 import SpriteImg, { PersonSprite } from './SpriteImg.jsx';
 
 const SHIFT_TEXT = {
@@ -28,6 +32,25 @@ const BOARD_INSET = { top: 44, bottom: 0 }; // room for the HUD strip
 
 const samePos = (a, b) => a && b && a.col === b.col && a.row === b.row;
 const isDone = (u) => u.moved && u.acted;
+const CORRUPTION_STAGE = ['', 'Touched', 'Touched', 'Drifted: gained a fog power', 'Hollowed'];
+
+// Full written details for the press-and-hold popover.
+function cloneDetails(u, state) {
+  const p = PEOPLE[u.person];
+  const status = [u.moved ? 'has moved' : `can move ${u.move}`, u.acted ? 'has acted' : 'can act'];
+  if (!inField(state, u)) status.push('in the fog');
+  if (u.shielded) status.push('shielded');
+  if (u.braced) status.push('braced');
+  return {
+    title: p.name,
+    lines: [
+      `${CLASSES[p.classId].label} · ${p.title}`,
+      `Health ${u.hp} of ${u.maxHp} · ${status.join(' · ')}`,
+      ...(u.corruption ? [`Corruption ${u.corruption}/4 · ${CORRUPTION_STAGE[u.corruption]}`] : []),
+      ...skillsFor(u).filter((id) => !SKILLS[id].universal).map((id) => `${SKILLS[id].name}: ${SKILLS[id].text}`),
+    ],
+  };
+}
 
 // Landscape layout: squad rail on the left, the zoomable board in the middle,
 // the selected clone's skills and the turn buttons on the right.
@@ -41,6 +64,7 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
   const [playback, setPlayback] = useState(null); // { frames, i }
   const [showLog, setShowLog] = useState(false);
   const [showThreats, setShowThreats] = useState(false);
+  const [details, setDetails] = useState(null); // press-and-hold popover
   const timer = useRef(null);
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -174,6 +198,10 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
     play(0);
   }
 
+  const targeted = new Set();
+  for (const e of shown.units.filter((u) => u.side === 'enemy')) {
+    for (const intent of e.intents ?? []) for (const h of intentEffect(shown, e, intent).hits) targeted.add(h.unit.uid);
+  }
   const prog = objectiveProgress(shown);
   const afg = afgOf(shown);
   const clones = shown.units.filter((u) => u.side === 'clone');
@@ -193,22 +221,58 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
     <div className="screen mission">
       <aside className="rail">
         {clones.map((u) => (
-          <button
+          <HoldButton
             key={u.uid}
-            className={`rail__btn ${u.uid === selectedUid ? 'rail__btn--on' : ''} ${isDone(u) ? 'rail__btn--done' : ''}`}
-            onClick={() => selectClone(u.uid)}
+            className={`mcard ${u.uid === selectedUid ? 'mcard--on' : ''} ${isDone(u) ? 'mcard--done' : ''}`}
+            onTap={() => selectClone(u.uid)}
+            onHold={() => setDetails(cloneDetails(u, shown))}
+            aria-label={PEOPLE[u.person].name}
           >
-            <PersonSprite person={u.person} scale={1.5} />
-            <span>
-              ♥{u.hp}
-              {u.corruption > 0 && <span className="power"> ●{u.corruption}</span>}
+            {targeted.has(u.uid) && <Icon name="danger" size={10} className="badge badge--danger" title="An enemy is aiming at this mech" />}
+            {isDone(u) && <Icon name="check" size={10} className="badge badge--done" title="Turn done" />}
+            <PersonSprite person={u.person} scale={1.25} />
+            <Pips value={u.hp} max={u.maxHp} size="sm" />
+            <span className="mcard__row">
+              <Icon name="boot" size={10} className={u.moved ? 'off' : 'on'} title={u.moved ? 'Moved' : 'Can move'} />
+              <Icon name="bolt" size={10} className={u.acted ? 'off' : 'on'} title={u.acted ? 'Acted' : 'Can act'} />
             </span>
-          </button>
+            {(u.corruption > 0 || u.shielded || u.braced || !inField(shown, u)) && (
+              <span className="mcard__row mcard__status">
+                {u.corruption > 0 && <Icon name="diamond" size={8} className="tone-purple" title={`Corruption ${u.corruption}`} />}
+                {u.corruption > 1 && <span className="tone-purple">{u.corruption}</span>}
+                {!inField(shown, u) && <Icon name="fog" size={8} className="tone-purple" title="In the fog" />}
+                {u.shielded && <Icon name="shield" size={8} className="tone-cyan" title="Shielded" />}
+                {u.braced && <Icon name="shield" size={8} className="tone-plain" title="Braced" />}
+              </span>
+            )}
+          </HoldButton>
         ))}
-        <button className={`rail__btn rail__btn--afg ${mode === 'afg' ? 'rail__btn--gold' : ''}`} disabled={!canMoveAFG} onClick={() => setMode(mode === 'afg' ? null : 'afg')}>
-          <SpriteImg name="afg" scale={1.5} alt="AFG" />
-          <span>{state.afgMoved ? 'Moved' : 'Move'}</span>
-        </button>
+        <HoldButton
+          className={`mcard mcard--afg ${mode === 'afg' ? 'mcard--gold' : ''}`}
+          disabled={!canMoveAFG}
+          onTap={() => setMode(mode === 'afg' ? null : 'afg')}
+          onHold={() =>
+            setDetails({
+              title: 'Anchor Field Generator',
+              lines: [
+                `Health ${afg?.hp ?? 0} of ${afg?.maxHp ?? 0}${shown.collapsed ? ' · the field is DOWN' : ''}`,
+                `Fuel: ${shown.fuel} turn(s) left. It burns 1 per turn; at 0 the field collapses.`,
+                state.afgMoved ? 'Already moved this turn.' : 'Tap to move it 1 tile, or tap the AFG on the board.',
+                'Inside the field: no shifts, no spawns, no distortion powers.',
+              ],
+            })
+          }
+          aria-label="Move the AFG"
+        >
+          {afg && targeted.has(afg.uid) && <Icon name="danger" size={10} className="badge badge--danger" title="An enemy is aiming at the AFG" />}
+          <SpriteImg name="afg" scale={1} alt="AFG" />
+          <Pips value={afg?.hp ?? 0} max={afg?.maxHp ?? 4} tone="var(--accent)" size="sm" />
+          <span className="mcard__row">
+            <Icon name="fuel" size={10} className={shown.fuel <= 2 ? 'tone-red' : 'tone-gold'} title="Fuel" />
+            <span className={shown.fuel <= 2 ? 'tone-red' : ''}>{shown.fuel}</span>
+            <Icon name="move" size={10} className={canMoveAFG ? 'on' : 'off'} title={state.afgMoved ? 'Moved' : 'Can move'} />
+          </span>
+        </HoldButton>
       </aside>
 
       <section className="stage">
@@ -251,13 +315,13 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
         ) : hint ? (
           <div className="info info--hint">{hint}</div>
         ) : (
-          <Info state={shown} tile={inspect} onClose={() => setInspect(null)} />
+          <Info state={shown} tile={inspect} onClose={() => setInspect(null)} onHold={setDetails} />
         )}
       </section>
 
       <aside className="side">
         {selected && !busy ? (
-          <CloneCard unit={selected} state={state} mode={mode} onSkill={chooseSkill} />
+          <CloneCard unit={selected} state={state} mode={mode} onSkill={chooseSkill} onHold={setDetails} />
         ) : (
           <p className="muted side__empty">{busy ? 'Resolving...' : 'Tap a clone to command it.'}</p>
         )}
@@ -289,6 +353,18 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
         </div>
       )}
 
+      {details && (
+        <div className="overlay overlay--details" onClick={() => setDetails(null)}>
+          <div className="panel details">
+            <h2>{details.title}</h2>
+            {details.lines.map((l, k) => (
+              <p key={k}>{l}</p>
+            ))}
+            <p className="muted details__close">Tap anywhere to close</p>
+          </div>
+        </div>
+      )}
+
       {showLog && (
         <div className="overlay" onClick={() => setShowLog(false)}>
           <div className="panel sheet" onClick={(e) => e.stopPropagation()}>
@@ -310,33 +386,46 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
   );
 }
 
-function CloneCard({ unit, state, mode, onSkill }) {
+function CloneCard({ unit, state, mode, onSkill, onHold }) {
   const person = PEOPLE[unit.person];
   const usable = skillsFor(unit).filter((id) => !SKILLS[id].universal || SKILLS[id].targets(state, unit).length);
   return (
     <>
-      <div className="clone-card__head">
+      <HoldButton as="div" className="clone-card__head" onHold={() => onHold(cloneDetails(unit, state))}>
         <b>{person.name}</b>
-        <span className="muted">
-          {CLASSES[person.classId].label} · ♥{unit.hp}/{unit.maxHp}
-          {unit.corruption ? ` · Corruption ${unit.corruption}` : ''}
+        <span className="muted">{CLASSES[person.classId].label}</span>
+        <span className="clone-card__stats">
+          <Pips value={unit.hp} max={unit.maxHp} />
+          <span className={unit.moved ? 'off' : 'on'} title={unit.moved ? 'Moved' : 'Can move'}>
+            <Icon name="boot" size={12} />
+            {!unit.moved && unit.move}
+          </span>
+          <Icon name="bolt" size={12} className={unit.acted ? 'off' : 'on'} title={unit.acted ? 'Acted' : 'Can act'} />
+          {!inField(state, unit) && <Icon name="fog" size={12} className="tone-purple" title="In the fog" />}
+          {unit.corruption > 0 && (
+            <span className="tone-purple" title={`Corruption ${unit.corruption}/4`}>
+              {Array.from({ length: 4 }, (_, k) => (
+                <Icon key={k} name="diamond" size={9} className={k < unit.corruption ? 'on' : 'off'} />
+              ))}
+            </span>
+          )}
         </span>
-        <span>
-          <span className={unit.moved ? 'muted' : 'ok'}>{unit.moved ? 'Moved' : `Move ${unit.move}`}</span>
-          {' · '}
-          <span className={unit.acted ? 'muted' : 'ok'}>{unit.acted ? 'Acted' : 'Can act'}</span>
-          {!inField(state, unit) && <span className="warn"> · In the fog</span>}
-        </span>
-      </div>
+      </HoldButton>
       <div className="skills">
         {usable.map((id) => {
           const sk = SKILLS[id];
           const count = unit.acted ? 0 : sk.targets(state, unit).length;
           return (
-            <button key={id} className={`skill ${mode === id ? 'skill--active' : ''}`} disabled={!count} onClick={() => onSkill(id)}>
+            <HoldButton
+              key={id}
+              className={`skill ${mode === id ? 'skill--active' : ''}`}
+              disabled={!count}
+              onTap={() => onSkill(id)}
+              onHold={() => onHold({ title: sk.name, lines: [sk.text, ...(unit.acted ? ['This mech has already acted this turn.'] : !count ? ['No valid target right now.'] : [])] })}
+            >
               <b>{sk.name}</b>
-              <span>{sk.text}</span>
-            </button>
+              <Glyphs items={SKILL_GLYPHS[id] ?? []} />
+            </HoldButton>
           );
         })}
       </div>
@@ -344,7 +433,8 @@ function CloneCard({ unit, state, mode, onSkill }) {
   );
 }
 
-function Info({ state, tile, onClose }) {
+// What's on the tapped tile, mostly in symbols. Tap to close, press and hold for full text.
+function Info({ state, tile, onClose, onHold }) {
   if (!tile) return null;
 
   const unit = unitAt(state, tile);
@@ -352,40 +442,97 @@ function Info({ state, tile, onClose }) {
   const terrain = TERRAIN[t.t];
   const forecast = state.forecasts.find((f) => samePos(f, tile) || samePos(f.link, tile));
   const spawn = state.spawnMarkers.find((m) => samePos(m, tile));
-  const lines = [];
+  const deposit = state.deposits.find((d) => samePos(d, tile));
+  const stable = inField(state, tile);
+  const rows = [];
+  const text = [];
 
   if (unit?.side === 'enemy') {
     const def = ENEMIES[unit.kind];
-    lines.push(<b key="n">{nameOf(unit)} · ♥{unit.hp}/{unit.maxHp}</b>);
-    lines.push(<span key="b">{def.body}</span>);
-    if (def.power) lines.push(<span key="p" className="power">{def.power}</span>);
-    lines.push(<span key="t" className="muted">{TIER_TEXT[def.tier]}{unit.disoriented ? ' Disoriented now.' : ''}</span>);
-  } else if (unit?.side === 'neutral') {
-    lines.push(<b key="n">{unit.name} · ♥{unit.hp}/{unit.maxHp}</b>);
-    lines.push(<span key="i">{OBJECTS[unit.kind]?.info}</span>);
-  } else if (unit?.side === 'afg') {
-    lines.push(<b key="n">Anchor Field Generator · ♥{unit.hp}/{unit.maxHp}</b>);
-    lines.push(<span key="i">Inside the field: no shifts, no spawns, no distortion powers. Burns 1 fuel per turn.</span>);
-  }
-  if (!unit || unit.side !== 'clone' || forecast || spawn || t.t !== 'ground') {
-    lines.push(
-      <span key="terrain" className="muted">
-        {terrain.label}
-        {terrain.info ? `: ${terrain.info}` : ''}
-        {t.t === 'ore' ? ` (${t.ore} left)` : ''}
-        {inField(state, tile) ? ' · Stable' : ' · Fog'}
+    const g = ENEMY_GLYPHS[unit.kind] ?? { body: [] };
+    rows.push(
+      <span key="n" className="info__title">
+        <b>{nameOf(unit)}</b>
+        <Pips value={unit.hp} max={unit.maxHp} tone="var(--danger)" />
       </span>,
     );
+    rows.push(
+      <span key="g" className="info__row">
+        <Glyphs items={g.body} />
+        {g.power && (
+          <span className="info__power">
+            <Icon name="fog" size={11} />
+            {g.power[0]}
+            <Glyphs items={g.power[1]} />
+          </span>
+        )}
+      </span>,
+    );
+    rows.push(
+      <span key="t" className="info__row muted">
+        <Icon name="dash" size={10} /> {TIER_SHORT[def.tier]}
+        {unit.disoriented && <span className="tone-purple"> · dazed now</span>}
+      </span>,
+    );
+    text.push(def.body, ...(def.power ? [def.power] : []), TIER_TEXT[def.tier]);
+  } else if (unit?.side === 'neutral') {
+    rows.push(
+      <span key="n" className="info__title">
+        <b>{unit.name}</b>
+        <Pips value={unit.hp} max={unit.maxHp} tone="var(--gold)" />
+      </span>,
+    );
+    text.push(OBJECTS[unit.kind]?.info ?? '');
+  } else if (unit?.side === 'afg') {
+    rows.push(
+      <span key="n" className="info__title">
+        <b>AFG</b>
+        <Pips value={unit.hp} max={unit.maxHp} tone="var(--accent)" />
+        <Icon name="fuel" size={11} className="tone-gold" /> {state.fuel}
+      </span>,
+    );
+    text.push('Inside the field: no shifts, no spawns, no distortion powers. Burns 1 fuel per turn.');
   }
-  if (forecast) lines.push(<span key="f" className="warn">Next shift: {SHIFT_TEXT[forecast.type]}</span>);
-  if (spawn) lines.push(<span key="s" className="warn">A {ENEMIES[spawn.enemy].name} will emerge here unless the ground is stabilised.</span>);
-  const deposit = state.deposits.find((d) => samePos(d, tile));
-  if (deposit) lines.push(<span key="d">{deposit.kind === 'remains' ? `${PEOPLE[deposit.person].name}'s remains: mine to recover the template.` : `Fallen clone: mine to recover ${deposit.value} ore.`}</span>);
-  if (!lines.length) return null;
 
+  const tileGlyphs = [...(TERRAIN_GLYPHS[t.t] ?? [])];
+  if (t.t === 'ore') tileGlyphs.push(['ore', t.ore, 'gold']);
+  if (deposit) tileGlyphs.push(deposit.kind === 'remains' ? ['heal', null, 'green'] : ['ore', `+${deposit.value}`, 'gold']);
+  rows.push(
+    <span key="tile" className="info__row">
+      <span className="muted">{terrain.label}</span>
+      <Glyphs items={tileGlyphs} />
+      <span className={stable ? 'tone-cyan' : 'tone-purple'} title={stable ? 'Stable ground' : 'Fog'}>
+        <Icon name={stable ? 'shield' : 'fog'} size={10} /> {stable ? 'stable' : 'fog'}
+      </span>
+    </span>,
+  );
+  text.push(`${terrain.label}${terrain.info ? `: ${terrain.info}` : ''}${t.t === 'ore' ? ` (${t.ore} left)` : ''}`);
+
+  if (forecast) {
+    const sh = SHIFT[forecast.type];
+    rows.push(
+      <span key="f" className={`info__row tone-${sh.tone}`}>
+        <Icon name={forecast.type} size={11} /> {sh.name} next turn
+      </span>,
+    );
+    text.push(`Next shift: ${SHIFT_TEXT[forecast.type]}`);
+  }
+  if (spawn) {
+    rows.push(
+      <span key="s" className="info__row tone-pink">
+        <Icon name="spawn" size={11} /> {ENEMIES[spawn.enemy].name} spawns next turn
+      </span>,
+    );
+    text.push('It will not appear if the ground is stabilised (inside the field or next to a pylon).');
+  }
+  if (deposit) {
+    text.push(deposit.kind === 'remains' ? `${PEOPLE[deposit.person].name}'s remains: mine to recover the template.` : `Fallen clone: mine to recover ${deposit.value} ore.`);
+  }
+
+  const title = unit && unit.side !== 'clone' ? (unit.side === 'afg' ? 'AFG' : unit.name ?? nameOf(unit)) : terrain.label;
   return (
-    <div className="info" onClick={onClose}>
-      {lines}
-    </div>
+    <HoldButton as="div" className="info" onTap={onClose} onHold={() => onHold({ title, lines: text })}>
+      {rows}
+    </HoldButton>
   );
 }

@@ -31,9 +31,10 @@
 
 - **Orientation:** the game plays in **landscape only.** In portrait it shows a "turn your device sideways" notice. The installed app locks to landscape, and a Fullscreen button locks it in the browser where supported.
 - **Mission layout,** left to right:
-  - **Squad rail:** one button per clone (sprite, HP, corruption), plus the AFG move button.
-  - **Board:** fills the middle. A slim HUD strip on top shows turn, fuel, AFG HP and the objective. Details for the tapped tile float over the bottom.
-  - **Command panel:** the selected clone's status and skills (name and full description), then Undo and End turn / Confirm.
+  - **Squad rail:** one card per mech, in symbols: portrait, health segments (green, then yellow, then red), a boot (move) and a bolt (action) that grey out once used, corruption diamonds, and small status icons (in the fog, shielded, braced). A blinking red **!** marks any mech, or the AFG, an enemy is aiming at; a green ✓ marks a mech that has finished its turn. The AFG card shows its health, fuel and whether it can still move.
+  - **Board:** fills the middle. A slim HUD strip on top shows turn, fuel, AFG HP and the objective. A summary of the tapped tile floats over the bottom: name and health segments, the attack and fog power as symbol chips, and the tile's terrain.
+  - **Command panel:** the selected mech's name, class, health segments and move/action icons, then its skills. Each skill shows its name and its effect as symbol chips (range, damage, push, pull, heal and so on), plus a word where a symbol isn't enough ("ally", "AFG"). Then Undo and End turn / Confirm.
+- **Press and hold** any rail card, the mech header, a skill or the tile summary to read the full written details. One icon set is used everywhere.
 - **The board is zoomable:** drag to pan, pinch or mouse wheel to zoom, and +, − and fit buttons. It starts fitted to the screen.
 - **Touch:**
   - Tap a clone (on the board or the rail) to select it; tap a green tile to move.
