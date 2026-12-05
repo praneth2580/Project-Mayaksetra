@@ -41,7 +41,7 @@ export const MISSIONS = {
       '..^...,..',
     ],
     afg: [4, 5],
-    deploy: [[3, 5], [5, 5], [4, 4], [4, 6]],
+    deploy: [[3, 3], [3, 6], [5, 7], [6, 4]],
     units: [{ enemy: 'stalk', at: [8, 1] }],
     spawns: { 2: 'stalk 0,2' },
     shifts: { 2: 'c 1,7', 3: 'r 7,6; c 2,1', 4: 'u 6,3 W', 5: 'c 7,2' },
@@ -95,7 +95,7 @@ export const MISSIONS = {
       '..,..O...',
     ],
     afg: [4, 4],
-    deploy: [[3, 4], [5, 4], [4, 5], [3, 3]],
+    deploy: [[2, 5], [3, 2], [5, 3], [5, 6]],
     units: [
       { object: 'drill', id: 'drill', at: [4, 2] },
       { enemy: 'shardback', at: [1, 1] },
@@ -156,7 +156,7 @@ export const MISSIONS = {
       '^..,.....',
     ],
     afg: [2, 6],
-    deploy: [[3, 6], [1, 6], [2, 5], [2, 7]],
+    deploy: [[0, 7], [1, 4], [3, 5], [3, 8]],
     units: [
       { enemy: 'leech', at: [6, 5] },
       { enemy: 'leech', at: [2, 1] },
@@ -220,7 +220,7 @@ export const MISSIONS = {
       '.^....,..',
     ],
     afg: [4, 7],
-    deploy: [[3, 7], [5, 7], [4, 6], [5, 6]],
+    deploy: [[2, 7], [3, 5], [5, 5], [6, 8]],
     units: [
       { object: 'survivor', id: 'ilsa', person: 'ilsa', name: 'Ilsa Varga', hp: 3, at: [2, 3] },
       { object: 'survivor', id: 'tomas', person: 'tomas', name: 'Tomas Novak', hp: 3, at: [6, 2] },
@@ -295,7 +295,7 @@ export const MISSIONS = {
       '.........',
     ],
     afg: [4, 4],
-    deploy: [[3, 4], [5, 4], [4, 3], [4, 5]],
+    deploy: [[2, 5], [3, 2], [5, 3], [5, 6]],
     units: [
       { deposit: 'remains', person: 'chidi', at: [1, 1] },
       { enemy: 'shardback', at: [8, 1] },
@@ -351,7 +351,7 @@ export const MISSIONS = {
       '...^.....',
     ],
     afg: [4, 6],
-    deploy: [[3, 6], [5, 6], [4, 5], [4, 7]],
+    deploy: [[2, 7], [3, 4], [5, 5], [5, 8]],
     units: [
       { enemy: 'nest', id: 'nest1', at: [2, 1] },
       { enemy: 'nest', id: 'nest2', at: [7, 2] },
@@ -412,7 +412,7 @@ export const MISSIONS = {
       '.,....^..',
     ],
     afg: [3, 5],
-    deploy: [[2, 5], [4, 5], [3, 4], [4, 6]],
+    deploy: [[1, 5], [3, 3], [3, 7], [5, 5]],
     units: [
       { enemy: 'hollowed', id: 'leo', person: 'leo', at: [6, 2] },
       { enemy: 'shardback', at: [8, 6] },
@@ -475,7 +475,7 @@ export const MISSIONS = {
       '.........',
     ],
     afg: [4, 4],
-    deploy: [[3, 4], [5, 4], [4, 3], [4, 5]],
+    deploy: [[2, 5], [3, 2], [5, 3], [5, 6]],
     units: [
       { enemy: 'stalk', at: [8, 0] },
       { enemy: 'shardback', at: [0, 8] },
@@ -529,7 +529,7 @@ export const MISSIONS = {
       '..^......',
     ],
     afg: [4, 5],
-    deploy: [[3, 5], [5, 5], [4, 4], [4, 6]],
+    deploy: [[3, 3], [3, 6], [5, 7], [6, 4]],
     units: [
       { object: 'terminal', id: 'terminal', at: [4, 3] },
       { deposit: 'remains', person: 'tomas', at: [1, 7], ifFlag: 'survivorsLost' },
@@ -590,7 +590,7 @@ export const MISSIONS = {
       '.........',
     ],
     afg: [4, 4],
-    deploy: [[3, 4], [5, 4], [4, 3], [4, 5]],
+    deploy: [[2, 4], [4, 2], [4, 6], [6, 4]],
     units: [
       { enemy: 'stalk', at: [0, 0] },
       { enemy: 'stalk', at: [8, 8] },
@@ -647,7 +647,7 @@ export const MISSIONS = {
       '.^.....^.',
     ],
     afg: [3, 6],
-    deploy: [[2, 6], [4, 6], [3, 5], [3, 7]],
+    deploy: [[1, 7], [2, 4], [4, 5], [4, 8]],
     units: [
       { object: 'pod', id: 'pod', at: [4, 4] },
       { enemy: 'shardback', at: [7, 1] },
@@ -701,7 +701,7 @@ export const MISSIONS = {
       '.........',
     ],
     afg: [4, 6],
-    deploy: [[3, 6], [5, 6], [4, 5], [4, 7]],
+    deploy: [[2, 7], [3, 4], [5, 5], [5, 8]],
     units: [
       { enemy: 'colossus', id: 'colossus', at: [4, 1] },
       { enemy: 'shardback', at: [1, 3] },

@@ -5,11 +5,12 @@
 **Crisp isometric pixel art,** in the spirit of Into the Breach's clarity, with Māyākṣetra's own identity. Never copy another game's art or UI.
 
 ### Principles
-1. **Readability above everything.** At any moment the player can see:
-   - every enemy's announced attack (target tiles, direction arrows, damage);
-   - every forecast shift (an icon on the tile: chasm, rock, sludge, warp link, mend);
-   - every spawn point;
-   - the field's boundary.
+1. **Readability above everything, without clutter.** The board shows only what the player needs right now:
+   - **Always visible:** the field boundary, red tiles where enemy attacks will land, forecast shift icons, and spawn points.
+   - **On demand:** an attack's path and damage appear when you tap that enemy or its target, or for every enemy with the **Threats** toggle on.
+   - **Health pips** appear only on damaged or corrupted units and on whatever is selected or tapped. The squad rail always shows your mechs' HP.
+   - **Movement range** is a soft green tint with one outline around the reachable area.
+   - **Plain ground is nearly flat.** Only terrain that matters (ore, sludge, chasm, rock) is textured.
 2. **Preview before you commit.** When aiming a skill, the board shows exactly what will happen: pushes, bumps, deaths, chasm falls, cancelled shifts.
 3. **Units stand out from the terrain:** strong silhouettes and contrasting colours.
 4. **Mechs you can tell apart at a glance:** every class has a different silhouette (wide, tall, squat, round), and each mech wears its pilot's colour.
@@ -18,7 +19,7 @@
 
 ### Signature look: field vs. fog
 - **Inside the field:** clean, stable, full-colour pixel art.
-- **In the fog:** dithered, flickering, colour-shifted pixels. Tiles glitch and shimmer subtly, so reality looks unreliable. This is the "Māyā" (illusion) theme made visible.
+- **In the fog:** flat, dark and washed out, with an occasional glitching tile. The field is the only bright, detailed area, so the eye goes to it first.
 - **The field's boundary:** a glowing geometric pattern inspired by the mandala and yantra.
 
 ### Production

@@ -145,6 +145,10 @@ p {
   border-color: var(--danger);
   color: #1a0609;
 }
+.btn--on {
+  border-color: var(--danger);
+  color: var(--danger);
+}
 .btn--small {
   min-height: 32px;
   padding: 0 10px;

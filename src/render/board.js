@@ -8,12 +8,12 @@ import { distance, neighbors, step } from '../game/hex.js';
 import { digit, icon, sprite } from './sprites.js';
 
 export const TW = 32; // tile width
-export const TH = 20; // top-face height
-export const ROW = 16; // vertical step between rows
+export const TH = 24; // top-face height
+export const ROW = 18; // vertical step between rows (taller rows keep units from overlapping)
 export const SIDE = 8; // visible tile thickness
 const U = 2; // size of one "overlay pixel" (lines, icons, numbers, pips)
 const PAD = 8;
-const PAD_TOP = 40;
+const PAD_TOP = 32;
 
 const BG = '#0b0a14';
 
@@ -30,7 +30,7 @@ const TERRAIN_COLOURS = {
 };
 const SIDE_LEFT = '#4d4966';
 const SIDE_RIGHT = '#3c3954';
-const FOG = '#151226';
+const FOG = '#0f0d1c';
 
 export function boardSize(s) {
   return {
@@ -73,7 +73,8 @@ const hash = (x, y) => {
 
 const tileCache = new Map();
 
-// A baked tile: top face plus two side faces. fog: 0 none, 1/2 dither phases.
+// A baked tile: top face plus two side faces. Fogged tiles are flat, dark and washed out,
+// so the anchored field is the only bright, detailed part of the board.
 function tileSprite(terrain, fog, seed) {
   const key = `${terrain}|${fog}|${seed % 4}`;
   if (tileCache.has(key)) return tileCache.get(key);
@@ -85,7 +86,7 @@ function tileSprite(terrain, fog, seed) {
 
   const put = (x, y, colour) => {
     let c = colour;
-    if (fog) c = ((x >> 1) + (y >> 1) + fog) % 2 === 0 ? FOG : shade(colour, 0.45);
+    if (fog) c = mix(colour, FOG, 0.7);
     ctx.fillStyle = c;
     ctx.fillRect(x, y, 1, 1);
   };
@@ -96,14 +97,13 @@ function tileSprite(terrain, fog, seed) {
       if (!MASK[y][x]) continue;
       bottom = y;
       const n = hash(x + seed * 17, y + seed * 31);
-      let c = n < 0.12 ? dark : n > 0.93 ? light : base;
+      // Plain ground stays nearly flat; only terrain that matters gets texture.
+      let c = n < 0.035 ? dark : n > 0.985 ? light : base;
       if (terrain === 'rough' && n > 0.55 && n < 0.75) c = '#5e5a76';
       if (terrain === 'sludge' && n > 0.8) c = '#a07ad0';
       if (terrain === 'ore' && n > 0.82) c = n > 0.94 ? '#ffe08a' : '#ff9f2a';
       if (terrain === 'chasm') c = y < 4 ? '#2a2540' : n > 0.96 ? '#2d1f4a' : base;
       if (terrain === 'beacon' && Math.abs(x + 0.5 - TW / 2) < 5 && Math.abs(y + 0.5 - TH / 2) < 3) c = '#ffd65c';
-      // A light rim along the top edges gives each tile a crisp bevel.
-      if (terrain !== 'chasm' && y < TH / 2 && (!MASK[y - 1]?.[x] || !MASK[y][x - 1] || !MASK[y][x + 1])) c = light;
       put(x, y, c);
     }
     if (bottom < 0) continue;
@@ -127,6 +127,13 @@ function maskSprite(colour) {
   MASK.forEach((row, y) => row.forEach((on, x) => on && ctx.fillRect(x, y, 1, 1)));
   maskCache.set(colour, canvas);
   return canvas;
+}
+
+function mix(a, b, t) {
+  const A = parseInt(a.slice(1), 16);
+  const B = parseInt(b.slice(1), 16);
+  const ch = (shift) => Math.round(((A >> shift) & 255) * (1 - t) + ((B >> shift) & 255) * t);
+  return `#${((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1)}`;
 }
 
 function shade(hex, f) {
@@ -253,24 +260,22 @@ export function drawBoard(ctx, s, view, tick) {
   ctx.fillRect(0, 0, width, height);
 
   const fieldOn = (p) => inField(s, p);
-  const fogPhase = 1 + (tick % 2);
+  const at = (a, b) => a && b && a.col === b.col && a.row === b.row;
+  // Units worth a closer look: selected, tapped or hovered.
+  const focused = (u) => at(u, view.selectedPos) || at(u, view.inspect) || at(u, view.hover);
 
   for (let row = 0; row < s.h; row++) {
     for (let col = 0; col < s.w; col++) {
       const p = { col, row };
       const o = tileOrigin(col, row);
       const tile = s.tiles[row * s.w + col];
-      const fog = fieldOn(p) ? 0 : fogPhase;
-      const glitch = fog && hash(col + tick, row * 7) > 0.97 ? U : 0;
+      const fog = fieldOn(p) ? 0 : 1;
+      const glitch = fog && hash(col + tick, row * 7) > 0.985 ? U : 0;
       ctx.drawImage(tileSprite(tile.t, fog, col * 7 + row * 3), o.x + glitch, o.y);
 
       const idx = row * s.w + col;
-      // Green = where the selected mech can move. It must stand out from the blue field.
-      if (view.moveTargets?.has(idx)) {
-        ctx.drawImage(maskSprite('rgba(90,255,170,0.38)'), o.x, o.y);
-        ctx.fillStyle = '#d9ffe9';
-        ctx.fillRect(o.x + TW / 2 - 2, o.y + TH / 2 - 2, 4, 4);
-      }
+      // Green = where the selected mech can move: a soft tint here, an outline drawn later.
+      if (view.moveTargets?.has(idx)) ctx.drawImage(maskSprite('rgba(90,255,170,0.2)'), o.x, o.y);
       if (view.afgTargets?.some((t) => t.col === col && t.row === row)) ctx.drawImage(maskSprite(tick % 2 ? 'rgba(255,214,92,0.55)' : 'rgba(255,214,92,0.35)'), o.x, o.y);
       if (view.skillTargets?.some((t) => t.col === col && t.row === row)) ctx.drawImage(maskSprite(tick % 2 ? 'rgba(255,214,92,0.45)' : 'rgba(255,214,92,0.3)'), o.x, o.y);
       if (view.selectedPos && view.selectedPos.col === col && view.selectedPos.row === row) ctx.drawImage(maskSprite('rgba(255,255,255,0.4)'), o.x, o.y);
@@ -284,13 +289,29 @@ export function drawBoard(ctx, s, view, tick) {
       }
       if (tile.t === 'ore') {
         ctx.globalAlpha = fog ? 0.55 : 1;
-        ctx.drawImage(sprite('ore'), o.x + 8, o.y + 2);
+        ctx.drawImage(sprite('ore'), o.x + 8, o.y + 4);
         ctx.globalAlpha = 1;
       }
-      if (tile.t === 'rock') ctx.drawImage(sprite('rock'), o.x + 2, o.y - 4);
-      if (tile.t === 'spire') ctx.drawImage(sprite('spire'), o.x + 8, o.y - 12);
+      ctx.globalAlpha = fog ? 0.55 : 1;
+      if (tile.t === 'rock') ctx.drawImage(sprite('rock'), o.x + 2, o.y - 2);
+      if (tile.t === 'spire') ctx.drawImage(sprite('spire'), o.x + 8, o.y - 10);
+      ctx.globalAlpha = 1;
     }
     for (const u of s.units.filter((x) => x.row === row)) drawUnit(ctx, s, u, view, tick);
+  }
+
+  // Outline around everywhere the selected mech can reach.
+  if (view.moveTargets?.size) {
+    const reach = (p) => p.col >= 0 && p.row >= 0 && p.col < s.w && p.row < s.h && (view.moveTargets.has(p.row * s.w + p.col) || at(p, view.selectedPos));
+    for (const idx of view.moveTargets.keys()) {
+      const p = { col: idx % s.w, row: Math.floor(idx / s.w) };
+      const o = tileOrigin(p.col, p.row);
+      neighbors(p).forEach((n) => {
+        if (reach(n)) return;
+        const [a, b] = EDGE_BY_DIR[n.dir];
+        pixelLine(ctx, o.x + CORNERS[a][0], o.y + CORNERS[a][1], o.x + CORNERS[b][0], o.y + CORNERS[b][1], '#6dffb0');
+      });
+    }
   }
 
   // Field boundary.
@@ -340,35 +361,39 @@ export function drawBoard(ctx, s, view, tick) {
     ctx.drawImage(img, Math.round(c.x - img.width / 2), Math.round(c.y - img.height + 2));
   }
 
-  // Enemy intents: path, target tiles and damage.
-  if (!view.hideIntents) {
-    for (const e of s.units.filter((u) => u.side === 'enemy')) {
-      for (const intent of e.intents ?? []) {
-        const eff = intentEffect(s, e, intent);
-        let last = center(e);
-        for (const t of eff.tiles) {
-          const c = center(t);
-          pixelLine(ctx, last.x, last.y, c.x, c.y, 'rgba(255,90,90,0.85)', tick % 4);
-          last = c;
-        }
-        const targetTiles = intent.type === 'melee' || intent.type === 'crush' ? eff.tiles : eff.hits.map((h) => h.unit);
-        for (const t of targetTiles) {
-          const o = tileOrigin(t.col, t.row);
-          ctx.drawImage(maskSprite(tick % 2 ? 'rgba(255,60,60,0.45)' : 'rgba(255,60,60,0.3)'), o.x, o.y);
-        }
-        if (eff.fizzle) {
-          const c = center(eff.fizzle);
-          drawIcon(ctx, 'fizzle', '#7fd6ff', c.x, c.y);
-        }
-        for (const h of eff.hits) {
-          const c = center(h.unit);
-          drawNumber(ctx, h.damage, c.x, c.y - 36, '#ff5a5a');
-        }
+  // Enemy intents. The red target tiles always show. The path and damage of an
+  // attack show for the enemy you tap (or its victim), or for everyone with Threats on.
+  for (const e of s.units.filter((u) => u.side === 'enemy')) {
+    for (const intent of e.intents ?? []) {
+      const eff = intentEffect(s, e, intent);
+      const targetTiles = intent.type === 'melee' || intent.type === 'crush' ? eff.tiles : eff.hits.map((h) => h.unit);
+      for (const t of targetTiles) {
+        const o = tileOrigin(t.col, t.row);
+        ctx.drawImage(maskSprite(tick % 2 ? 'rgba(255,60,60,0.45)' : 'rgba(255,60,60,0.3)'), o.x, o.y);
+      }
+      const detail = view.showThreats || at(e, view.inspect) || at(e, view.hover) || eff.hits.some((h) => focused(h.unit)) || targetTiles.some((t) => at(t, view.inspect) || at(t, view.hover));
+      if (!detail) continue;
+      let last = center(e);
+      for (const t of eff.tiles) {
+        const c = center(t);
+        pixelLine(ctx, last.x, last.y, c.x, c.y, 'rgba(255,90,90,0.85)', tick % 4);
+        last = c;
+      }
+      if (eff.fizzle) {
+        const c = center(eff.fizzle);
+        drawIcon(ctx, 'fizzle', '#7fd6ff', c.x, c.y);
+      }
+      for (const h of eff.hits) {
+        const c = center(h.unit);
+        drawNumber(ctx, h.damage, c.x, c.y - 38, '#ff5a5a');
       }
     }
   }
 
-  for (const u of s.units) drawPips(ctx, u);
+  // Health pips only where they say something: damaged or corrupted units, and whatever is in focus.
+  for (const u of s.units) {
+    if (u.hp < u.maxHp || u.corruption > 0 || u.shielded || focused(u)) drawPips(ctx, u);
+  }
 
   // Action preview: arrows, damage, deaths.
   if (view.preview) {

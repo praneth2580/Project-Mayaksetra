@@ -40,6 +40,7 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
   const [undo, setUndo] = useState([]);
   const [playback, setPlayback] = useState(null); // { frames, i }
   const [showLog, setShowLog] = useState(false);
+  const [showThreats, setShowThreats] = useState(false);
   const timer = useRef(null);
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -63,10 +64,12 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
       afgTargets: afgTiles,
       selectedPos: selected ? { col: selected.col, row: selected.row } : null,
       hover,
+      inspect,
+      showThreats,
       preview,
       done: new Set(shown.units.filter((u) => u.side === 'clone' && isDone(u)).map((u) => u.uid)),
     }),
-    [moves, skillTiles, afgTiles, selected, hover, preview, shown],
+    [moves, skillTiles, afgTiles, selected, hover, inspect, showThreats, preview, shown],
   );
 
   function commit(next, { undoable }) {
@@ -232,6 +235,9 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
               {MUTATIONS[m].name}
             </span>
           ))}
+          <button className={`btn btn--small ${showThreats ? 'btn--on' : ''}`} onClick={() => setShowThreats(!showThreats)}>
+            Threats
+          </button>
           <button className="btn btn--small" onClick={() => setShowLog(true)}>
             Log
           </button>
