@@ -1,0 +1,276 @@
+// Campaign state between missions: ore, the Planet Wound, the company quota,
+// the roster of templates, story flags, and the planet's learned mutations.
+import { MEDBAY_MISSIONS, MISSIONS_PER_ACT, QUOTA_ACT1, QUOTA_MISSED_FUEL_PENALTY, START_ORE } from './constants.js';
+import { MUTATIONS } from './data/mutations.js';
+import { PEOPLE, STARTING_ROSTER } from './data/people.js';
+import { MISSIONS } from './data/missions/act1.js';
+import { createMission, objectiveProgress } from './engine/turn.js';
+
+const SAVE_KEY = 'mayaksetra.campaign.v1';
+
+export function createCampaign() {
+  return {
+    version: 1,
+    act: 1,
+    available: ['a1m1'],
+    completed: [],
+    ore: START_ORE,
+    wound: 0,
+    quota: { target: QUOTA_ACT1, delivered: 0 },
+    roster: Object.fromEntries(STARTING_ROSTER.map((id) => [id, newRecord()])),
+    lostTemplates: [],
+    flags: {},
+    fragments: [],
+    mutations: [],
+    stats: { pushes: 0, pulls: 0, shiftKills: 0, chasmKills: 0, fieldKills: 0, spawnCancels: 0, actions: {} },
+    planetNotes: [],
+    actComplete: false,
+  };
+}
+
+const newRecord = () => ({ status: 'ready', medbay: 0, deaths: 0, memories: [] });
+
+// ---------- Save / load ----------
+
+export function saveCampaign(c) {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(c));
+  } catch {
+    /* storage unavailable: the campaign just isn't saved */
+  }
+}
+
+export function loadCampaign() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearSave() {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+// ---------- Company and fuel ----------
+
+export function quotaOnTrack(c) {
+  const expected = Math.ceil((c.quota.target * c.completed.length) / MISSIONS_PER_ACT);
+  return c.quota.delivered >= expected;
+}
+
+export function fuelFor(c, missionId) {
+  const m = MISSIONS[missionId];
+  return Math.max(2, m.fuel - (quotaOnTrack(c) ? 0 : QUOTA_MISSED_FUEL_PENALTY));
+}
+
+export function deliverOre(c, amount) {
+  const n = Math.max(0, Math.min(amount, c.ore));
+  return { ...c, ore: c.ore - n, quota: { ...c.quota, delivered: c.quota.delivered + n } };
+}
+
+// ---------- Roster ----------
+
+export const readyPeople = (c) => Object.keys(c.roster).filter((id) => c.roster[id].status === 'ready');
+
+export function reprint(c, personId) {
+  const rec = c.roster[personId];
+  const cost = PEOPLE[personId].reprint;
+  if (!rec || rec.status !== 'dead' || c.ore < cost || c.lostTemplates.includes(personId)) return c;
+  return { ...c, ore: c.ore - cost, roster: { ...c.roster, [personId]: { ...rec, status: 'ready' } } };
+}
+
+// Soft-lock guard: with nobody ready and no ore, the Consortium prints the
+// cheapest dead clone on credit, raising the quota.
+export function needsEmergencyPrint(c) {
+  if (readyPeople(c).length) return false;
+  const dead = Object.keys(c.roster).filter((id) => c.roster[id].status === 'dead' && !c.lostTemplates.includes(id));
+  return dead.length > 0 && dead.every((id) => PEOPLE[id].reprint > c.ore);
+}
+
+export function emergencyPrint(c) {
+  const dead = Object.keys(c.roster)
+    .filter((id) => c.roster[id].status === 'dead' && !c.lostTemplates.includes(id))
+    .sort((a, b) => PEOPLE[a].reprint - PEOPLE[b].reprint);
+  if (!dead.length) return c;
+  const id = dead[0];
+  return {
+    ...c,
+    roster: { ...c.roster, [id]: { ...c.roster[id], status: 'ready' } },
+    quota: { ...c.quota, target: c.quota.target + PEOPLE[id].reprint },
+  };
+}
+
+export function favouriteClone(c) {
+  const entries = Object.entries(c.stats.actions);
+  if (!entries.length) return null;
+  return entries.sort((a, b) => b[1] - a[1])[0][0];
+}
+
+// ---------- The planet learns ----------
+
+export function planetLearns(c) {
+  const totalActions = Object.values(c.stats.actions).reduce((a, b) => a + b, 0);
+  let best = null;
+  for (const [id, m] of Object.entries(MUTATIONS)) {
+    if (c.mutations.includes(id)) continue;
+    let value;
+    if (m.stat === 'favourite') {
+      const fav = favouriteClone(c);
+      value = fav && totalActions ? (c.stats.actions[fav] / totalActions) * 6 : 0;
+    } else {
+      value = (c.stats[m.stat] ?? 0) * m.weight;
+    }
+    if (value > 0 && (!best || value > best.value)) best = { id, value };
+  }
+  if (!best) return { campaign: c, learned: null };
+  return {
+    campaign: { ...c, mutations: [...c.mutations, best.id], planetNotes: [...c.planetNotes, best.id] },
+    learned: best.id,
+  };
+}
+
+// ---------- Missions ----------
+
+export function startMission(c, missionId, squad) {
+  return createMission(MISSIONS[missionId], {
+    squad,
+    fuel: fuelFor(c, missionId),
+    mutations: c.mutations,
+    wound: c.wound,
+    favourite: favouriteClone(c),
+    flags: c.flags,
+  });
+}
+
+function buildResult(c, mission, s) {
+  const prog = objectiveProgress(s);
+  const t = s.track;
+  return {
+    reason: s.over?.reason,
+    success: s.over?.reason !== 'squadLost' && prog.done,
+    squadLost: s.over?.reason === 'squadLost',
+    rescued: t.rescued,
+    killed: t.killed,
+    lost: t.lost,
+    recovered: t.recovered,
+    deaths: t.deaths,
+    hollowed: t.hollowed,
+    oreMined: t.oreMined,
+    veinsMined: t.wound,
+    cloneDamaged: t.cloneDamaged,
+    shiftKills: t.shiftKills,
+    turn: s.turn,
+    alive: (objId) => s.units.some((u) => u.objId === objId),
+    flags: c.flags,
+  };
+}
+
+// Apply a finished mission to the campaign. Returns the new campaign and a report for the debrief.
+export function finishMission(c, missionId, s) {
+  const mission = MISSIONS[missionId];
+  const r = buildResult(c, mission, s);
+  const outcome = mission.outcomes.find((o) => o.when(r)) ?? mission.outcomes[mission.outcomes.length - 1];
+  const fx = outcome.effects ?? {};
+
+  const bonuses = (mission.bonus ?? []).map((b) => ({ ...b, met: !r.squadLost && b.check(r) }));
+  let ore = c.ore + r.oreMined + (fx.ore ?? 0);
+  let wound = c.wound + r.veinsMined + (fx.wound ?? 0);
+  let delivered = c.quota.delivered + (fx.quotaCredit ?? 0);
+  for (const b of bonuses.filter((x) => x.met)) {
+    ore += b.reward?.ore ?? 0;
+    wound += b.reward?.wound ?? 0;
+  }
+  wound = Math.max(0, wound);
+
+  const roster = structuredClone(c.roster);
+  // Clones already in the Med Bay recover one mission.
+  for (const rec of Object.values(roster)) {
+    if (rec.status === 'medbay') {
+      rec.medbay -= 1;
+      if (rec.medbay <= 0) rec.status = 'ready';
+    }
+  }
+
+  const deaths = [];
+  for (const d of r.deaths) {
+    const rec = roster[d.person];
+    rec.status = 'dead';
+    rec.deaths += 1;
+    rec.memories.push(`Died in "${mission.title}" (${d.cause}). I remember the moment it happened.`);
+    deaths.push({ person: d.person, reaction: PEOPLE[d.person].onDeath });
+  }
+  for (const p of r.hollowed) {
+    const rec = roster[p];
+    rec.status = 'dead';
+    rec.deaths += 1;
+    rec.memories.push(`Lost to the fog in "${mission.title}". I remember becoming something else.`);
+    deaths.push({ person: p, reaction: PEOPLE[p].onDeath, hollowed: true });
+  }
+
+  const medbay = [];
+  for (const u of s.units.filter((x) => x.side === 'clone')) {
+    const rec = roster[u.person];
+    if (u.corruption >= 3) {
+      rec.status = 'medbay';
+      rec.medbay = MEDBAY_MISSIONS.drifted;
+    } else if (u.corruption >= 1) {
+      rec.status = 'medbay';
+      rec.medbay = MEDBAY_MISSIONS.touched;
+    }
+    if (rec.status === 'medbay') {
+      medbay.push({ person: u.person, missions: rec.medbay });
+      if (u.drift) rec.memories.push(`Drifted in "${mission.title}". The fog showed me things I can't explain.`);
+    }
+  }
+
+  const lostTemplates = [...c.lostTemplates, ...(fx.loseTemplates ?? [])];
+  const unlocked = [];
+  const rescuedPeople = r.rescued.filter((p) => PEOPLE[p]);
+  for (const p of [...(fx.unlock ?? []), ...r.recovered, ...rescuedPeople]) {
+    if (!roster[p] && !lostTemplates.includes(p)) {
+      roster[p] = newRecord();
+      unlocked.push(p);
+    }
+  }
+
+  const stats = { ...c.stats, actions: { ...c.stats.actions } };
+  for (const key of ['pushes', 'pulls', 'shiftKills', 'chasmKills', 'fieldKills', 'spawnCancels']) stats[key] += s.stats[key];
+  for (const [p, n] of Object.entries(s.stats.actions)) stats.actions[p] = (stats.actions[p] ?? 0) + n;
+
+  const next = outcome.next === 'act1_end' ? [] : [].concat(outcome.next);
+  const campaign = {
+    ...c,
+    ore,
+    wound,
+    quota: { ...c.quota, delivered },
+    roster,
+    lostTemplates,
+    flags: { ...c.flags, ...(fx.flags ?? {}) },
+    fragments: fx.fragment ? [...c.fragments, fx.fragment] : c.fragments,
+    stats,
+    completed: [...c.completed, { id: missionId, outcome: outcome.title }],
+    available: next,
+    actComplete: outcome.next === 'act1_end',
+  };
+
+  return {
+    campaign,
+    report: {
+      mission,
+      outcome,
+      result: { ...r, alive: undefined },
+      oreGained: ore - c.ore,
+      woundGained: wound - c.wound,
+      bonuses,
+      deaths,
+      medbay,
+      unlocked,
+    },
+  };
+}

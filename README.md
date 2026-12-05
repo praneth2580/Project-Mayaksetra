@@ -4,45 +4,65 @@
 
 ## Overview
 
-Māyākṣetra is a turn-based tactical strategy game set on a hazardous alien planet where reality is unstable. Players command cloned soldiers deployed via drop pods and use a powerful device called the Anchor Field Generator (AFG) to create stable zones in an otherwise chaotic environment. The goal is to complete missions such as resource extraction, rescue operations, and base sabotage while navigating shifting terrain and hostile enemies.
+Māyākṣetra is a mobile-first, turn-based tactics game. You command a squad of clones on an alien planet where reality is unstable, protected only by the small field of stable ground projected by the Anchor Field Generator (AFG). Enemy attacks and reality shifts are announced a turn ahead, so every turn is a readable puzzle: push enemies into collapsing ground, cancel spawns with the field, and finish the objective before the AFG's ore fuel runs out.
 
-The game features deep tactical combat on a hexagonal 20x20 grid, environmental hazards, unit customization, and a rich sci-fi story.
+The ore you mine pays for everything, and every ore wounds the planet, which is alive and fighting back. The game has a handwritten, branching story campaign across four biomes, followed by an endless mode.
 
 ---
 
 ## Documentation
 
-The project documentation is organized into multiple detailed sections:
+The full game design is in [`docs/`](docs/):
 
-- [1. Overview](docs/1_overview.md) — Introduction, core fantasy, and gameplay loop  
-- [2. Board and Environment](docs/2_board_and_environment.md) — Map layout, terrain, and hazards  
-- [3. Units and Entities](docs/3_units_and_entities.md) — Clone soldiers, enemies, and AI behaviors  
-- [4. Combat and Skills](docs/4_combat_and_skills.md) — Tactical combat mechanics and unit abilities  
-- [5. Missions and Objectives](docs/5_missions_and_objectives.md) — Mission types, objectives, and rewards  
-- [6. Anchor Field Generator and Environment](docs/6_afg_and_environment.md) — AFG mechanics and environmental effects  
-- [7. Gameplay Mechanics](docs/7_gameplay_mechanics.md) — Turn structure, movement, and resource management  
-- [8. UI and Controls](docs/8_ui_and_controls.md) — User interface design and player controls  
-- [9. Story and Lore](docs/9_story_and_lore.md) — Worldbuilding, factions, and narrative arcs  
-- [10. Tech Stack and Deployment](docs/10_tech_stack_and_deployment.md) — Technologies used and deployment strategy  
-- [11. Future Plans and Expansions](docs/11_future_plans_and_expansions.md) — Planned features and post-launch support  
-- [12. References and Resources](docs/12_references_and_resources.md) — Inspirations, tools, and helpful links  
+- [1. Vision](docs/01_vision.md): pitch, design pillars, inspirations, platform
+- [2. Core Rules](docs/02_core_rules.md): the board, AFG and field, turn order, combat, shifts, corruption, collapse
+- [3. Clones](docs/03_clones.md): classes, the people you clone, kits, squad rules
+- [4. Enemies](docs/04_enemies.md): tiers, biome rosters, bosses, the Hollowed, planet adaptation
+- [5. Terrain and Biomes](docs/05_terrain_and_biomes.md): tiles and the four biomes
+- [6. Missions and Modes](docs/06_missions_and_modes.md): mission types, scripted outcomes, campaign, endless mode, data format
+- [7. Story and Campaign](docs/07_story_and_campaign.md): acts, reveals, choices, endings, cast
+- [8. Economy and Ship](docs/08_economy_and_ship.md): ore, the Planet Wound, the company quota, ship rooms
+- [9. UI and Art](docs/09_ui_and_art.md): pixel-art direction, readability, mobile UI
+- [10. Tech and Roadmap](docs/10_tech_and_roadmap.md): stack, prototype status, build phases, open questions
 
 ---
 
 ## Getting Started
 
-This project is built with React and hosted on GitHub Pages as a static web app.
+This project is built with React + Vite and hosted on GitHub Pages as a static web app.
 
 ### Running Locally
 
 1. Clone the repository  
-2. Install dependencies (`npm install` or `yarn`)  
-3. Run the development server (`npm start` or `yarn start`)  
-4. Open [http://localhost:3000](http://localhost:3000) in your browser  
+2. Install dependencies: `npm install`  
+3. Run the development server: `npm run dev`  
+4. Open [http://localhost:5173](http://localhost:5173) in your browser  
+
+`npm run build` writes a production build to `dist/`; `npm run preview` serves it locally.
+
+### Project Structure
+
+```
+src/
+  game/                 Pure game logic (no React), runnable in Node
+    hex.js                Hex math (odd-r offset coordinates)
+    constants.js          Tuning values
+    campaign.js           Ore, Planet Wound, quota, roster, outcomes, saves
+    data/                 People, enemies, terrain, mutations, missions/act1.js
+    engine/               core (effects), skills, intents, turn (AI + resolution), actions
+  render/
+    sprites.js            Hand-placed pixel art
+    board.js              Canvas board renderer
+  ui/                   React screens: Title, Ship, Dialogue, SquadSelect, MissionScreen, Debrief, ActEnd
+  App.jsx               Screen flow and save/resume
+```
+
+The game is **mobile-first**: designed for a portrait phone screen with touch controls. Campaign progress and any mission in progress are saved in the browser.
 
 ### Deployment
 
-- The app is automatically deployed to GitHub Pages via GitHub Actions on push to the main branch.
+- The app is automatically deployed to GitHub Pages via GitHub Actions (`.github/workflows/deploy.yml`) on push to the main branch.
+- One-time setup: in the repo's **Settings → Pages**, set **Source** to **GitHub Actions**.
 
 ---
 

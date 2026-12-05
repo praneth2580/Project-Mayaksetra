@@ -1,0 +1,79 @@
+// Player actions during the player phase, plus outcome previews.
+import { neighbors } from '../hex.js';
+import { afgOf, fieldActive, inBounds, nameOf, posToIdx, reachable, terrainAt, unitAt, unitById } from './core.js';
+import { SKILLS, skillsFor } from './skills.js';
+import { checkOver } from './turn.js';
+
+export function moveTargets(s, unit) {
+  if (unit.side !== 'clone' || unit.moved || s.phase !== 'player') return new Map();
+  return reachable(s, unit, unit.move);
+}
+
+export function skillTargets(s, unit, skillId) {
+  if (unit.side !== 'clone' || unit.acted || s.phase !== 'player') return [];
+  if (!skillsFor(unit).includes(skillId)) return [];
+  return SKILLS[skillId].targets(s, unit);
+}
+
+export function afgTargets(s) {
+  if (s.afgMoved || !fieldActive(s) || s.phase !== 'player') return [];
+  return neighbors(afgOf(s)).filter((p) => inBounds(s, p) && !unitAt(s, p) && !terrainAt(s, p).blocks && !terrainAt(s, p).chasm);
+}
+
+const has = (list, p) => list.some((t) => t.col === p.col && t.row === p.row);
+
+// Each action returns a new state, or null if the action isn't allowed.
+export function applyAction(state, action) {
+  const s = structuredClone(state);
+  if (s.phase !== 'player') return null;
+
+  if (action.type === 'move') {
+    const unit = unitById(s, action.uid);
+    if (!unit || !moveTargets(s, unit).has(posToIdx(s, action.to))) return null;
+    unit.col = action.to.col;
+    unit.row = action.to.row;
+    unit.moved = true;
+    const t = terrainAt(s, unit);
+    if (t.damage) {
+      unit.hp -= t.damage;
+      if (unit.hp <= 0) {
+        unit.hp = 1; // can't walk to your own death; sludge leaves you at 1 HP
+      }
+    }
+  } else if (action.type === 'skill') {
+    const unit = unitById(s, action.uid);
+    if (!unit || !has(skillTargets(s, unit, action.skill), action.target)) return null;
+    SKILLS[action.skill].apply(s, unit, action.target);
+    unit.acted = true;
+    if (unit.person) s.stats.actions[unit.person] = (s.stats.actions[unit.person] ?? 0) + 1;
+  } else if (action.type === 'afg') {
+    if (!has(afgTargets(s), action.to)) return null;
+    const afg = afgOf(s);
+    afg.col = action.to.col;
+    afg.row = action.to.row;
+    s.afgMoved = true;
+  } else {
+    return null;
+  }
+
+  checkOver(s);
+  return s;
+}
+
+// Simulate an action and describe what changes: moves, damage, deaths.
+export function previewAction(state, action) {
+  const after = applyAction(state, action);
+  if (!after) return null;
+  const changes = [];
+  for (const before of state.units) {
+    const now = after.units.find((u) => u.uid === before.uid);
+    if (!now) {
+      changes.push({ uid: before.uid, from: before, died: true, label: nameOf(before) });
+      continue;
+    }
+    if (now.col !== before.col || now.row !== before.row) changes.push({ uid: before.uid, from: before, to: now, moved: true });
+    if (now.hp < before.hp) changes.push({ uid: before.uid, at: now, damage: before.hp - now.hp, dies: now.hp <= 0 });
+    if (now.hp > before.hp) changes.push({ uid: before.uid, at: now, heal: now.hp - before.hp });
+  }
+  return { after, changes };
+}

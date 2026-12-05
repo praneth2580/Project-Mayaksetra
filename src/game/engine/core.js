@@ -1,0 +1,246 @@
+// Board queries and the basic effects every rule is built from:
+// damage, death, push/pull and plain movement.
+import { BUMP_DAMAGE, FALLEN_REFUND_RATE, FIELD_RADIUS } from '../constants.js';
+import { ENEMIES } from '../data/enemies.js';
+import { PEOPLE } from '../data/people.js';
+import { TERRAIN } from '../data/terrain.js';
+import { distance, neighbors, samePos, step } from '../hex.js';
+
+// ---------- Board queries ----------
+
+export const inBounds = (s, p) => p.col >= 0 && p.row >= 0 && p.col < s.w && p.row < s.h;
+export const tileAt = (s, p) => s.tiles[p.row * s.w + p.col];
+export const terrainAt = (s, p) => TERRAIN[tileAt(s, p).t];
+export const unitAt = (s, p) => s.units.find((u) => u.col === p.col && u.row === p.row);
+export const unitById = (s, uid) => s.units.find((u) => u.uid === uid);
+export const afgOf = (s) => s.units.find((u) => u.side === 'afg');
+export const clonesOf = (s) => s.units.filter((u) => u.side === 'clone');
+export const enemiesOf = (s) => s.units.filter((u) => u.side === 'enemy');
+
+export function fieldActive(s) {
+  const afg = afgOf(s);
+  return Boolean(afg && !s.collapsed && afg.hp > 0);
+}
+
+// Inside the field: no shifts, no spawns, no distortion powers.
+export function inField(s, p) {
+  if (!fieldActive(s)) return false;
+  return distance(afgOf(s), p) <= FIELD_RADIUS;
+}
+
+// Stabilised against shifts and spawns: in the field or next to an Anchor Pylon.
+export function isStabilised(s, p) {
+  if (inField(s, p)) return true;
+  return s.units.some((u) => u.kind === 'pylon' && distance(u, p) <= 1);
+}
+
+export function blocksMovement(s, p) {
+  if (!inBounds(s, p)) return true;
+  return Boolean(terrainAt(s, p).blocks);
+}
+
+export const hasMutation = (s, id) => s.mutations.includes(id);
+
+export function isFlying(u) {
+  return Boolean(u.flying);
+}
+
+export function log(s, text) {
+  s.log.push({ turn: s.turn, text });
+}
+
+// ---------- Damage and death ----------
+
+export function damage(s, unit, amount, cause = 'attack') {
+  if (!unit || unit.hp <= 0) return;
+  if (unit.shielded) {
+    unit.shielded = false;
+    log(s, `${nameOf(unit)}'s shield absorbs the hit.`);
+    return;
+  }
+  let dmg = amount;
+  if (unit.braced) dmg -= 1;
+  if (unit.armor) dmg -= unit.armor;
+  if (unit.side === 'enemy' && hasMutation(s, 'fieldHardened') && inField(s, unit)) dmg -= 1;
+  if (dmg <= 0) return;
+
+  unit.hp -= dmg;
+  unit.disoriented = true;
+  log(s, `${nameOf(unit)} takes ${dmg} damage${cause === 'attack' ? '' : ` (${cause})`}.`);
+  if (unit.side === 'clone') s.track.cloneDamaged = true;
+  if (unit.hp <= 0) kill(s, unit, cause);
+}
+
+export function kill(s, unit, cause) {
+  if (unit.side === 'afg') {
+    unit.hp = 0;
+    if (!s.collapsed) {
+      s.collapsed = true;
+      s.rebuild = 0;
+      log(s, 'The AFG is destroyed. The field collapses!');
+    }
+    return;
+  }
+
+  const wasInField = inField(s, unit);
+  s.units = s.units.filter((u) => u !== unit);
+
+  if (unit.side === 'clone') {
+    const person = PEOPLE[unit.person];
+    s.deposits.push({ col: unit.col, row: unit.row, kind: 'fallen', person: unit.person, value: Math.floor(person.reprint * FALLEN_REFUND_RATE) });
+    s.track.deaths.push({ person: unit.person, cause });
+    log(s, `${person.name} is dead (${cause}).`);
+    return;
+  }
+
+  if (unit.side === 'enemy') {
+    if (unit.objId) s.track.killed.push(unit.objId);
+    if (unit.recoverable && unit.person) {
+      if (cause === 'chasm' || terrainAt(s, unit).chasm) log(s, `${nameOf(unit)}'s remains are lost to the chasm.`);
+      else s.deposits.push({ col: unit.col, row: unit.row, kind: 'remains', person: unit.person });
+    }
+    if (cause === 'shift') s.stats.shiftKills += 1;
+    if (cause === 'chasm') s.stats.chasmKills += 1;
+    if (cause === 'shift' || cause === 'chasm') s.track.shiftKills += 1;
+    if (wasInField) s.stats.fieldKills += 1;
+    log(s, `${nameOf(unit)} destroyed.`);
+    if (ENEMIES[unit.kind]?.shatters) {
+      log(s, 'The Shardback shatters!');
+      for (const n of neighbors(unit)) damage(s, unitAt(s, n), 1, 'shatter');
+    }
+    return;
+  }
+
+  if (unit.objId) s.track.lost.push(unit.objId);
+  log(s, `${nameOf(unit)} destroyed.`);
+}
+
+export function nameOf(unit) {
+  if (unit.side === 'clone') return PEOPLE[unit.person].name;
+  if (unit.side === 'afg') return 'AFG';
+  if (unit.kind === 'hollowed' && unit.person) return `Hollowed ${PEOPLE[unit.person]?.name ?? ''}`.trim();
+  return unit.name ?? ENEMIES[unit.kind]?.name ?? unit.kind;
+}
+
+// ---------- Displacement ----------
+
+export function isPushable(s, unit) {
+  if (unit.side === 'afg' || unit.unpushable || unit.static) return false;
+  if (unit.side === 'clone' && PEOPLE[unit.person].passive === 'unpushable') return false;
+  return true;
+}
+
+// Push a unit up to `dist` tiles in `dir`. Obstacles, map edges and other units
+// stop it and deal bump damage; chasms swallow ground units.
+export function push(s, unit, dir, dist = 1, by = null) {
+  if (!unit || !isPushable(s, unit)) return;
+  if (unit.side === 'enemy' && hasMutation(s, 'rootedClaws') && !unit.rootedUsed) {
+    unit.rootedUsed = true;
+    log(s, `${nameOf(unit)} digs in its rooted claws.`);
+    return;
+  }
+  if (by?.side === 'clone' && unit.side === 'enemy') s.stats.pushes += 1;
+  unit.disoriented = true;
+
+  for (let i = 0; i < dist; i++) {
+    const next = step(unit, dir);
+    if (!inBounds(s, next) || terrainAt(s, next).blocks) {
+      if (inBounds(s, next) && tileAt(s, next).t === 'spire') {
+        tileAt(s, next).t = 'ground';
+        log(s, 'A crystal spire shatters.');
+      }
+      damage(s, unit, BUMP_DAMAGE, 'bump');
+      return;
+    }
+    const other = unitAt(s, next);
+    if (other) {
+      damage(s, unit, BUMP_DAMAGE, 'bump');
+      damage(s, other, BUMP_DAMAGE, 'bump');
+      return;
+    }
+    if (terrainAt(s, next).chasm && !isFlying(unit)) {
+      if (unit.side === 'enemy' && hasMutation(s, 'sureFooted') && !unit.clung) {
+        unit.clung = true;
+        log(s, `${nameOf(unit)} clings to the chasm's edge.`);
+        return;
+      }
+      unit.col = next.col;
+      unit.row = next.row;
+      log(s, `${nameOf(unit)} falls into a chasm.`);
+      kill(s, unit, 'chasm');
+      return;
+    }
+    unit.col = next.col;
+    unit.row = next.row;
+    if (terrainAt(s, next).damage) damage(s, unit, terrainAt(s, next).damage, 'sludge');
+    if (unit.hp <= 0) return;
+  }
+}
+
+// Pull a unit along `dir` (toward the puller) until it is adjacent to `anchor` or blocked.
+export function pull(s, unit, dir, anchor, by = null) {
+  if (!unit || !isPushable(s, unit)) return;
+  const dist = distance(unit, anchor) - 1;
+  if (dist <= 0) return;
+  if (by?.side === 'clone' && unit.side === 'enemy') {
+    s.stats.pulls += 1;
+    if (hasMutation(s, 'barbed')) damage(s, by, 1, 'barbs');
+  }
+  push(s, unit, dir, dist, null);
+}
+
+// Voluntary movement: no bump effects, just end-of-move hazards.
+export function moveUnit(s, unit, to) {
+  unit.col = to.col;
+  unit.row = to.row;
+  const t = terrainAt(s, to);
+  if (t.chasm && !isFlying(unit)) kill(s, unit, 'chasm');
+  else if (t.damage) damage(s, unit, t.damage, 'sludge');
+}
+
+export function swapUnits(a, b) {
+  const pos = { col: a.col, row: a.row };
+  a.col = b.col;
+  a.row = b.row;
+  b.col = pos.col;
+  b.row = pos.row;
+}
+
+// ---------- Pathfinding ----------
+
+// Movement costs for a unit: Map of tile index -> cost, for tiles it can end on.
+export function reachable(s, unit, maxCost) {
+  const surefoot = unit.side === 'clone' && PEOPLE[unit.person].passive === 'surefoot';
+  const startIdx = unit.row * s.w + unit.col;
+  const best = new Map([[startIdx, 0]]);
+  const queue = [{ col: unit.col, row: unit.row, cost: 0 }];
+
+  while (queue.length) {
+    queue.sort((a, b) => a.cost - b.cost);
+    const cur = queue.shift();
+    for (const n of neighbors(cur)) {
+      if (!inBounds(s, n)) continue;
+      const t = terrainAt(s, n);
+      if (t.blocks || (t.chasm && !isFlying(unit))) continue;
+      const occupant = unitAt(s, n);
+      if (occupant && occupant.side !== unit.side) continue;
+      const cost = cur.cost + (t.cost === 2 && !surefoot ? 2 : 1);
+      if (cost > maxCost) continue;
+      const idx = n.row * s.w + n.col;
+      if (best.has(idx) && best.get(idx) <= cost) continue;
+      best.set(idx, cost);
+      queue.push({ col: n.col, row: n.row, cost });
+    }
+  }
+
+  best.delete(startIdx);
+  for (const idx of [...best.keys()]) {
+    const p = { col: idx % s.w, row: Math.floor(idx / s.w) };
+    if (unitAt(s, p)) best.delete(idx);
+  }
+  return best;
+}
+
+export const idxToPos = (s, idx) => ({ col: idx % s.w, row: Math.floor(idx / s.w) });
+export const posToIdx = (s, p) => p.row * s.w + p.col;
+export { samePos };

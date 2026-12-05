@@ -1,0 +1,129 @@
+import { useEffect, useState } from 'react';
+import { clearSave, createCampaign, deliverOre, finishMission, loadCampaign, planetLearns, saveCampaign, startMission } from './game/campaign.js';
+import { ACT1_INTRO, MISSIONS } from './game/data/missions/act1.js';
+import { MUTATIONS } from './game/data/mutations.js';
+import ActEnd from './ui/ActEnd.jsx';
+import Debrief from './ui/Debrief.jsx';
+import Dialogue from './ui/Dialogue.jsx';
+import MissionScreen from './ui/MissionScreen.jsx';
+import Ship from './ui/Ship.jsx';
+import SquadSelect from './ui/SquadSelect.jsx';
+import Title from './ui/Title.jsx';
+
+const SESSION_KEY = 'mayaksetra.session.v1';
+
+function loadSession() {
+  try {
+    return JSON.parse(localStorage.getItem(SESSION_KEY));
+  } catch {
+    return null;
+  }
+}
+
+function saveSession(session) {
+  try {
+    if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    else localStorage.removeItem(SESSION_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export default function App() {
+  const [campaign, setCampaign] = useState(() => loadCampaign());
+  const [screen, setScreen] = useState('title');
+  const [missionId, setMissionId] = useState(null);
+  const [missionState, setMissionState] = useState(null);
+  const [briefing, setBriefing] = useState(null);
+  const [report, setReport] = useState(null);
+
+  useEffect(() => {
+    if (campaign) saveCampaign(campaign);
+  }, [campaign]);
+
+  function newCampaign() {
+    clearSave();
+    saveSession(null);
+    setCampaign(createCampaign());
+    setScreen('intro');
+  }
+
+  function continueCampaign() {
+    const session = loadSession();
+    if (session?.missionId && session.state) {
+      setMissionId(session.missionId);
+      setMissionState(session.state);
+      setScreen('mission');
+    } else {
+      setScreen(campaign.actComplete ? 'actEnd' : 'ship');
+    }
+  }
+
+  function pickMission(id) {
+    const mission = MISSIONS[id];
+    let c = campaign;
+    let extra = [];
+    if (mission.adaptBefore && !(c.adapted ?? []).includes(id)) {
+      const res = planetLearns(c);
+      c = { ...res.campaign, adapted: [...(c.adapted ?? []), id] };
+      if (res.learned) {
+        const m = MUTATIONS[res.learned];
+        extra = [['VEDA', `Planet's Memory updated. ${m.name}: ${m.text}`]];
+      }
+      setCampaign(c);
+    }
+    setMissionId(id);
+    setBriefing([...mission.briefing, ...extra]);
+    setScreen('briefing');
+  }
+
+  function launch(squad) {
+    const state = startMission(campaign, missionId, squad);
+    setMissionState(state);
+    saveSession({ missionId, state });
+    setScreen('mission');
+  }
+
+  function updateMission(state) {
+    setMissionState(state);
+    saveSession({ missionId, state });
+  }
+
+  function finish(state) {
+    const res = finishMission(campaign, missionId, state);
+    setCampaign(res.campaign);
+    setReport(res.report);
+    saveSession(null);
+    setScreen('debrief');
+  }
+
+  function deliver(amount) {
+    const c = deliverOre(campaign, amount);
+    setCampaign(c);
+    setScreen(c.actComplete ? 'actEnd' : 'ship');
+  }
+
+  if (screen === 'title' || !campaign) {
+    return <Title hasSave={Boolean(campaign)} onContinue={continueCampaign} onNew={newCampaign} />;
+  }
+  if (screen === 'intro') {
+    return <Dialogue title="Act 1: Crystal Flats" subtitle="A routine mining job" lines={ACT1_INTRO} onDone={() => setScreen('ship')} doneLabel="Board the Dhruva" />;
+  }
+  if (screen === 'ship') {
+    return <Ship campaign={campaign} onChange={setCampaign} onPickMission={pickMission} onActEnd={() => setScreen('actEnd')} />;
+  }
+  if (screen === 'briefing') {
+    const m = MISSIONS[missionId];
+    return <Dialogue key={missionId} title={m.title} subtitle={`${m.location} · ${m.type}`} lines={briefing} onDone={() => setScreen('squad')} doneLabel="Choose squad" />;
+  }
+  if (screen === 'squad') {
+    return <SquadSelect campaign={campaign} mission={MISSIONS[missionId]} onLaunch={launch} onBack={() => setScreen('ship')} />;
+  }
+  if (screen === 'mission') {
+    return <MissionScreen key={missionId} mission={MISSIONS[missionId]} state={missionState} onChange={updateMission} onFinish={finish} />;
+  }
+  if (screen === 'debrief') {
+    return <Debrief campaign={campaign} report={report} onDeliver={deliver} />;
+  }
+  return <ActEnd campaign={campaign} onShip={() => setScreen('ship')} onNew={newCampaign} />;
+}

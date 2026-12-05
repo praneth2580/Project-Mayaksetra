@@ -1,0 +1,53 @@
+# 10. Tech and Roadmap
+
+## Tech stack
+
+| Area | Choice |
+|---|---|
+| **App** | React + Vite. Static site on GitHub Pages, deployed by GitHub Actions on push to `main` |
+| **Game logic** | Pure JavaScript modules in `src/game/`. A reducer with no React inside, so the rules can be tested on their own |
+| **Rendering** | Pixel-art Canvas renderer (`src/render/`), scaled up with crisp edges |
+| **Content** | Missions, clones and enemies as data files (see [Missions](06_missions_and_modes.md#mission-data-format)) |
+| **Saves** | Local storage / IndexedDB. Optional cloud saves later |
+| **Platform** | Mobile-first, installable to the home screen (web app manifest) |
+
+## Current prototype vs. this design
+
+**Status (2026-12-05): Act 1 is built and playable.** It includes the rules engine, the 9 people available in Act 1, the Crystal Flats enemies and boss, 12 handwritten missions with branching outcomes, the minimal ship (Bridge, Clones, Med Bay, Comms, Planet), the company quota, the Planet Wound, adaptation, and the pixel-art Canvas renderer. The first prototype, built **before** this redesign, looked like this:
+
+| Prototype now | This design |
+|---|---|
+| 20×20 board | 7×7 to 10×10, handwritten per mission |
+| 5×5 square field you move by spending power | Physical AFG, radius-2 hex field, moves 1 tile per turn, runs on ore fuel |
+| Random, unannounced shifts | Shifts forecast a turn ahead, 5 types |
+| Clones lose HP in the fog | Corruption stages, no flat damage |
+| No enemies or skills | Telegraphed enemies, displacement skills |
+| SVG vector art | Pixel-art Canvas |
+
+## Roadmap
+
+### Phase 1: core rules prototype
+- Small board, physical AFG and radius-2 field, the turn order, telegraphed attacks, forecast shifts.
+- The four starting clones' kits; Crystal Flats enemies (Stalk Beast, Void Leech, Shardback, Rift Spitter).
+- Previews, and undo for moves.
+- **Goal:** answer "Is a single turn fun?"
+
+### Phase 2: Act 1 vertical slice
+- The mission data format and engine, and **all Act 1 missions handwritten** with their branches.
+- Fuel, mining, the Planet Wound, corruption, field collapse.
+- A minimal ship: Bridge, Cloning Bay, Med Bay, Comms Deck.
+- Pixel-art Crystal Flats tileset and sprites.
+- **Goal:** answer "Is the campaign loop fun?"
+
+### Phase 3: full campaign
+- Acts 2–4 and the finale, the remaining ship rooms, adaptation, and the endings system.
+
+### Phase 4: endless mode
+- Mission generation mixed with handpicked missions.
+
+## Open questions
+
+- **"10 missions per act":** read as 10 *played* per act, with more written for branches. Not yet confirmed.
+- **Numbers to tune in playtesting:** fuel per mission, reprint costs, fallen-deposit refund, quota sizes, Med Bay durations, Planet Wound thresholds.
+- **Hyperactive enemies:** exactly what "shorter warnings" means during field collapse.
+- **The final list of core endings.**
