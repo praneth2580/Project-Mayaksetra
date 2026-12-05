@@ -454,7 +454,7 @@ p {
 }
 
 .rail {
-  width: 66px;
+  width: 82px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -465,19 +465,19 @@ p {
   overflow-y: auto;
 }
 
-/* One card per mech: portrait, health segments, move/action icons, status. */
+/* One card per mech: portrait on the left, a vertical health bar on the right,
+   then one row of symbols in priority order. */
 .mcard {
-  position: relative;
   font-family: var(--font-pixel);
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   color: var(--text);
   background: var(--panel-2);
   border: 2px solid var(--line);
-  padding: 4px 2px 3px;
+  padding: 4px 4px 3px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 2px;
+  align-items: stretch;
+  gap: 3px;
   cursor: pointer;
   touch-action: manipulation;
   -webkit-touch-callout: none;
@@ -486,7 +486,7 @@ p {
   border-color: var(--accent);
   background: #17243a;
 }
-.mcard--done img {
+.mcard--done .mcard__body img {
   opacity: 0.55;
 }
 .mcard--afg {
@@ -498,31 +498,31 @@ p {
 .mcard.is-disabled {
   opacity: 0.55;
 }
+.mcard__body {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 30px;
+}
 .mcard__row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 3px;
+  min-height: 11px;
   line-height: 1;
 }
-.mcard__status {
-  gap: 2px;
-  font-size: 0.65rem;
+.sym-num {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
 }
-.badge {
-  position: absolute;
-  top: 2px;
-  padding: 1px;
-}
-.badge--danger {
-  left: 2px;
+.sym-danger {
   color: #fff;
   background: var(--danger);
+  padding: 1px;
   animation: blink 0.9s steps(1) infinite;
-}
-.badge--done {
-  right: 2px;
-  color: #08121a;
-  background: var(--ok);
 }
 @keyframes blink {
   50% {
@@ -586,6 +586,17 @@ p {
 .pips--sm i {
   width: 4px;
   height: 5px;
+}
+.pips--vertical {
+  flex-direction: column-reverse;
+  gap: 1px;
+  padding: 1px;
+  background: #0f0d1c;
+  border: 1px solid var(--line);
+}
+.pips--vertical i {
+  width: 6px;
+  height: 4px;
 }
 .glyphs {
   display: inline-flex;

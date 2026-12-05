@@ -220,33 +220,44 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
   return (
     <div className="screen mission">
       <aside className="rail">
-        {clones.map((u) => (
-          <HoldButton
-            key={u.uid}
-            className={`mcard ${u.uid === selectedUid ? 'mcard--on' : ''} ${isDone(u) ? 'mcard--done' : ''}`}
-            onTap={() => selectClone(u.uid)}
-            onHold={() => setDetails(cloneDetails(u, shown))}
-            aria-label={PEOPLE[u.person].name}
-          >
-            {targeted.has(u.uid) && <Icon name="danger" size={10} className="badge badge--danger" title="An enemy is aiming at this mech" />}
-            {isDone(u) && <Icon name="check" size={10} className="badge badge--done" title="Turn done" />}
-            <PersonSprite person={u.person} scale={1.25} />
-            <Pips value={u.hp} max={u.maxHp} size="sm" />
-            <span className="mcard__row">
-              <Icon name="boot" size={10} className={u.moved ? 'off' : 'on'} title={u.moved ? 'Moved' : 'Can move'} />
-              <Icon name="bolt" size={10} className={u.acted ? 'off' : 'on'} title={u.acted ? 'Acted' : 'Can act'} />
-            </span>
-            {(u.corruption > 0 || u.shielded || u.braced || !inField(shown, u)) && (
-              <span className="mcard__row mcard__status">
-                {u.corruption > 0 && <Icon name="diamond" size={8} className="tone-purple" title={`Corruption ${u.corruption}`} />}
-                {u.corruption > 1 && <span className="tone-purple">{u.corruption}</span>}
-                {!inField(shown, u) && <Icon name="fog" size={8} className="tone-purple" title="In the fog" />}
-                {u.shielded && <Icon name="shield" size={8} className="tone-cyan" title="Shielded" />}
-                {u.braced && <Icon name="shield" size={8} className="tone-plain" title="Braced" />}
+        {clones.map((u) => {
+          const fog = !inField(shown, u);
+          return (
+            <HoldButton
+              key={u.uid}
+              className={`mcard ${u.uid === selectedUid ? 'mcard--on' : ''} ${isDone(u) ? 'mcard--done' : ''}`}
+              onTap={() => selectClone(u.uid)}
+              onHold={() => setDetails(cloneDetails(u, shown))}
+              aria-label={PEOPLE[u.person].name}
+            >
+              <span className="mcard__body">
+                <PersonSprite person={u.person} scale={1.25} />
+                <Pips value={u.hp} max={u.maxHp} size="sm" vertical />
               </span>
-            )}
-          </HoldButton>
-        ))}
+              {/* Most important first: danger, then lasting statuses, then what's left this turn. */}
+              <span className="mcard__row">
+                {targeted.has(u.uid) && <Icon name="danger" size={10} className="sym-danger" title="An enemy is aiming at this mech" />}
+                {u.corruption > 0 && (
+                  <span className="tone-purple sym-num" title={`Corruption ${u.corruption}/4`}>
+                    <Icon name="diamond" size={9} />
+                    {u.corruption}
+                  </span>
+                )}
+                {fog && <Icon name="fog" size={9} className="tone-purple" title="In the fog" />}
+                {u.shielded && <Icon name="shield" size={9} className="tone-cyan" title="Shielded" />}
+                {u.braced && <Icon name="shield" size={9} className="tone-plain" title="Braced" />}
+                {isDone(u) ? (
+                  <Icon name="check" size={10} className="on" title="Turn done" />
+                ) : (
+                  <>
+                    <Icon name="boot" size={9} className={u.moved ? 'off' : 'on'} title={u.moved ? 'Moved' : 'Can move'} />
+                    <Icon name="bolt" size={9} className={u.acted ? 'off' : 'on'} title={u.acted ? 'Acted' : 'Can act'} />
+                  </>
+                )}
+              </span>
+            </HoldButton>
+          );
+        })}
         <HoldButton
           className={`mcard mcard--afg ${mode === 'afg' ? 'mcard--gold' : ''}`}
           disabled={!canMoveAFG}
@@ -264,13 +275,17 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
           }
           aria-label="Move the AFG"
         >
-          {afg && targeted.has(afg.uid) && <Icon name="danger" size={10} className="badge badge--danger" title="An enemy is aiming at the AFG" />}
-          <SpriteImg name="afg" scale={1} alt="AFG" />
-          <Pips value={afg?.hp ?? 0} max={afg?.maxHp ?? 4} tone="var(--accent)" size="sm" />
+          <span className="mcard__body">
+            <SpriteImg name="afg" scale={1} alt="AFG" />
+            <Pips value={afg?.hp ?? 0} max={afg?.maxHp ?? 4} tone="var(--accent)" size="sm" vertical />
+          </span>
           <span className="mcard__row">
-            <Icon name="fuel" size={10} className={shown.fuel <= 2 ? 'tone-red' : 'tone-gold'} title="Fuel" />
-            <span className={shown.fuel <= 2 ? 'tone-red' : ''}>{shown.fuel}</span>
-            <Icon name="move" size={10} className={canMoveAFG ? 'on' : 'off'} title={state.afgMoved ? 'Moved' : 'Can move'} />
+            {afg && targeted.has(afg.uid) && <Icon name="danger" size={10} className="sym-danger" title="An enemy is aiming at the AFG" />}
+            <span className={`sym-num ${shown.fuel <= 2 ? 'tone-red' : 'tone-gold'}`} title="Fuel">
+              <Icon name="fuel" size={9} />
+              {shown.fuel}
+            </span>
+            <Icon name="move" size={9} className={canMoveAFG ? 'on' : 'off'} title={state.afgMoved ? 'Moved' : 'Can move'} />
           </span>
         </HoldButton>
       </aside>

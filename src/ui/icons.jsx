@@ -54,11 +54,12 @@ export function Icon({ name, size = 12, className = '', title }) {
 }
 
 // Health as segments that turn yellow, then red, as they run out.
-export function Pips({ value, max, tone, size = 'md' }) {
+// vertical: a column that fills from the bottom.
+export function Pips({ value, max, tone, size = 'md', vertical = false }) {
   const ratio = max ? value / max : 0;
   const colour = tone ?? (ratio > 0.6 ? 'var(--ok)' : ratio > 0.3 ? 'var(--gold)' : 'var(--danger)');
   return (
-    <span className={`pips pips--${size}`} style={{ '--pip': colour }} aria-label={`${value} of ${max}`}>
+    <span className={`pips pips--${size} ${vertical ? 'pips--vertical' : ''}`} style={{ '--pip': colour }} aria-label={`${value} of ${max}`}>
       {Array.from({ length: max }, (_, i) => (
         <i key={i} className={i < value ? 'on' : ''} />
       ))}
