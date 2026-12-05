@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { canFullscreen, goFullscreen } from './fullscreen.js';
+import SoundToggle from './SoundToggle.jsx';
 import { useInstall } from './useInstall.js';
 
 export default function Title({ hasSave, onContinue, onNew, onReset }) {
@@ -46,6 +47,7 @@ export default function Title({ hasSave, onContinue, onNew, onReset }) {
         <button className="btn" onClick={() => setRules(true)}>
           How to play
         </button>
+        <SoundToggle className="btn" />
         {canFullscreen() && (
           <button className="btn" onClick={goFullscreen}>
             Fullscreen

@@ -48,6 +48,8 @@ const ICONS = {
   corrode: ['....x....', '...xxx...', '..xxxxx..', '..xxxxx..', '.xxx.xxx.', '.xx...xx.', '.xxx.xxx.', '..xxxxx..', '...xxx...'],
   warp: ['..xxxx...', '.x....x..', 'x..xx..x.', 'x.x..x..x', 'x.x.xx..x', 'x..x...x.', '.x...xx..', '..xxx....', '.........'],
   mend: ['.........', '....x....', '....x....', '....x....', 'xxxxxxxxx', '....x....', '....x....', '....x....', '.........'],
+  sound: ['....x....', '...xx..x.', 'xxxxx...x', 'xxxxx.x.x', 'xxxxx.x.x', 'xxxxx...x', '...xx..x.', '....x....', '.........'],
+  mute: ['....x....', '...xx....', 'xxxxx.x.x', 'xxxxx..x.', 'xxxxx.x.x', 'xxxxx....', '...xx....', '....x....', '.........'],
   eye: ['.........', '...xxx...', '.xx...xx.', 'x..xxx..x', 'x.xx.xx.x', 'x..xxx..x', '.xx...xx.', '...xxx...', '.........'],
   log: ['.xxxxxxx.', '.x.....x.', '.x.xxx.x.', '.x.....x.', '.x.xxx.x.', '.x.....x.', '.x.xx..x.', '.x.....x.', '.xxxxxxx.'],
 };

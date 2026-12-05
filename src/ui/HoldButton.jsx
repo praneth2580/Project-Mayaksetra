@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { play } from '../audio/sfx.js';
 
 const HOLD_MS = 450;
 const SLOP = 10; // px a finger may drift before the press is cancelled
@@ -21,11 +22,15 @@ export default function HoldButton({ onTap, onHold, disabled, className = '', ch
       className={`${className} ${disabled ? 'is-disabled' : ''}`}
       aria-disabled={disabled || undefined}
       onPointerDown={(e) => {
+        const el = e.currentTarget;
         held.current = false;
+        el.dataset.held = '';
         start.current = { x: e.clientX, y: e.clientY };
         clear();
         timer.current = setTimeout(() => {
           held.current = true;
+          el.dataset.held = '1'; // tells the global tap sound to skip the click that follows
+          play('hold');
           onHold?.();
         }, HOLD_MS);
       }}

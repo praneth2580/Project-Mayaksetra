@@ -10,7 +10,9 @@ import { afgOf, inField, nameOf, unitAt } from '../game/engine/core.js';
 import { intentEffect } from '../game/engine/intents.js';
 import { SKILLS, skillsFor } from '../game/engine/skills.js';
 import { endTurn, objectiveProgress } from '../game/engine/turn.js';
+import { play, playForCaption, playForLog } from '../audio/sfx.js';
 import BoardCanvas from './BoardCanvas.jsx';
+import SoundToggle from './SoundToggle.jsx';
 import { ENEMY_GLYPHS, SHIFT, SKILL_GLYPHS, SKILL_GLYPHS_II, TERRAIN_GLYPHS, TIER_SHORT } from './glyphs.js';
 import HoldButton from './HoldButton.jsx';
 import { Badge, Glyphs, Icon, Pips } from './icons.jsx';
@@ -103,6 +105,22 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  // Sounds follow the mission log: every new line that has a sound plays it.
+  const heardLog = useRef(state.log.length);
+  const shownLogLength = (playback ? playback.frames[playback.i].state : state).log.length;
+  useEffect(() => {
+    const log = (playback ? playback.frames[playback.i].state : state).log;
+    if (log.length > heardLog.current) playForLog(log.slice(heardLog.current));
+    heardLog.current = log.length;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownLogLength]);
+  useEffect(() => {
+    if (playback) playForCaption(playback.frames[playback.i].caption);
+  }, [playback]);
+  useEffect(() => {
+    if (state.over && !playback) play(state.over.reason === 'squadLost' ? 'lose' : 'win');
+  }, [state.over, playback]);
+
   const shown = playback ? playback.frames[playback.i].state : state;
   const selected = shown.units.find((u) => u.uid === selectedUid && u.side === 'clone');
   const busy = Boolean(playback) || state.phase !== 'player';
@@ -156,7 +174,10 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
     setInspect(tile);
 
     if (mode === 'afg') {
-      if (afgTiles.some((t) => samePos(t, tile))) commit(applyAction(state, { type: 'afg', to: tile }), { undoable: true });
+      if (afgTiles.some((t) => samePos(t, tile))) {
+        play('afgMove');
+        commit(applyAction(state, { type: 'afg', to: tile }), { undoable: true });
+      }
       setMode(null);
       return;
     }
@@ -172,6 +193,7 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
 
     const unit = unitAt(state, tile);
     if (unit?.side === 'clone') {
+      play('select');
       selectClone(unit.uid);
       return;
     }
@@ -180,6 +202,7 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
       return;
     }
     if (selected && moves?.has(tile.row * state.w + tile.col)) {
+      play('step');
       commit(applyAction(state, { type: 'move', uid: selected.uid, to: tile }), { undoable: true });
     }
   }
@@ -191,6 +214,7 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
       return;
     }
     if (!pending || !selected) return;
+    play('skill');
     commit(applyAction(state, { type: 'skill', uid: selected.uid, skill: mode, target: pending }), { undoable: false });
     setMode(null);
   }
@@ -382,6 +406,7 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
           >
             <Icon name="danger" size={14} />
           </HoldButton>
+          <SoundToggle />
           <HoldButton className="btn btn--small btn--icon" onTap={() => setShowLog(true)} onHold={() => setDetails({ title: 'Log', lines: ['Everything that has happened this mission, newest first.'] })} aria-label="Mission log">
             <Icon name="log" size={14} />
           </HoldButton>
@@ -424,7 +449,7 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
               Confirm
             </button>
           ) : (
-            <button className="btn btn--primary" disabled={busy} onClick={doEndTurn}>
+            <button className="btn btn--primary" data-sfx="endTurn" disabled={busy} onClick={doEndTurn}>
               End turn{idle ? ` (${idle} idle)` : ''}
             </button>
           )}

@@ -21,6 +21,7 @@ import { MUTATIONS } from '../game/data/mutations.js';
 import { CLASSES, PEOPLE } from '../game/data/people.js';
 import { SKILLS } from '../game/engine/skills.js';
 import { Icon } from './icons.jsx';
+import SoundToggle from './SoundToggle.jsx';
 import { PersonSprite } from './SpriteImg.jsx';
 
 const TABS = ['Bridge', 'Clones', 'Gene Lab', 'AFG Workshop', 'Med Bay', 'Comms', 'Planet'];
@@ -63,6 +64,7 @@ export default function Ship({ campaign, onChange, onPickMission, onActEnd, onTi
           ))}
         </nav>
         <div className="ship__menu">
+          <SoundToggle className="btn btn--small" />
           <button className="btn btn--small" onClick={onTitle}>
             Main menu
           </button>
@@ -187,7 +189,7 @@ function BuyButton({ cost, disabled, onBuy, label = 'Buy' }) {
   if (sure) {
     return (
       <span className="buy">
-        <button className="btn btn--small btn--primary" onClick={() => (setSure(false), onBuy())}>
+        <button className="btn btn--small btn--primary" data-sfx="buy" onClick={() => (setSure(false), onBuy())}>
           Spend {cost} ore?
         </button>
         <button className="btn btn--small" onClick={() => setSure(false)}>

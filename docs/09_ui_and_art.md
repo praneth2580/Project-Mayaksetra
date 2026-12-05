@@ -56,6 +56,18 @@
 - **Readable text:** pixel font for headings and buttons, a plain font for descriptions. Touch targets are at least 40px. Respects the notch areas. No page scrolling or zooming.
 - **Desktop:** the same layout, plus mouse hover details.
 
+## Sound
+
+- **Synthesised in the browser** (Web Audio API): chiptune-style blips, thuds and chimes to match the pixel art. There are no audio files, so nothing extra to download or cache offline.
+- **About 35 sounds:**
+  - **Interface:** tap, hold, select, buy, an error buzz on greyed-out buttons.
+  - **Units:** moving, the AFG moving, skills, hits, knock-into thuds, deaths, falling into chasms, shields, healing, Drifted and Hollowed.
+  - **The world:** shift rumbles, collapse, shattering spires, bombs, spawns, smothered spawns, fizzling bolts, the AFG being drained, the field going down and coming back.
+  - **Results:** mining, recovering a template, rescues, turn start, win and loss.
+- **Driven by the mission log:** every logged event with a sound plays it, so sounds follow the step-by-step turn resolution automatically.
+- **Sound on/off** in the mission top bar, on the title screen and in the ship menu; the setting is remembered.
+- Browsers only allow audio after a tap, so sound starts with the player's first touch.
+
 ## Accessibility
 
 - **Never colour alone:** every forecast and status uses an icon or a pattern as well.
