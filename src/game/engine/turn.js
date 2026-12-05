@@ -99,7 +99,7 @@ export function createMission(mission, { squad, fuel, mutations = [], wound = 0,
     favourite,
     log: [],
     stats: { pushes: 0, pulls: 0, shiftKills: 0, chasmKills: 0, fieldKills: 0, spawnCancels: 0, actions: {} },
-    track: { oreMined: 0, wound: 0, rescued: [], killed: [], lost: [], recovered: [], deaths: [], hollowed: [], cloneDamaged: false, shiftKills: 0 },
+    track: { oreMined: 0, wound: 0, rescued: [], killed: [], lost: [], recovered: [], deaths: [], hollowed: [], cloneDamaged: false, shiftKills: 0, seen: [] },
     script: { shifts: {}, spawns: {} },
   };
 
@@ -183,7 +183,9 @@ function spawnEnemy(s, kind, pos, objId) {
     static: def.static,
     intents: [],
   };
+  if (def.footprint) unit.footprint = def.footprint.map(([dc, dr]) => ({ col: pos.col + dc, row: pos.row + dr }));
   s.units.push(unit);
+  if (!s.track.seen.includes(kind)) s.track.seen.push(kind);
   return unit;
 }
 
@@ -370,13 +372,13 @@ function dodges(s, unit) {
 
 function resolveShift(s, f) {
   const unit = unitAt(s, f);
-  if (unit?.side === 'afg') return;
+  if (unit?.side === 'afg' || unit?.footprint) return;
   const tile = tileAt(s, f);
 
   if (f.type === 'warp') {
     if (isStabilised(s, f.link)) return;
     const other = unitAt(s, f.link);
-    if (other?.side === 'afg') return;
+    if (other?.side === 'afg' || other?.footprint) return;
     if (unit && !dodges(s, unit)) moveUnit(s, unit, f.link);
     if (other && !dodges(s, other)) moveUnit(s, other, f);
     return;
@@ -526,6 +528,7 @@ export function endTurn(s) {
       c.hp = Math.max(c.hp, 2);
       c.maxHp = Math.max(c.maxHp, 2);
       s.track.hollowed.push(c.person);
+      if (!s.track.seen.includes('hollowed')) s.track.seen.push('hollowed');
       log(s, `${PEOPLE[c.person].name} is lost to the fog and turns Hollowed!`);
     } else if (c.corruption >= CORRUPTION_DRIFTED && !c.drift) {
       c.drift = 'riftBlink';
@@ -556,12 +559,33 @@ export function endTurn(s) {
   if (!s.over) {
     s.turn += 1;
     enemyPhase(s);
+    if (s.collapsed) hyperactiveStrikes(s, frames);
+  }
+  if (!s.over) {
     s.phase = 'player';
     snapshot(frames, s, `Turn ${s.turn}`);
   } else {
     snapshot(frames, s, 'Mission over');
   }
   return frames;
+}
+
+// With the field down, enemies are hyperactive: they strike as soon as they have moved,
+// without announcing it first (on top of their +1 movement).
+function hyperactiveStrikes(s, frames) {
+  let struck = false;
+  for (const enemy of enemiesOf(s).sort((a, b) => a.uid - b.uid)) {
+    for (const intent of enemy.intents ?? []) {
+      if (!s.units.includes(enemy)) break;
+      executeIntent(s, enemy, intent);
+      struck = true;
+    }
+    enemy.intents = [];
+  }
+  if (!struck) return;
+  log(s, 'With the field down, enemies strike without warning!');
+  checkOver(s);
+  snapshot(frames, s, 'Hyperactive strikes');
 }
 
 // ---------- Objectives ----------

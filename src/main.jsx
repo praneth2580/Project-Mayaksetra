@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { play, unlockOnFirstGesture } from './audio/sfx.js';
+import { applySettings } from './settings.js';
 import './index.css';
 
 createRoot(document.getElementById('root')).render(
@@ -10,6 +11,7 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>,
 );
 
+applySettings();
 unlockOnFirstGesture();
 // Capture phase, so buttons inside popups that stop clicks bubbling still make a sound.
 document.addEventListener(

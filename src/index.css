@@ -41,6 +41,26 @@
   -webkit-text-size-adjust: 100%;
 }
 
+/* Text size setting */
+:root[data-text-size='large'] {
+  font-size: 17px;
+}
+:root[data-text-size='xl'] {
+  font-size: 19px;
+}
+
+/* Colourblind-friendly palette: red/green become orange/blue (shapes still differ too). */
+:root[data-palette='cb'] {
+  --sev-critical: #ff5a1f;
+  --sev-severe: #ffb000;
+  --sev-caution: #cc79a7;
+  --sev-protect: #56b4e9;
+  --sev-good: #2ad1a3;
+  --sev-resource: #f0e442;
+  --ok: #2ad1a3;
+  --danger: #ff5a1f;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -496,6 +516,41 @@ p {
 }
 .skill--upgraded b {
   color: var(--sev-good);
+}
+.tab__new {
+  color: var(--sev-critical);
+  margin-left: 4px;
+}
+.choices {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.conversation {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: var(--bg);
+  display: flex;
+  justify-content: center;
+}
+.settings {
+  max-width: 560px;
+}
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.segmented {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
 }
 .stepper {
   display: flex;

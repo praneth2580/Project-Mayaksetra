@@ -12,10 +12,24 @@ function Portrait({ speaker }) {
 }
 
 // Lines of [speaker, text], advanced by tapping.
-export default function Dialogue({ title, subtitle, lines, onDone, doneLabel = 'Continue' }) {
+// choices: optional [{ label }] shown after the last line; onChoose(index) returns reply lines.
+export default function Dialogue({ title, subtitle, lines, onDone, doneLabel = 'Continue', choices, onChoose }) {
   const [i, setI] = useState(0);
-  const [speaker, text] = lines[i];
-  const last = i === lines.length - 1;
+  const [reply, setReply] = useState(null);
+  const shown = reply ?? lines;
+  const [speaker, text] = shown[i];
+  const last = i === shown.length - 1;
+  const choosing = last && choices && !reply;
+
+  function pick(k) {
+    const r = onChoose(k);
+    if (r?.length) {
+      setReply(r);
+      setI(0);
+    } else {
+      onDone();
+    }
+  }
 
   return (
     <div className="screen dialogue" onClick={() => (last ? null : setI(i + 1))}>
@@ -36,9 +50,17 @@ export default function Dialogue({ title, subtitle, lines, onDone, doneLabel = '
       </div>
       <div className="dialogue__actions">
         <span className="muted">
-          {i + 1}/{lines.length}
+          {i + 1}/{shown.length}
         </span>
-        {last ? (
+        {choosing ? (
+          <span className="choices">
+            {choices.map((ch, k) => (
+              <button key={k} className="btn btn--primary" onClick={() => pick(k)}>
+                {ch.label}
+              </button>
+            ))}
+          </span>
+        ) : last ? (
           <button className="btn btn--primary" onClick={onDone}>
             {doneLabel}
           </button>

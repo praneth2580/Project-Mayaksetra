@@ -10,8 +10,9 @@ import { afgOf, inField, nameOf, unitAt } from '../game/engine/core.js';
 import { intentEffect } from '../game/engine/intents.js';
 import { SKILLS, skillsFor } from '../game/engine/skills.js';
 import { endTurn, objectiveProgress } from '../game/engine/turn.js';
-import { play, playForCaption, playForLog } from '../audio/sfx.js';
+import { cue, play, playForCaption, playForLog } from '../audio/sfx.js';
 import BoardCanvas from './BoardCanvas.jsx';
+import SettingsSheet from './SettingsSheet.jsx';
 import SoundToggle from './SoundToggle.jsx';
 import { ENEMY_GLYPHS, SHIFT, SKILL_GLYPHS, SKILL_GLYPHS_II, TERRAIN_GLYPHS, TIER_SHORT } from './glyphs.js';
 import HoldButton from './HoldButton.jsx';
@@ -101,6 +102,7 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
   const [showLog, setShowLog] = useState(false);
   const [showThreats, setShowThreats] = useState(false);
   const [details, setDetails] = useState(null); // press-and-hold popover
+  const [showSettings, setShowSettings] = useState(false);
   const timer = useRef(null);
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -118,7 +120,7 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
     if (playback) playForCaption(playback.frames[playback.i].caption);
   }, [playback]);
   useEffect(() => {
-    if (state.over && !playback) play(state.over.reason === 'squadLost' ? 'lose' : 'win');
+    if (state.over && !playback) cue(state.over.reason === 'squadLost' ? 'lose' : 'win');
   }, [state.over, playback]);
 
   const shown = playback ? playback.frames[playback.i].state : state;
@@ -283,7 +285,9 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
         ? `${SKILLS[mode].name}: tap a yellow-outlined tile to preview.`
         : pending
           ? 'Tap the target again, or Confirm.'
-          : null;
+          : shown.collapsed && !busy
+            ? 'Field down: enemies strike without warning. Rebuild the AFG or reach evac.'
+            : null;
 
   return (
     <div className="screen mission">
@@ -407,6 +411,9 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
             <Icon name="danger" size={14} />
           </HoldButton>
           <SoundToggle />
+          <button className="btn btn--small btn--icon" onClick={() => setShowSettings(true)} aria-label="Settings">
+            <Icon name="gear" size={14} />
+          </button>
           <HoldButton className="btn btn--small btn--icon" onTap={() => setShowLog(true)} onHold={() => setDetails({ title: 'Log', lines: ['Everything that has happened this mission, newest first.'] })} aria-label="Mission log">
             <Icon name="log" size={14} />
           </HoldButton>
@@ -467,6 +474,8 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
           </div>
         </div>
       )}
+
+      {showSettings && <SettingsSheet onClose={() => setShowSettings(false)} />}
 
       {details && (
         <div className="overlay overlay--details" onClick={() => setDetails(null)}>

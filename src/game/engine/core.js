@@ -11,7 +11,8 @@ import { distance, neighbors, samePos, step } from '../hex.js';
 export const inBounds = (s, p) => p.col >= 0 && p.row >= 0 && p.col < s.w && p.row < s.h;
 export const tileAt = (s, p) => s.tiles[p.row * s.w + p.col];
 export const terrainAt = (s, p) => TERRAIN[tileAt(s, p).t];
-export const unitAt = (s, p) => s.units.find((u) => u.col === p.col && u.row === p.row);
+export const unitAt = (s, p) =>
+  s.units.find((u) => (u.col === p.col && u.row === p.row) || u.footprint?.some((f) => f.col === p.col && f.row === p.row));
 export const unitById = (s, uid) => s.units.find((u) => u.uid === uid);
 export const afgOf = (s) => s.units.find((u) => u.side === 'afg');
 export const clonesOf = (s) => s.units.filter((u) => u.side === 'clone');

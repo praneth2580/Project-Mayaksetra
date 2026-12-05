@@ -78,6 +78,6 @@ Prices are drafts, checked by simulated campaigns and still to be tuned by playt
 | **AFG Workshop** | AFG upgrades: +HP, field radius 3, 2 tiles per move, a passive push pulse, fuel efficiency |
 | **Med Bay** | Corrupted clones recovering, showing how many missions until each is ready |
 | **Cargo Hold / Company Terminal** | Ore stock, quota progress, company messages and orders |
-| **Comms Deck** | Logs, fragments, and crew conversations with dialogue choices |
-| **Codex** | Discovered enemies, story fragments, and the **"Planet's Memory"** page (every mutation learned) |
-| **Memorial** | Every fallen clone, and how and where they died |
+| **Comms Deck** | Crew conversations with choices (a red dot marks new ones), recovered fragments and clone memories |
+| **Codex** | Every enemy your squads have met, with its attack and fog power, and how many are still unknown. (The planet's learned mutations have their own Planet room.) |
+| **Memorial** | Every fallen clone: who, in which mission, and how they died (or turned Hollowed) |

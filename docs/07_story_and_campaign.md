@@ -42,6 +42,21 @@ No one source tells the whole truth. The player pieces it together from:
 - **The reveal:** every mutation was the planet studying you. It has been fighting the extraction all along.
 - **The battle:** against the planet itself, using everything it learned from this player (see the finale in [Enemies](04_enemies.md)).
 
+## Crew conversations (Act 1)
+
+Six conversations on the Comms deck, each appearing once its condition is met and ending with a choice:
+
+| Conversation | Appears | Choices and effects |
+|---|---|---|
+| A private offer (Vale) | After mission 2 | Strip a second seam: +3 ore, Planet Wound +1 · or refuse |
+| Asha can't sleep | After mission 3 | Tell the clones how often they've died · or spare them |
+| Corruption samples (Elena) | After mission 4 | Study them: a story fragment · or destroy them: Planet Wound −1 |
+| Leo's plea | Once Leo has been recovered | Promise to mine less: Planet Wound −1 · or put the quota first |
+| What the Sagara found | Once Ilsa or Tomas is aboard | Report it to Vale: +2 ore, company standing improves · or keep it secret |
+| VEDA's confession | After mission 7 | Stop her reports: the company notices (a warning step) · or let them continue: standing improves |
+
+Every choice sets a flag that the Act 1 ending reads, and that later acts can build on.
+
 ## Choices and consequences
 
 - **Exclusive choices** in every act.

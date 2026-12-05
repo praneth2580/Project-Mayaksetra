@@ -1,0 +1,127 @@
+// Background music: short looping chiptune pieces, sequenced and synthesised live with
+// the Web Audio API (no audio files). One calm piece for the ship and menus, one tense
+// piece for missions.
+import { getSettings, onSettingsChange } from '../settings.js';
+import { audioContext } from './sfx.js';
+
+const MUSIC_VOLUME = 0.22;
+const LOOKAHEAD_S = 0.15;
+const TICK_MS = 30;
+
+const midi = (n) => 440 * 2 ** ((n - 69) / 12);
+
+// Four chords per loop, one per bar (MIDI note numbers).
+const TRACKS = {
+  // Calm and a little uneasy: A minor, F major 7, D minor, E minor.
+  ship: {
+    bpm: 72,
+    chords: [
+      [57, 60, 64],
+      [53, 57, 60, 64],
+      [50, 53, 57],
+      [52, 55, 59],
+    ],
+    step(play, chord, i) {
+      if (i === 0) chord.forEach((n) => play('pad', n, 16));
+      if (i % 2 === 0) play('arp', chord[(i / 2) % chord.length] + 12, 2);
+      if (i === 0 || i === 8) play('bass', chord[0] - 12, 8);
+    },
+  },
+  // Tense and driving: A minor, A minor, F major, E major.
+  mission: {
+    bpm: 100,
+    chords: [
+      [57, 60, 64],
+      [57, 60, 64],
+      [53, 57, 60],
+      [52, 56, 59],
+    ],
+    step(play, chord, i) {
+      if (i === 0) chord.forEach((n) => play('pad', n, 16));
+      if (i % 2 === 0) play('bass', chord[0] - 12, 1.5);
+      play('arp', chord[i % chord.length] + 12, 0.8);
+      if (i % 4 === 2) play('hat', 0, 0.3);
+      if (i === 0 || i === 8) play('kick', 0, 1);
+      if (i === 12) play('snare', 0, 1);
+    },
+  },
+};
+
+let gain = null;
+let track = null; // the track that should be playing
+let step = 0;
+let nextTime = 0;
+let timer = null;
+
+function voice(ctx, kind, note, steps, when, stepDur) {
+  const dur = steps * stepDur;
+  if (kind === 'hat' || kind === 'snare') {
+    const { noiseBuffer } = audioContext();
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = kind === 'hat' ? 'highpass' : 'bandpass';
+    filter.frequency.value = kind === 'hat' ? 6000 : 1800;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(kind === 'hat' ? 0.05 : 0.08, when);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + (kind === 'hat' ? 0.04 : 0.12));
+    src.connect(filter).connect(g).connect(gain);
+    src.start(when);
+    src.stop(when + 0.15);
+    return;
+  }
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  const settings = {
+    pad: { type: 'triangle', vol: 0.035, attack: 0.3 },
+    arp: { type: 'square', vol: 0.025, attack: 0.005 },
+    bass: { type: 'triangle', vol: 0.09, attack: 0.01 },
+    kick: { type: 'sine', vol: 0.18, attack: 0.002 },
+  }[kind];
+  osc.type = settings.type;
+  if (kind === 'kick') {
+    osc.frequency.setValueAtTime(130, when);
+    osc.frequency.exponentialRampToValueAtTime(40, when + 0.15);
+  } else {
+    osc.frequency.setValueAtTime(midi(note), when);
+  }
+  const length = kind === 'kick' ? 0.18 : dur;
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(settings.vol, when + settings.attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + length);
+  osc.connect(g).connect(gain);
+  osc.start(when);
+  osc.stop(when + length + 0.05);
+}
+
+function schedule() {
+  const { ctx } = audioContext();
+  if (!ctx || ctx.state !== 'running' || !track || !getSettings().music) return;
+  if (!gain) {
+    gain = ctx.createGain();
+    gain.gain.value = MUSIC_VOLUME;
+    gain.connect(ctx.destination);
+  }
+  const t = TRACKS[track];
+  const stepDur = 60 / t.bpm / 4; // sixteenth notes
+  if (nextTime < ctx.currentTime) nextTime = ctx.currentTime + 0.05;
+  while (nextTime < ctx.currentTime + LOOKAHEAD_S) {
+    const chord = t.chords[Math.floor(step / 16) % t.chords.length];
+    t.step((kind, note, steps) => voice(ctx, kind, note, steps, nextTime, stepDur), chord, step % 16);
+    step = (step + 1) % (16 * t.chords.length);
+    nextTime += stepDur;
+  }
+}
+
+// Choose what should play ('ship', 'mission' or null). Starts once audio is unlocked.
+export function setMusic(name) {
+  if (name === track) return;
+  track = name;
+  step = 0;
+  nextTime = 0;
+  if (!timer) timer = setInterval(schedule, TICK_MS);
+}
+
+onSettingsChange((s) => {
+  if (gain) gain.gain.value = s.music ? MUSIC_VOLUME : 0;
+});

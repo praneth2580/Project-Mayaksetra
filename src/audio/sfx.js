@@ -4,7 +4,9 @@
 // Browsers only allow audio after a user gesture, so the audio context is created
 // on the first tap anywhere (see unlockOnFirstGesture).
 
-const SETTINGS_KEY = 'mayaksetra.settings.v1';
+import { getSettings, onSettingsChange, updateSettings } from '../settings.js';
+import { haptic } from './haptics.js';
+
 const MASTER_VOLUME = 0.5;
 const REPEAT_GAP_MS = 45; // the same sound won't restart more often than this
 
@@ -12,33 +14,18 @@ let ctx = null;
 let master = null;
 let noiseBuffer = null;
 const lastPlayed = new Map();
-const listeners = new Set();
 
-function readSettings() {
-  try {
-    return { muted: false, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)) };
-  } catch {
-    return { muted: false };
-  }
-}
-let settings = readSettings();
+export const isMuted = () => getSettings().muted;
+export const setMuted = (muted) => updateSettings({ muted });
+export const onMuteChange = (fn) => onSettingsChange((st) => fn(st.muted));
 
-export const isMuted = () => settings.muted;
+onSettingsChange((st) => {
+  if (master) master.gain.value = st.muted ? 0 : MASTER_VOLUME;
+});
 
-export function setMuted(muted) {
-  settings = { ...settings, muted };
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  } catch {
-    /* storage unavailable: the setting lasts for this visit */
-  }
-  if (master) master.gain.value = muted ? 0 : MASTER_VOLUME;
-  listeners.forEach((fn) => fn(muted));
-}
-
-export function onMuteChange(fn) {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
+// Shared with the music player.
+export function audioContext() {
+  return { ctx, noiseBuffer };
 }
 
 function ensureContext() {
@@ -47,7 +34,7 @@ function ensureContext() {
   if (!AudioCtx) return null;
   ctx = new AudioCtx();
   master = ctx.createGain();
-  master.gain.value = settings.muted ? 0 : MASTER_VOLUME;
+  master.gain.value = getSettings().muted ? 0 : MASTER_VOLUME;
   master.connect(ctx.destination);
   noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const data = noiseBuffer.getChannelData(0);
@@ -197,7 +184,7 @@ const SOUNDS = {
 };
 
 export function play(name) {
-  if (settings.muted || !SOUNDS[name]) return;
+  if (getSettings().muted || !SOUNDS[name]) return;
   const c = ensureContext();
   if (!c || c.state !== 'running') return;
   const now = performance.now();
@@ -208,6 +195,12 @@ export function play(name) {
   } catch {
     /* a failed sound must never break the game */
   }
+}
+
+// A game moment: its sound, plus a vibration where it has one (works even when muted).
+export function cue(name) {
+  play(name);
+  haptic(name);
 }
 
 // ---------- Game events → sounds ----------
@@ -243,12 +236,13 @@ export function playForLog(entries) {
     const hit = LOG_SOUNDS.find(([re]) => re.test(text));
     if (hit && !names.includes(hit[1])) names.push(hit[1]);
   }
-  names.slice(0, MAX_PER_BATCH).forEach((n, i) => setTimeout(() => play(n), i * 70));
+  names.slice(0, MAX_PER_BATCH).forEach((n, i) => setTimeout(() => cue(n), i * 70));
 }
 
 // Captions shown during turn resolution that have their own sound.
 export function playForCaption(caption) {
   if (!caption) return;
   if (caption === 'Reality shifts') play('rumble');
+  else if (caption === 'Hyperactive strikes') cue('hit');
   else if (/^Turn \d+/.test(caption)) play('turnStart');
 }

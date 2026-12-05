@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { setMusic } from './audio/music.js';
 import { clearSave, createCampaign, deliverOre, finishMission, loadCampaign, planetLearns, saveCampaign, startMission } from './game/campaign.js';
 import { ACT1_INTRO, MISSIONS } from './game/data/missions/act1.js';
 import { MUTATIONS } from './game/data/mutations.js';
@@ -41,6 +42,10 @@ function Game() {
   useEffect(() => {
     if (campaign) saveCampaign(campaign);
   }, [campaign]);
+
+  useEffect(() => {
+    setMusic(screen === 'mission' ? 'mission' : 'ship');
+  }, [screen]);
 
   function newCampaign() {
     clearSave();

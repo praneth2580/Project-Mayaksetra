@@ -27,7 +27,7 @@ Every enemy also has a **tier** that decides how it handles reality shifts (see 
 | **Void Leech** | Low | 2 | Bite, 1 damage; drains 1 AFG HP when adjacent to the AFG | **Teleports** anywhere in the fog | Pull it into the field to stop it teleporting |
 | **Shardback** | Low | 3 | Claw, 1 damage; crystal armour takes −1 damage | — | Shatters on death, dealing 1 damage to everything adjacent |
 | **Rift Spitter** | Mid | 2 | Acid: adjacent, 1 damage | **Bolt:** range 4, 2 damage; fizzles at the field edge | Dangerous only to clones outside the field |
-| **Boss: Prism Colossus** | — | — | Huge, takes up 3 tiles | A beam that bends around the field edge | Must be fought from inside the field |
+| **Boss: Prism Colossus** | — | 8 | Huge: fills 3 tiles in a row. Crush: adjacent, 3 damage | Two beams across the board each turn, 2 damage to every unit in the fog they cross; they fizzle inside the field | Can't be pushed; shifts don't affect it. Must be fought from inside the field |
 
 ## The Overgrowth (Act 2)
 | Enemy | Tier | HP | Body | Fog power | Notes |

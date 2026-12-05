@@ -79,8 +79,19 @@ Worked out by comparing each new board state with the one before it, so effects 
 - **Sound on/off** in the mission top bar, on the title screen and in the ship menu; the setting is remembered.
 - Browsers only allow audio after a tap, so sound starts with the player's first touch.
 
+## Music and vibration
+
+- **Music:** two short looping chiptune pieces, sequenced and synthesised live (no files): a calm, slightly uneasy one for the ship and menus (A minor, 72 bpm) and a tense, driving one for missions (100 bpm). It switches with the screen.
+- **Vibration** on phones that support it (most Android phones): light pulses for hits, knock-into thuds and falls, stronger ones for deaths, bombs, collapsing ground, the field going down and losing a mission.
+
+## Settings
+
+A Settings panel (title screen, ship menu, and the gear in the mission top bar) with: sound effects, music and vibration on/off, text size (normal, large, extra large) and colours (standard or colourblind-friendly). Settings are remembered.
+
 ## Accessibility
 
 - **Never colour alone:** every forecast and status uses an icon or a pattern as well.
-- **Colourblind palettes** and adjustable text size.
+- **Colourblind-friendly palette:** swaps red/green for orange/blue on the board (base rings, attack markers, movement outline, health) and in the interface.
+- **Adjustable text size:** normal, large and extra large.
+- **Reduced motion** is respected (see Visual effects).
 - **No time pressure on input:** the game always waits for the player.

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import {
   afgUpgradeBlock,
+  availableConversations,
+  chooseInConversation,
   buyAfgUpgrade,
   buyCloneUpgrade,
   cloneUpgradeOptions,
@@ -16,15 +18,20 @@ import {
   upgradeInfo,
 } from '../game/campaign.js';
 import { AFG_UPGRADES, CLONE_SLOTS, GENERAL_UPGRADES } from '../game/data/upgrades.js';
+import { CONVERSATIONS } from '../game/data/conversations/act1.js';
+import { ENEMIES } from '../game/data/enemies.js';
+import Dialogue from './Dialogue.jsx';
+import { ENEMY_GLYPHS, TIER_SHORT } from './glyphs.js';
+import { Glyphs } from './icons.jsx';
 import { MISSIONS } from '../game/data/missions/act1.js';
 import { MUTATIONS } from '../game/data/mutations.js';
 import { CLASSES, PEOPLE } from '../game/data/people.js';
 import { SKILLS } from '../game/engine/skills.js';
 import { Icon } from './icons.jsx';
-import SoundToggle from './SoundToggle.jsx';
-import { PersonSprite } from './SpriteImg.jsx';
+import SettingsSheet from './SettingsSheet.jsx';
+import SpriteImg, { PersonSprite } from './SpriteImg.jsx';
 
-const TABS = ['Bridge', 'Clones', 'Gene Lab', 'AFG Workshop', 'Med Bay', 'Comms', 'Planet'];
+const TABS = ['Bridge', 'Clones', 'Gene Lab', 'AFG Workshop', 'Med Bay', 'Comms', 'Codex', 'Memorial', 'Planet'];
 
 export function StatusBar({ campaign }) {
   const strikes = campaign.strikes ?? 0;
@@ -51,6 +58,7 @@ export function StatusBar({ campaign }) {
 export default function Ship({ campaign, onChange, onPickMission, onActEnd, onTitle, onReset }) {
   const [tab, setTab] = useState('Bridge');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   return (
     <div className="screen ship">
       <aside className="ship__nav">
@@ -60,11 +68,14 @@ export default function Ship({ campaign, onChange, onPickMission, onActEnd, onTi
           {TABS.map((t) => (
             <button key={t} className={`tab ${tab === t ? 'tab--active' : ''}`} onClick={() => setTab(t)}>
               {t}
+              {t === 'Comms' && availableConversations(campaign).length > 0 && <span className="tab__new">●</span>}
             </button>
           ))}
         </nav>
         <div className="ship__menu">
-          <SoundToggle className="btn btn--small" />
+          <button className="btn btn--small" onClick={() => setShowSettings(true)}>
+            Settings
+          </button>
           <button className="btn btn--small" onClick={onTitle}>
             Main menu
           </button>
@@ -79,13 +90,16 @@ export default function Ship({ campaign, onChange, onPickMission, onActEnd, onTi
           )}
         </div>
       </aside>
+      {showSettings && <SettingsSheet onClose={() => setShowSettings(false)} />}
       <main className="pane">
         {tab === 'Bridge' && <Bridge campaign={campaign} onChange={onChange} onPick={onPickMission} onActEnd={onActEnd} />}
         {tab === 'Clones' && <Clones campaign={campaign} onChange={onChange} />}
         {tab === 'Gene Lab' && <GeneLab campaign={campaign} onChange={onChange} />}
         {tab === 'AFG Workshop' && <Workshop campaign={campaign} onChange={onChange} />}
         {tab === 'Med Bay' && <MedBay campaign={campaign} />}
-        {tab === 'Comms' && <Comms campaign={campaign} />}
+        {tab === 'Comms' && <Comms campaign={campaign} onChange={onChange} />}
+        {tab === 'Codex' && <Codex campaign={campaign} />}
+        {tab === 'Memorial' && <Memorial campaign={campaign} />}
         {tab === 'Planet' && <Planet campaign={campaign} />}
       </main>
     </div>
@@ -321,10 +335,33 @@ function MedBay({ campaign }) {
   );
 }
 
-function Comms({ campaign }) {
+function Comms({ campaign, onChange }) {
+  const [talking, setTalking] = useState(null);
   const memories = Object.entries(campaign.roster).flatMap(([id, r]) => r.memories.map((m) => ({ id, m })));
+  const waiting = availableConversations(campaign);
+  const heard = CONVERSATIONS.filter((cv) => (campaign.conversationsRead ?? []).includes(cv.id));
   return (
     <>
+      <h2>Crew</h2>
+      {waiting.length ? (
+        <div className="grid">
+          {waiting.map((cv) => (
+            <article key={cv.id} className="panel">
+              <b>
+                <span className="tab__new">●</span> {cv.title}
+              </b>
+              <p className="muted">{cv.lines[0][0]} wants a word.</p>
+              <button className="btn btn--primary" onClick={() => setTalking(cv)}>
+                Talk ▸
+              </button>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="muted">Nobody needs you right now.</p>
+      )}
+      {heard.length > 0 && <p className="muted">Already talked: {heard.map((cv) => cv.title).join(' · ')}</p>}
+
       <h2>Recovered fragments</h2>
       {campaign.fragments.length ? (
         <div className="grid">
@@ -347,6 +384,85 @@ function Comms({ campaign }) {
         ))
       ) : (
         <p className="muted">No clone has died yet. They will remember when they do.</p>
+      )}
+
+      {talking && (
+        <div className="conversation">
+          <Dialogue
+            title={talking.title}
+            lines={talking.lines}
+            choices={talking.choices}
+            onChoose={(k) => {
+              onChange(chooseInConversation(campaign, talking.id, k));
+              return talking.choices[k].reply;
+            }}
+            onDone={() => setTalking(null)}
+            doneLabel="Back to the Comms deck"
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
+const ACT1_ENEMIES = ['stalk', 'leech', 'shardback', 'spitter', 'nest', 'hollowed', 'colossus'];
+
+function Codex({ campaign }) {
+  const seen = campaign.seenEnemies ?? [];
+  const unknown = ACT1_ENEMIES.filter((k) => !seen.includes(k)).length;
+  return (
+    <>
+      <h2>Codex: what lives here</h2>
+      <p className="muted">Everything your squads have met on Kṣetra-4.{unknown ? ` ${unknown} more in the Crystal Flats still unknown.` : ''}</p>
+      {seen.length ? (
+        <div className="grid">
+          {seen.map((k) => {
+            const def = ENEMIES[k];
+            const g = ENEMY_GLYPHS[k] ?? { body: [] };
+            return (
+              <article key={k} className="panel person">
+                <SpriteImg name={k === 'hollowed' ? 'scout' : k} hollow={k === 'hollowed'} scale={k === 'colossus' ? 1.5 : 2} alt={def.name} />
+                <div className="person__body">
+                  <b>{def.name}</b>
+                  <span className="muted">{TIER_SHORT[def.tier]}</span>
+                  <Glyphs items={g.body} />
+                  <span>{def.body}</span>
+                  {def.power && <span className="power">{def.power}</span>}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="muted">Nothing met yet.</p>
+      )}
+    </>
+  );
+}
+
+function Memorial({ campaign }) {
+  const entries = [...(campaign.memorial ?? [])].reverse();
+  return (
+    <>
+      <h2>Memorial</h2>
+      <p className="muted">Every clone who didn't come back. They are printed again, and they remember.</p>
+      {entries.length ? (
+        <div className="grid">
+          {entries.map((e, i) => (
+            <article key={i} className="panel person">
+              <PersonSprite person={e.person} scale={2} hollow={e.hollowed} />
+              <div className="person__body">
+                <b>{PEOPLE[e.person].name}</b>
+                <span className="muted">
+                  Mission {e.missionNumber} · {e.mission}
+                </span>
+                <span className={e.hollowed ? 'power' : 'warn'}>{e.hollowed ? 'Lost to the fog, turned Hollowed' : `Died: ${e.cause}`}</span>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="muted">No one yet.</p>
       )}
     </>
   );

@@ -5,6 +5,7 @@ import { MUTATIONS } from './data/mutations.js';
 import { AFG_UPGRADES, CLONE_SLOT_COST, CLONE_SLOTS, GENERAL_UPGRADES, SKILL_UPGRADES } from './data/upgrades.js';
 import { PEOPLE, STARTING_ROSTER } from './data/people.js';
 import { MISSIONS } from './data/missions/act1.js';
+import { CONVERSATIONS } from './data/conversations/act1.js';
 import { createMission, objectiveProgress } from './engine/turn.js';
 
 const SAVE_KEY = 'mayaksetra.campaign.v1';
@@ -19,6 +20,9 @@ export function createCampaign() {
     wound: 0,
     quota: { target: QUOTA_ACT1, delivered: 0 },
     afgUpgrades: [],
+    seenEnemies: [],
+    memorial: [],
+    conversationsRead: [],
     strikes: 0, // company standing: 0 fine, 1 warning, 2 final warning, 3+ fuel cuts
     roster: Object.fromEntries(STARTING_ROSTER.map((id) => [id, newRecord()])),
     lostTemplates: [],
@@ -48,7 +52,7 @@ export function loadCampaign() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     // Fill in fields added since older saves were written.
-    const c = { strikes: 0, afgUpgrades: [], ...JSON.parse(raw) };
+    const c = { strikes: 0, afgUpgrades: [], seenEnemies: [], memorial: [], conversationsRead: [], ...JSON.parse(raw) };
     for (const rec of Object.values(c.roster)) rec.upgrades = rec.upgrades ?? [];
     return c;
   } catch {
@@ -175,6 +179,27 @@ export function afgUpgradeBlock(c, id) {
 export function buyAfgUpgrade(c, id) {
   if (afgUpgradeBlock(c, id)) return c;
   return { ...c, ore: c.ore - AFG_UPGRADES[id].cost, afgUpgrades: [...(c.afgUpgrades ?? []), id] };
+}
+
+// ---------- Crew conversations ----------
+
+export function availableConversations(c) {
+  return CONVERSATIONS.filter((cv) => !(c.conversationsRead ?? []).includes(cv.id) && cv.when(c));
+}
+
+// Play out a choice: mark the conversation read and apply its effects.
+export function chooseInConversation(c, id, choiceIndex) {
+  const cv = CONVERSATIONS.find((x) => x.id === id);
+  const fx = cv.choices[choiceIndex].effects ?? {};
+  return {
+    ...c,
+    ore: Math.max(0, c.ore + (fx.ore ?? 0)),
+    wound: Math.max(0, c.wound + (fx.wound ?? 0)),
+    strikes: Math.min(SANCTION_FUEL_CUT.length - 1, Math.max(0, (c.strikes ?? 0) + (fx.strikes ?? 0))),
+    flags: { ...c.flags, ...(fx.flags ?? {}) },
+    fragments: fx.fragment ? [...c.fragments, fx.fragment] : c.fragments,
+    conversationsRead: [...(c.conversationsRead ?? []), id],
+  };
 }
 
 export function favouriteClone(c) {
@@ -318,6 +343,13 @@ export function finishMission(c, missionId, s) {
   for (const key of ['pushes', 'pulls', 'shiftKills', 'chasmKills', 'fieldKills', 'spawnCancels']) stats[key] += s.stats[key];
   for (const [p, n] of Object.entries(s.stats.actions)) stats.actions[p] = (stats.actions[p] ?? 0) + n;
 
+  const missionNumber = c.completed.length + 1;
+  const memorial = [
+    ...(c.memorial ?? []),
+    ...deaths.map((d) => ({ person: d.person, hollowed: Boolean(d.hollowed), mission: mission.title, missionNumber, cause: r.deaths.find((x) => x.person === d.person)?.cause ?? 'lost to the fog' })),
+  ];
+  const seenEnemies = [...new Set([...(c.seenEnemies ?? []), ...(s.track.seen ?? [])])];
+
   const next = outcome.next === 'act1_end' ? [] : [].concat(outcome.next);
   const campaign = {
     ...c,
@@ -330,6 +362,8 @@ export function finishMission(c, missionId, s) {
     fragments: fx.fragment ? [...c.fragments, fx.fragment] : c.fragments,
     stats,
     completed: [...c.completed, { id: missionId, outcome: outcome.title }],
+    memorial,
+    seenEnemies,
     available: next,
     actComplete: outcome.next === 'act1_end',
   };

@@ -746,6 +746,13 @@ export function act1Epilogue(c) {
   if (c.wound >= 8) lines.push('The planet is badly wounded. The ground no longer shifts at random. It shifts toward you.');
   else if (c.wound >= 4) lines.push('Something beneath the crystal has noticed you.');
   else lines.push('You took little. Below, something is quiet. Watching.');
+  if (c.flags.valeDeal) lines.push('Vale still talks about the night you stripped the second seam. Fondly.');
+  if (c.flags.truthToClones) lines.push('The clones know how many times they have died. They fight as if they remember every one.');
+  else if (c.flags.spareClones) lines.push('Asha carries the clones\' memories so they don\'t have to.');
+  if (c.flags.studyCorruption) lines.push('Elena\'s notes on the corruption grow thicker every night. She thinks it is a question.');
+  if (c.flags.promisedLeo) lines.push('Leo watches the drills and says nothing. For now, he trusts you.');
+  if (c.flags.hidSagara) lines.push('What the Sagara found stays with its survivors and with you.');
+  if (c.flags.vedaFree) lines.push('VEDA no longer reports to the Consortium. Somewhere, someone has noticed.');
   if (c.mutations.length) lines.push(`The planet has learned ${c.mutations.length} of your tricks.`);
   lines.push('Ahead lies the Overgrowth, where the planet is not crystal but flesh. Act 2 is coming soon.');
   return lines;

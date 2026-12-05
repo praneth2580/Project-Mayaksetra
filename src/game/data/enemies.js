@@ -50,6 +50,7 @@ export const ENEMIES = {
     move: 0,
     boss: true,
     unpushable: true,
+    footprint: [[-1, 0], [1, 0]], // also fills the tiles to its left and right
     attack: { type: 'beam', damage: 2, beams: 2 },
     body: 'Crush: adjacent, 3 damage.',
     power: 'Prism beams: two beams across the board, 2 damage to every unit in the fog they cross. Beams fizzle inside the field.',

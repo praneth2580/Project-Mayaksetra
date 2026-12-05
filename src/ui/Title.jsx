@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { canFullscreen, goFullscreen } from './fullscreen.js';
-import SoundToggle from './SoundToggle.jsx';
+import SettingsSheet from './SettingsSheet.jsx';
 import { useInstall } from './useInstall.js';
 
 export default function Title({ hasSave, onContinue, onNew, onReset }) {
   const [confirm, setConfirm] = useState(false);
   const [rules, setRules] = useState(false);
+  const [settings, setSettings] = useState(false);
   const { canPrompt, install, showIOSHint } = useInstall();
 
   return (
@@ -47,7 +48,9 @@ export default function Title({ hasSave, onContinue, onNew, onReset }) {
         <button className="btn" onClick={() => setRules(true)}>
           How to play
         </button>
-        <SoundToggle className="btn" />
+        <button className="btn" onClick={() => setSettings(true)}>
+          Settings
+        </button>
         {canFullscreen() && (
           <button className="btn" onClick={goFullscreen}>
             Fullscreen
@@ -59,6 +62,7 @@ export default function Title({ hasSave, onContinue, onNew, onReset }) {
           </button>
         )}
       </div>
+      {settings && <SettingsSheet onClose={() => setSettings(false)} />}
       {rules && (
         <div className="overlay" onClick={() => setRules(false)}>
           <div className="panel sheet sheet--wide" onClick={(e) => e.stopPropagation()}>

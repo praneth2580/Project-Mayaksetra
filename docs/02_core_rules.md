@@ -109,7 +109,7 @@ A clone gains **1 corruption per turn it ends in the fog** (Riftwalkers gain 2).
 The field collapses when the **AFG reaches 0 HP** or its **fuel runs out.**
 
 - **The whole board becomes fog:** shifts and spawns can happen anywhere, distortion powers work everywhere, and every clone gains corruption.
-- **Enemies become hyperactive:** +1 move. Their attacks get shorter warnings *(draft: they resolve during the same enemy phase. Playtest this)*.
+- **Enemies become hyperactive:** +1 move, and they strike as soon as they have moved, without announcing the attack first *(draft: playtest this)*.
 - **Repairing a destroyed AFG:** clones adjacent to it spend **2 actions in total** (Engineers count double). The AFG returns at 1 HP.
 - **Empty fuel tank:** repairing doesn't help. Only a refuel skill (the Reclaimer's) restarts the AFG.
 - **Or run for it:** if the objective or evac is only a turn or two away, ignore the AFG and push through.

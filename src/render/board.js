@@ -5,6 +5,7 @@ import { PEOPLE } from '../game/data/people.js';
 import { afgOf, inField } from '../game/engine/core.js';
 import { intentEffect } from '../game/engine/intents.js';
 import { distance, neighbors, step } from '../game/hex.js';
+import { getSettings } from '../settings.js';
 import { digit, icon, sprite } from './sprites.js';
 import { oreSparkle, oreSprite, rockSprite, spireSprite, spireTips } from './terrainArt.js';
 
@@ -18,6 +19,14 @@ const PAD = 8;
 const PAD_TOP = 32;
 
 export const BG = '#0b0a14';
+
+// Board colours that carry meaning. The colourblind-friendly set swaps red/green
+// for orange/blue (shapes still differ too: chevrons, brackets, rings).
+const PALETTES = {
+  standard: { enemy: '#ff5a5a', squad: '#6be3a4', objective: '#ffd65c', afg: '#7fd6ff', attack: '#ff4545', attackPulse: '#ff7272', move: '#6dffb0', target: '#ffd65c' },
+  cb: { enemy: '#ff8c1a', squad: '#56b4e9', objective: '#f0e442', afg: '#ffffff', attack: '#ff8c1a', attackPulse: '#ffb366', move: '#e8e6f5', target: '#f0e442' },
+};
+const pal = () => PALETTES[getSettings().palette] ?? PALETTES.standard;
 
 // Crystal Flats palette.
 const TERRAIN_COLOURS = {
@@ -316,21 +325,25 @@ function drawUnit(ctx, s, u, view, tick) {
   const off = view.anim?.offsets.get(u.uid);
   const c = off ? { x: base.x + off.dx, y: base.y + off.dy } : base;
   const img = unitSprite(u);
+  // Units that fill several tiles are drawn at double size across them.
+  const big = u.footprint ? 2 : 1;
   const bob = u.side === 'enemy' && tick % 2 === 0 ? U : 0;
-  const x = Math.round(c.x - img.width / 2);
-  const y = Math.round(c.y + 6 - img.height) + bob;
+  const x = Math.round(c.x - (img.width * big) / 2);
+  const y = Math.round(c.y + 6 - img.height * big) + bob;
   const fade = view.anim?.alpha.get(u.uid);
   if (fade !== undefined) ctx.globalAlpha = fade;
   // A coloured base ring says whose side a unit is on: red enemy, green squad, gold objective.
-  const ring = u.side === 'enemy' ? '#ff5a5a' : u.side === 'clone' ? '#6be3a4' : u.side === 'afg' ? '#7fd6ff' : u.objId ? '#ffd65c' : null;
+  const P = pal();
+  const ring = u.side === 'enemy' ? P.enemy : u.side === 'clone' ? P.squad : u.side === 'afg' ? P.afg : u.objId ? P.objective : null;
+  const rx = u.footprint ? 40 : 11;
   ctx.fillStyle = 'rgba(0,0,0,0.4)';
-  drawEllipse(ctx, base.x, base.y + 3, 11, 5, true);
+  drawEllipse(ctx, base.x, base.y + 3, rx, 5, true);
   if (ring) {
     ctx.fillStyle = ring;
-    drawEllipse(ctx, base.x, base.y + 3, 12, 6, false);
+    drawEllipse(ctx, base.x, base.y + 3, rx + 1, 6, false);
   }
   if (u.side === 'afg' && u.hp <= 0) ctx.globalAlpha = 0.45;
-  ctx.drawImage(view.anim?.flash.has(u.uid) ? flashOf(img) : img, x, y);
+  ctx.drawImage(view.anim?.flash.has(u.uid) ? flashOf(img) : img, x, y, img.width * big, img.height * big);
   ctx.globalAlpha = 1;
 }
 
@@ -443,7 +456,8 @@ function drawPips(ctx, u) {
   const y0 = Math.round(c.y + 10);
   ctx.fillStyle = '#141221';
   ctx.fillRect(x0, y0, w, 4 * U);
-  const colour = u.side === 'clone' ? '#6be3a4' : u.side === 'enemy' ? '#ff5a5a' : u.side === 'afg' ? '#7fd6ff' : '#ffd65c';
+  const P = pal();
+  const colour = u.side === 'clone' ? P.squad : u.side === 'enemy' ? P.enemy : u.side === 'afg' ? P.afg : P.objective;
   for (let i = 0; i < n; i++) {
     ctx.fillStyle = i < u.hp ? colour : '#3a3550';
     ctx.fillRect(x0 + (1 + i * 3) * U, y0 + U, 2 * U, 2 * U);
@@ -581,7 +595,7 @@ export function drawBoard(ctx, s, view, tick) {
       neighbors(p).forEach((n) => {
         if (reach(n)) return;
         const [a, b] = EDGE_BY_DIR[n.dir];
-        pixelLine(ctx, o.x + CORNERS[a][0], o.y + CORNERS[a][1], o.x + CORNERS[b][0], o.y + CORNERS[b][1], '#6dffb0');
+        pixelLine(ctx, o.x + CORNERS[a][0], o.y + CORNERS[a][1], o.x + CORNERS[b][0], o.y + CORNERS[b][1], pal().move);
       });
     }
   }
@@ -589,10 +603,10 @@ export function drawBoard(ctx, s, view, tick) {
   // Tiles you can pick are outlined, never filled: yellow for targets, white for the
   // selected mech and the chosen target.
   if (view.hover) outlineTile(ctx, view.hover, '#8f8ab0');
-  for (const t of view.afgTargets ?? []) outlineTile(ctx, t, '#ffd65c');
-  for (const t of view.skillTargets ?? []) outlineTile(ctx, t, '#ffd65c');
+  for (const t of view.afgTargets ?? []) outlineTile(ctx, t, pal().target);
+  for (const t of view.skillTargets ?? []) outlineTile(ctx, t, pal().target);
   if (view.selectedPos) outlineTile(ctx, view.selectedPos, '#ffffff');
-  if (view.pending) outlineTile(ctx, view.pending, tick % 2 ? '#ffffff' : '#ffd65c');
+  if (view.pending) outlineTile(ctx, view.pending, tick % 2 ? '#ffffff' : pal().target);
 
   // Field boundary.
   const afg = afgOf(s);
@@ -650,9 +664,9 @@ export function drawBoard(ctx, s, view, tick) {
   // Enemy attacks: a small chevron on the enemy's tile edge shows which way it will strike,
   // and corner brackets mark the tiles it will hit. The full path and the damage show for
   // the enemy you tap (or its victim), or for every enemy with Threats on.
-  const attackRed = tick % 2 ? '#ff4545' : '#ff7272';
+  const attackRed = tick % 2 ? pal().attack : pal().attackPulse;
   for (const { e, eff, targetTiles, intent } of attacks) {
-    drawChevron(ctx, e, intent.dir, '#ff4545');
+    drawChevron(ctx, e, intent.dir, pal().attack);
     for (const t of targetTiles) drawBrackets(ctx, t, attackRed);
     if (eff.fizzle) {
       const c = center(eff.fizzle);
