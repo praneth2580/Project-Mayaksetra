@@ -66,10 +66,10 @@ export default function Title({ hasSave, onContinue, onNew, onReset }) {
                 <b>The field.</b> The AFG projects stable ground 2 tiles around itself. Inside: no reality shifts, no spawns, and enemy distortion powers stop working. Move the AFG 1 tile per turn: tap it, then a tile next to it.
               </p>
               <p>
-                <b>Read the board.</b> Red tiles show where enemies will strike; tap an enemy, or turn on Threats, to see its attack path and damage. Icons on fog tiles show next turn's shifts. Pink skulls are spawn points. Tap anything for details.
+                <b>Read the board.</b> Red arrows show where enemies will strike; tap an enemy, or turn on Threats, to see the damage. Icons on fog tiles show next turn's shifts. Pink skulls are spawn points. Tap anything for details.
               </p>
               <p>
-                <b>Your turn.</b> Each clone moves once and acts once, in any order. Pick a skill on the right, tap a yellow tile to preview it, then Confirm. Moves can be undone.
+                <b>Your turn.</b> Each clone moves once and acts once, in any order. Pick a skill on the right, tap a yellow-outlined tile to preview it, then Confirm. Moves can be undone.
               </p>
               <p>
                 <b>Push things around.</b> Attacks are aimed by direction: push an enemy and its attack moves with it. Natives dodge shifts, unless they were hit or moved this turn.

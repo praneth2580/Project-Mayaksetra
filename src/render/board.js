@@ -116,19 +116,6 @@ function tileSprite(terrain, fog, seed) {
   return canvas;
 }
 
-const maskCache = new Map();
-function maskSprite(colour) {
-  if (maskCache.has(colour)) return maskCache.get(colour);
-  const canvas = document.createElement('canvas');
-  canvas.width = TW;
-  canvas.height = TH;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = colour;
-  MASK.forEach((row, y) => row.forEach((on, x) => on && ctx.fillRect(x, y, 1, 1)));
-  maskCache.set(colour, canvas);
-  return canvas;
-}
-
 function mix(a, b, t) {
   const A = parseInt(a.slice(1), 16);
   const B = parseInt(b.slice(1), 16);
@@ -228,9 +215,39 @@ function drawUnit(ctx, s, u, view, tick) {
     drawEllipse(ctx, c.x, c.y + 3, 12, 6, false);
   }
   if (u.side === 'afg' && u.hp <= 0) ctx.globalAlpha = 0.45;
-  if (view.done?.has(u.uid)) ctx.globalAlpha = 0.6;
   ctx.drawImage(img, x, y);
   ctx.globalAlpha = 1;
+}
+
+// A solid arrow from a toward b, with a dark border. It is inset at both ends so it
+// sits between the two tiles instead of covering the units standing on them.
+function drawArrow(ctx, a, b, colour) {
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  if (len < 4) return;
+  const ux = (b.x - a.x) / len;
+  const uy = (b.y - a.y) / len;
+  const inset = Math.min(11, len * 0.3);
+  const start = { x: a.x + ux * inset, y: a.y + uy * inset };
+  const tip = { x: b.x - ux * inset, y: b.y - uy * inset };
+  const HEAD = 7;
+  const shaft = Math.max(0, Math.hypot(tip.x - start.x, tip.y - start.y) - HEAD + 1);
+  const shape = (size, colourNow) => {
+    const off = size / 2;
+    const dot = (x, y) => ctx.fillRect(Math.round(x - off), Math.round(y - off), size, size);
+    ctx.fillStyle = colourNow;
+    for (let i = 0; i <= shaft; i++) dot(start.x + ux * i, start.y + uy * i);
+    for (let i = 0; i <= HEAD; i++) {
+      const half = i * 0.75;
+      for (let w = -half; w <= half; w += 0.5) dot(tip.x - ux * i - uy * w, tip.y - uy * i + ux * w);
+    }
+  };
+  shape(5, '#141221');
+  shape(3, colour);
+}
+
+function outlineTile(ctx, p, colour) {
+  const o = tileOrigin(p.col, p.row);
+  for (const [a, b] of EDGE_BY_DIR) pixelLine(ctx, o.x + CORNERS[a][0], o.y + CORNERS[a][1], o.x + CORNERS[b][0], o.y + CORNERS[b][1], colour);
 }
 
 // A pixel ellipse: filled, or a 1-pixel outline.
@@ -286,12 +303,10 @@ export function drawBoard(ctx, s, view, tick) {
 
   // Work out every enemy attack once: where it lands is drawn under the units.
   const attacks = [];
-  const threatened = new Set();
   for (const e of s.units.filter((u) => u.side === 'enemy')) {
     for (const intent of e.intents ?? []) {
       const eff = intentEffect(s, e, intent);
       const targetTiles = intent.type === 'melee' || intent.type === 'crush' ? eff.tiles : eff.hits.map((h) => h.unit);
-      for (const t of targetTiles) threatened.add(t.row * s.w + t.col);
       attacks.push({ e, eff, targetTiles });
     }
   }
@@ -320,13 +335,6 @@ export function drawBoard(ctx, s, view, tick) {
       }
 
       const idx = row * s.w + col;
-      if (threatened.has(idx)) ctx.drawImage(maskSprite(tick % 2 ? 'rgba(255,60,60,0.55)' : 'rgba(255,60,60,0.38)'), o.x, o.y);
-      // Green = where the selected mech can move: a soft tint here, an outline drawn later.
-      if (view.moveTargets?.has(idx)) ctx.drawImage(maskSprite('rgba(90,255,170,0.2)'), o.x, o.y);
-      if (view.afgTargets?.some((t) => t.col === col && t.row === row)) ctx.drawImage(maskSprite(tick % 2 ? 'rgba(255,214,92,0.55)' : 'rgba(255,214,92,0.35)'), o.x, o.y);
-      if (view.skillTargets?.some((t) => t.col === col && t.row === row)) ctx.drawImage(maskSprite(tick % 2 ? 'rgba(255,214,92,0.45)' : 'rgba(255,214,92,0.3)'), o.x, o.y);
-      if (view.selectedPos && view.selectedPos.col === col && view.selectedPos.row === row) ctx.drawImage(maskSprite('rgba(255,255,255,0.4)'), o.x, o.y);
-      if (view.hover && view.hover.col === col && view.hover.row === row) ctx.drawImage(maskSprite('rgba(255,255,255,0.18)'), o.x, o.y);
 
       for (const d of s.deposits) {
         if (d.col !== col || d.row !== row) continue;
@@ -360,6 +368,14 @@ export function drawBoard(ctx, s, view, tick) {
       });
     }
   }
+
+  // Tiles you can pick are outlined, never filled: yellow for targets, white for the
+  // selected mech and the chosen target.
+  if (view.hover) outlineTile(ctx, view.hover, '#8f8ab0');
+  for (const t of view.afgTargets ?? []) outlineTile(ctx, t, '#ffd65c');
+  for (const t of view.skillTargets ?? []) outlineTile(ctx, t, '#ffd65c');
+  if (view.selectedPos) outlineTile(ctx, view.selectedPos, '#ffffff');
+  if (view.pending) outlineTile(ctx, view.pending, tick % 2 ? '#ffffff' : '#ffd65c');
 
   // Field boundary.
   const afg = afgOf(s);
@@ -408,21 +424,18 @@ export function drawBoard(ctx, s, view, tick) {
     ctx.drawImage(img, Math.round(c.x - img.width / 2), Math.round(c.y - img.height + 2));
   }
 
-  // Attack details: the path and damage show for the enemy you tap (or its
-  // victim), or for every enemy with Threats on.
+  // Enemy attacks: a solid red arrow from the attacker to where the attack lands.
+  // The damage number shows for the enemy you tap (or its victim), or for all with Threats on.
+  const onBoard = (p) => p.col >= 0 && p.row >= 0 && p.col < s.w && p.row < s.h;
   for (const { e, eff, targetTiles } of attacks) {
-    const detail = view.showThreats || at(e, view.inspect) || at(e, view.hover) || eff.hits.some((h) => focused(h.unit)) || targetTiles.some((t) => at(t, view.inspect) || at(t, view.hover));
-    if (!detail) continue;
-    let last = center(e);
-    for (const t of eff.tiles) {
-      const c = center(t);
-      pixelLine(ctx, last.x, last.y, c.x, c.y, 'rgba(255,90,90,0.85)', tick % 4);
-      last = c;
-    }
+    const end = eff.hits.length && eff.hits.length === 1 ? eff.hits[0].unit : eff.fizzle ?? eff.tiles[eff.tiles.length - 1];
+    if (end && onBoard(end)) drawArrow(ctx, center(e), center(end), '#ff4545');
     if (eff.fizzle) {
       const c = center(eff.fizzle);
       drawIcon(ctx, 'fizzle', '#7fd6ff', c.x, c.y);
     }
+    const detail = view.showThreats || at(e, view.inspect) || at(e, view.hover) || eff.hits.some((h) => focused(h.unit)) || targetTiles.some((t) => at(t, view.inspect) || at(t, view.hover));
+    if (!detail) continue;
     for (const h of eff.hits) {
       const c = center(h.unit);
       drawNumber(ctx, h.damage, c.x, c.y - 38, '#ff5a5a');
@@ -445,9 +458,7 @@ export function drawBoard(ctx, s, view, tick) {
       if (ch.moved) {
         const a = center(ch.from);
         const b = center(ch.to);
-        pixelLine(ctx, a.x, a.y, b.x, b.y, '#ffffff');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(Math.round(b.x) - 3, Math.round(b.y) - 3, 6, 6);
+        drawArrow(ctx, a, b, '#ffffff');
       }
       if (ch.damage) {
         const c = center(ch.at);

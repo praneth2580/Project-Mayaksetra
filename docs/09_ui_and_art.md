@@ -6,10 +6,10 @@
 
 ### Principles
 1. **Readability above everything, without clutter.** The board shows only what the player needs right now:
-   - **Always visible:** the field boundary, red tiles where enemy attacks will land, forecast shift icons, and spawn points.
-   - **On demand:** an attack's path and damage appear when you tap that enemy or its target, or for every enemy with the **Threats** toggle on.
-   - **Health pips** appear only on damaged or corrupted units and on whatever is selected or tapped. The squad rail always shows your mechs' HP.
-   - **Movement range** is a soft green tint with one outline around the reachable area.
+   - **Always visible:** the field boundary, a solid red arrow from each enemy to where its attack will land, forecast shift icons, and spawn points. Nothing translucent is painted over tiles or units.
+   - **On demand:** an attack's damage number appears when you tap that enemy or its target, or for every enemy with the **Threats** toggle on.
+   - **Health pips** appear only on damaged enemies, objectives and the AFG, and on whatever is tapped. Squad HP is shown in the squad rail, not on the board.
+   - **Movement range** is one green outline around the reachable area. Targets you can pick are outlined in yellow; the selected mech is outlined in white.
    - **Plain ground is nearly flat.** Only terrain that matters (ore, sludge, chasm, rock) is textured.
 2. **Preview before you commit.** When aiming a skill, the board shows exactly what will happen: pushes, bumps, deaths, chasm falls, cancelled shifts.
 3. **Units stand out from the terrain:** strong silhouettes and contrasting colours.

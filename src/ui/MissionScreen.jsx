@@ -65,11 +65,12 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
       selectedPos: selected ? { col: selected.col, row: selected.row } : null,
       hover,
       inspect,
+      pending,
       showThreats,
       preview,
       done: new Set(shown.units.filter((u) => u.side === 'clone' && isDone(u)).map((u) => u.uid)),
     }),
-    [moves, skillTiles, afgTiles, selected, hover, inspect, showThreats, preview, shown],
+    [moves, skillTiles, afgTiles, selected, hover, inspect, pending, showThreats, preview, shown],
   );
 
   function commit(next, { undoable }) {
@@ -181,9 +182,9 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
   const caption = playback?.frames[playback.i].caption;
   const hint =
     mode === 'afg'
-      ? 'Tap a yellow tile next to the AFG to move it.'
+      ? 'Tap a yellow-outlined tile next to the AFG to move it.'
       : mode && !pending
-        ? `${SKILLS[mode].name}: tap a yellow tile to preview.`
+        ? `${SKILLS[mode].name}: tap a yellow-outlined tile to preview.`
         : pending
           ? 'Tap the target again, or Confirm.'
           : null;
