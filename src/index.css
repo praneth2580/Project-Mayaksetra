@@ -277,16 +277,12 @@ p {
 .title__brand {
   text-align: center;
 }
-.title__art {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 8px;
-}
 .title__name {
-  font-size: 2.8rem;
-  color: var(--accent);
-  text-shadow: 0 4px 0 #1d3a52;
+  line-height: 0;
+}
+.title__logo {
+  width: min(440px, 50vw);
+  height: auto;
 }
 .title__menu {
   display: flex;

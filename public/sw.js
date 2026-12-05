@@ -1,9 +1,9 @@
 // Service worker: makes the game load offline after the first visit.
 // - Pages: network first (so updates arrive), cached copy when offline.
 // - Assets and fonts: cached copy first, refreshed in the background.
-const CACHE = 'mayaksetra-v1';
+const CACHE = 'mayaksetra-v2';
 const SCOPE = new URL('./', self.location).href;
-const SHELL = ['./', './index.html', './manifest.webmanifest', './favicon.svg', './icon-192.png', './icon-512.png'].map((p) => new URL(p, SCOPE).href);
+const SHELL = ['./', './index.html', './manifest.webmanifest', './favicon.svg', './logo.svg', './icon-192.png', './icon-512.png'].map((p) => new URL(p, SCOPE).href);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));

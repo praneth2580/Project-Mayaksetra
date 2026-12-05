@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { canFullscreen, goFullscreen } from './fullscreen.js';
-import SpriteImg from './SpriteImg.jsx';
 import { useInstall } from './useInstall.js';
 
 export default function Title({ hasSave, onContinue, onNew }) {
@@ -11,12 +10,9 @@ export default function Title({ hasSave, onContinue, onNew }) {
   return (
     <div className="screen title">
       <div className="title__brand">
-        <div className="title__art">
-          <SpriteImg name="spire" scale={3} />
-          <SpriteImg name="afg" scale={3} />
-          <SpriteImg name="spire" scale={3} />
-        </div>
-        <h1 className="title__name">Māyākṣetra</h1>
+        <h1 className="title__name">
+          <img className="title__logo pixel" src={`${import.meta.env.BASE_URL}logo.svg`} alt="Māyākṣetra" />
+        </h1>
         <p className="muted">Field of Illusion · Act 1: Crystal Flats</p>
         {showIOSHint && <p className="muted install-hint">To install: tap Share, then "Add to Home Screen".</p>}
       </div>

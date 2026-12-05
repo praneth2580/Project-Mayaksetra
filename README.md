@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/logo.svg" alt="Māyākṣetra" width="520" />
+</p>
+
 # Māyākṣetra
 
 *(Sanskrit: Field of Illusion)*
@@ -7,6 +11,14 @@
 Act 1 (Crystal Flats) is playable in the browser and built for phones held in landscape. It installs as an app (PWA) and works offline after the first visit:
 - **Android / Chrome / Edge:** tap **Install app** on the title screen, or use the browser menu's *Install* option.
 - **iPhone / iPad (Safari):** tap **Share**, then **Add to Home Screen**.
+
+## Screenshots
+
+![A mission: mechs defend a drill inside the anchor field](public/screenshots/mission.png)
+
+| Choosing a squad | The ship between missions |
+|---|---|
+| ![Squad select](public/screenshots/squad.png) | ![The ship](public/screenshots/ship.png) |
 
 ## Overview
 
@@ -69,7 +81,8 @@ The game is **mobile-first and landscape-only**: designed for a phone held sidew
 
 - `public/manifest.webmanifest`: app name, colours, landscape orientation, icons.
 - `public/sw.js`: service worker for offline play. Pages are fetched network-first so updates arrive; assets and fonts are served from the cache and refreshed in the background. It is registered only in production builds.
-- `scripts/make-icons.mjs`: regenerates the PNG icons from the game's pixel art (`node scripts/make-icons.mjs`).
+- `scripts/make-brand.mjs`: regenerates the logo, favicon and app icons from one pixel design (`node scripts/make-brand.mjs`).
+- `public/screenshots/`: screenshots used here, in the install prompt and in link previews.
 
 ### Deployment
 

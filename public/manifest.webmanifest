@@ -15,5 +15,11 @@
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "screenshots": [
+    { "src": "screenshots/mission.png", "sizes": "1568x725", "type": "image/png", "form_factor": "wide", "label": "A mission: mechs defend a drill inside the anchor field" },
+    { "src": "screenshots/squad.png", "sizes": "1568x725", "type": "image/png", "form_factor": "wide", "label": "Choosing a squad of four mechs" },
+    { "src": "screenshots/ship.png", "sizes": "1568x725", "type": "image/png", "form_factor": "wide", "label": "The ship between missions" },
+    { "src": "screenshots/title.png", "sizes": "1568x725", "type": "image/png", "form_factor": "wide", "label": "Title screen" }
   ]
 }
