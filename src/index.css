@@ -1285,3 +1285,211 @@ button.report__row:focus-visible {
   font-size: 1.15rem;
   white-space: nowrap;
 }
+
+/* Boss fights: the health bar under the HUD, the phase / defeat banner and the intro card. */
+.boss-bar {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  background: linear-gradient(90deg, rgb(60 10 24 / 0.95), rgb(22 19 38 / 0.92));
+  border-bottom: 2px solid #8a1c34;
+}
+.boss-bar--rage {
+  animation: boss-rage 0.8s ease-in-out infinite alternate;
+}
+.boss-bar__name {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+  min-width: 0;
+  flex: none;
+  max-width: 34%;
+}
+.boss-bar__name b {
+  font-family: var(--font-pixel);
+  font-size: 0.85rem;
+  color: #ffb3c0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.boss-bar__name span {
+  font-size: 0.68rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.boss-bar--rage .boss-bar__name span {
+  color: #ff6b6b;
+  font-weight: 700;
+}
+.boss-bar__hp {
+  flex: 1;
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  min-width: 80px;
+}
+.boss-bar__hp i {
+  flex: 1;
+  background: #2a1420;
+  border: 1px solid #5a2236;
+}
+.boss-bar__hp i.on {
+  background: linear-gradient(#ff6b7d, #c41d3c);
+  border-color: #ff8a99;
+}
+.boss-bar__hp i.mark {
+  box-shadow: -3px 0 0 -1px var(--gold);
+}
+.boss-bar__status {
+  flex: none;
+  font-size: 0.7rem;
+  color: var(--accent);
+  max-width: 30%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@keyframes boss-rage {
+  from {
+    border-bottom-color: #8a1c34;
+  }
+  to {
+    border-bottom-color: #ff4a4a;
+    background: linear-gradient(90deg, rgb(110 12 30 / 0.95), rgb(40 12 26 / 0.92));
+  }
+}
+
+.boss-banner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 42%;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 16px;
+  text-align: center;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(10 6 16 / 0.92) 20%, rgb(10 6 16 / 0.92) 80%, transparent);
+  animation: boss-banner 2.8s ease-out forwards;
+}
+.boss-banner b {
+  font-family: var(--font-pixel);
+  font-size: 1.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.boss-banner span {
+  font-size: 0.85rem;
+  color: var(--text);
+  max-width: 520px;
+}
+.boss-banner--rage b {
+  color: #ff5a5a;
+  text-shadow: 0 0 10px rgb(255 60 60 / 0.7);
+}
+.boss-banner--victory b {
+  color: var(--gold);
+  text-shadow: 0 0 12px rgb(255 214 92 / 0.7);
+}
+@keyframes boss-banner {
+  0% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+  10% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.boss-intro {
+  background: radial-gradient(ellipse at center, rgb(70 8 24 / 0.85), rgb(5 4 10 / 0.95) 70%);
+  animation: boss-intro-in 0.6s ease-out;
+}
+.boss-intro__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 460px;
+  text-align: center;
+}
+.boss-intro__card h2 {
+  font-size: 1.8rem;
+  color: #ffb3c0;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 2px 0 0;
+}
+.boss-intro__card p {
+  margin: 0;
+}
+.boss-intro__warn {
+  font-family: var(--font-pixel);
+  font-size: 0.75rem;
+  color: #ff5a5a;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  animation: blink 1s steps(2) infinite;
+}
+.boss-intro__epithet {
+  color: var(--gold);
+  font-family: var(--font-pixel);
+}
+.boss-intro .btn {
+  margin-top: 8px;
+  min-width: 160px;
+}
+@keyframes boss-intro-in {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (max-height: 380px) {
+  .boss-intro__card h2 {
+    font-size: 1.35rem;
+  }
+  .boss-intro__card {
+    font-size: 0.85rem;
+  }
+  .boss-banner b {
+    font-size: 1.3rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boss-bar--rage,
+  .boss-banner,
+  .boss-intro,
+  .boss-intro__warn {
+    animation: none;
+  }
+}
+
+.boss-intro__card img {
+  max-height: 34vh;
+  width: auto;
+}

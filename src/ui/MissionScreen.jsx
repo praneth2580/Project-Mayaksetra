@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { RESOLUTION_STEP_MS } from '../game/constants.js';
 import { ENEMIES, OBJECTS } from '../game/data/enemies.js';
 import { MUTATIONS } from '../game/data/mutations.js';
@@ -11,6 +11,7 @@ import { hidden } from '../render/board.js';
 import { intentEffect } from '../game/engine/intents.js';
 import { SKILLS, skillsFor } from '../game/engine/skills.js';
 import { endTurn, objectiveProgress } from '../game/engine/turn.js';
+import { setMusic } from '../audio/music.js';
 import { cue, play, playForCaption, playForLog } from '../audio/sfx.js';
 import { nextTip } from '../game/data/tips.js';
 import { TRAINING_DONE } from '../game/data/tutorial.js';
@@ -38,6 +39,7 @@ const TIER_TEXT = {
   boss: 'Boss: always dodges shifts.',
 };
 const BOARD_INSET = { top: 44, bottom: 0 }; // room for the HUD strip
+const BOSS_BAR_H = 34; // the boss health bar, under the HUD
 
 const samePos = (a, b) => a && b && a.col === b.col && a.row === b.row;
 const isDone = (u) => u.moved && u.acted;
@@ -154,13 +156,52 @@ export default function MissionScreen({ mission, state, onChange, onFinish, coac
   useEffect(() => {
     if (playback) playForCaption(playback.frames[playback.i].caption);
   }, [playback]);
-  useEffect(() => {
-    if (state.over && !playback) cue(state.over.reason === 'squadLost' ? 'lose' : 'win');
-  }, [state.over, playback]);
 
   const shown = playback ? playback.frames[playback.i].state : state;
   const selected = shown.units.find((u) => u.uid === selectedUid && u.side === 'clone');
   const busy = Boolean(playback) || state.phase !== 'player';
+
+  // Boss fights: the boss theme (faster once it breaks), a banner when it breaks into a new
+  // phase or falls, and the victory screen held back until its death has played out.
+  const boss = shown.units.find((u) => u.side === 'enemy' && ENEMIES[u.kind]?.boss);
+  const bossPhase = boss?.phase ?? 0;
+  useEffect(() => {
+    setMusic(coach || !boss ? 'mission' : bossPhase > 0 ? 'bossRage' : 'boss');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Boolean(boss), bossPhase, coach]);
+  const [banner, setBanner] = useState(null); // { title, sub, tone }
+  const [holdOver, setHoldOver] = useState(false);
+  const holdTimer = useRef(null);
+  useEffect(() => () => clearTimeout(holdTimer.current), []);
+  const lastBoss = useRef(boss ? { uid: boss.uid, phase: bossPhase, kind: boss.kind } : null);
+  useLayoutEffect(() => {
+    const prev = lastBoss.current;
+    lastBoss.current = boss ? { uid: boss.uid, phase: bossPhase, kind: boss.kind } : null;
+    if (!prev) return;
+    const def = ENEMIES[prev.kind];
+    if (!boss || boss.uid !== prev.uid) {
+      setBanner({ title: `${def.name} falls`, sub: def.epithet, tone: 'victory' });
+      setHoldOver(true);
+      holdTimer.current = setTimeout(() => setHoldOver(false), 2800);
+    } else if (bossPhase > prev.phase) {
+      const p = def.bossPhases[bossPhase - 1];
+      setBanner({ title: p.name, sub: `${def.name} reels! ${p.text}`, tone: 'rage' });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boss?.uid, bossPhase]);
+  useEffect(() => {
+    if (!banner) return;
+    const t = setTimeout(() => setBanner(null), 2800);
+    return () => clearTimeout(t);
+  }, [banner]);
+  useEffect(() => {
+    if (state.over && !playback && !holdOver) cue(state.over.reason === 'squadLost' ? 'lose' : 'win');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.over, playback, holdOver]);
+  const showIntro = Boolean(boss && !coach && !state.bossIntro && !state.over);
+  useEffect(() => {
+    if (showIntro) cue('bossIntro');
+  }, [showIntro]);
 
   // Training: the current step, what it points at, and moving on once it's done.
   const coachStep = coach?.[step];
@@ -190,7 +231,8 @@ export default function MissionScreen({ mission, state, onChange, onFinish, coac
     observer.current = new ResizeObserver(() => setCardH(el.offsetHeight));
     observer.current.observe(el);
   }, []);
-  const inset = useMemo(() => ({ top: BOARD_INSET.top + (cardH ? cardH + 4 : 0), bottom: BOARD_INSET.bottom }), [cardH]);
+  const barH = boss ? BOSS_BAR_H : 0;
+  const inset = useMemo(() => ({ top: BOARD_INSET.top + barH + (cardH ? cardH + 4 : 0), bottom: BOARD_INSET.bottom }), [cardH, barH]);
 
   function dismissTip() {
     markTipSeen(tip.id);
@@ -498,6 +540,14 @@ export default function MissionScreen({ mission, state, onChange, onFinish, coac
           </HoldButton>
         </header>
 
+        {boss && <BossBar boss={boss} state={shown} onHold={setDetails} />}
+        {banner && (
+          <div key={banner.title} className={`boss-banner boss-banner--${banner.tone}`}>
+            <b>{banner.title}</b>
+            <span>{banner.sub}</span>
+          </div>
+        )}
+
         <BoardCanvas state={shown} view={view} onTap={handleTap} onHover={setHover} inset={inset} />
 
         {caption ? (
@@ -509,7 +559,7 @@ export default function MissionScreen({ mission, state, onChange, onFinish, coac
         )}
 
         {coachStep && !state.over && (
-          <div className="coach panel" ref={cardRef}>
+          <div className="coach panel" ref={cardRef} style={{ top: BOARD_INSET.top + barH }}>
             <div className="coach__who">
               <b className="coach__speaker">VEDA</b>
               <span className="muted">
@@ -539,7 +589,7 @@ export default function MissionScreen({ mission, state, onChange, onFinish, coac
         )}
 
         {tip && (
-          <div className="coach coach--tip panel" ref={cardRef}>
+          <div className="coach coach--tip panel" ref={cardRef} style={{ top: BOARD_INSET.top + barH }}>
             <div className="coach__who">
               <Icon name="eye" size={14} className="sev-caution" />
               <b className="coach__speaker">{tip.title}</b>
@@ -588,7 +638,7 @@ export default function MissionScreen({ mission, state, onChange, onFinish, coac
         </div>
       </aside>
 
-      {state.over && !playback && (
+      {state.over && !playback && !holdOver && (
         <div className="overlay">
           <div className="panel overlay__card">
             <h2>{state.over.reason === 'squadLost' ? 'Squad lost' : state.over.reason === 'complete' ? 'Objective complete' : 'Evac arrives'}</h2>
@@ -607,6 +657,8 @@ export default function MissionScreen({ mission, state, onChange, onFinish, coac
           </div>
         </div>
       )}
+
+      {showIntro && <BossIntro boss={boss} onStart={() => onChange({ ...state, bossIntro: true })} />}
 
       {showSettings && <SettingsSheet onClose={() => setShowSettings(false)} />}
 
@@ -639,6 +691,68 @@ export default function MissionScreen({ mission, state, onChange, onFinish, coac
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// The boss's health across the top of the board: one segment per HP, a gold mark where
+// each new phase begins, and whatever is protecting it right now. Hold for the details.
+function BossBar({ boss, state, onHold }) {
+  const def = ENEMIES[boss.kind];
+  const phase = def.bossPhases?.[(boss.phase ?? 0) - 1];
+  const guards = def.shieldedBy ? state.units.filter((u) => u.kind === def.shieldedBy) : [];
+  const feeders = state.units.filter((u) => u.side === 'enemy' && ENEMIES[u.kind]?.feeds);
+  const plural = (list) => `${list.length} ${ENEMIES[list[0].kind].name}${list.length > 1 ? 's' : ''}`;
+  const status = guards.length
+    ? `Shielded by ${plural(guards)}`
+    : def.fieldArmor && !inField(state, boss)
+      ? 'Armoured outside the field'
+      : feeders.length
+        ? `Regrowing while ${plural(feeders)} ${feeders.length > 1 ? 'beat' : 'beats'}`
+        : null;
+  const marks = (def.bossPhases ?? []).map((p) => p.at);
+  return (
+    <HoldButton
+      as="div"
+      className={`boss-bar ${boss.phase ? 'boss-bar--rage' : ''}`}
+      onHold={() =>
+        onHold({
+          title: def.name,
+          lines: [def.epithet, def.body, def.power, ...(def.bossPhases ?? []).map((p, i) => `Phase ${i + 2}, at ${p.at} HP: ${p.name}. ${p.text}`)].filter(Boolean),
+        })
+      }
+    >
+      <span className="boss-bar__name">
+        <b>{def.name}</b>
+        <span>{phase ? phase.name : def.epithet}</span>
+      </span>
+      <span className="boss-bar__hp" aria-label={`${boss.hp} of ${boss.maxHp} health`}>
+        {Array.from({ length: boss.maxHp }, (_, i) => (
+          <i key={i} className={`${i < boss.hp ? 'on' : ''} ${marks.includes(i) ? 'mark' : ''}`} />
+        ))}
+      </span>
+      {status && (
+        <span className="boss-bar__status">
+          <Icon name="shield" size={10} /> {status}
+        </span>
+      )}
+    </HoldButton>
+  );
+}
+
+// The title card before a boss fight: who it is and what it does. Tap to engage.
+function BossIntro({ boss, onStart }) {
+  const def = ENEMIES[boss.kind];
+  return (
+    <div className="overlay boss-intro" onClick={onStart}>
+      <div className="boss-intro__card">
+        <span className="boss-intro__warn">Warning: massive distortion signature</span>
+        <SpriteImg name={boss.kind} scale={boss.kind === 'canopy' ? 0.9 : 2.5} alt={def.name} />
+        <h2>{def.name}</h2>
+        <p className="boss-intro__epithet">{def.epithet}</p>
+        <p>{def.intro}</p>
+        <button className="btn btn--danger">Engage</button>
+      </div>
     </div>
   );
 }
@@ -779,7 +893,15 @@ function Info({ state, tile, onClose, onHold }) {
         {unit.poison > 0 && <span className="sev-severe"> · poisoned</span>}
       </span>,
     );
-    text.push(def.body, ...(def.power ? [def.power] : []), TIER_TEXT[def.tier]);
+    const phase = def.bossPhases?.[(unit.phase ?? 0) - 1];
+    if (phase) {
+      rows.push(
+        <span key="ph" className="info__row sev-critical">
+          <Icon name="danger" size={10} /> Phase {unit.phase + 1}: {phase.name}
+        </span>,
+      );
+    }
+    text.push(def.body, ...(def.power ? [def.power] : []), ...(phase ? [`${phase.name}: ${phase.text}`] : []), TIER_TEXT[def.tier]);
   } else if (unit?.side === 'neutral') {
     rows.push(
       <span key="n" className="info__title">

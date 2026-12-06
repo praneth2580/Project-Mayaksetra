@@ -124,6 +124,7 @@ export function damage(s, unit, amount, cause = 'attack', { fromEnemy = false } 
   }
   let dmg = amount;
   if (unit.marked) dmg += 1;
+  dmg += bossStat(unit, 'cracked', 0); // a boss whose shell broke in its last phase
   if (unit.braced && !(fromEnemy && hasMutation(s, 'braceBreaker'))) dmg -= unit.braced === 2 ? 2 : 1;
   if (unit.armor) dmg -= unit.armor;
   // The Heart is only vulnerable once the field reaches its centre.
@@ -141,7 +142,34 @@ export function damage(s, unit, amount, cause = 'attack', { fromEnemy = false } 
     for (const n of neighbors(unit)) if (inBounds(s, n)) poison(s, unitAt(s, n));
   }
   if (unit.hp <= 0) kill(s, unit, cause);
+  else checkBossPhase(s, unit);
 }
+
+// Bosses break into a new phase at set HP (ENEMIES[kind].bossPhases). Breaking one makes the
+// boss reel, so the attacks it was about to make this turn are lost. The battlefield
+// changes are applied by turn.js, which registers itself here because it can spawn units.
+let phaseHandler = () => {};
+export const onBossPhase = (fn) => {
+  phaseHandler = fn;
+};
+
+function checkBossPhase(s, unit) {
+  const phases = ENEMIES[unit.kind]?.bossPhases;
+  if (!phases || unit.side !== 'enemy') return;
+  let reached = 0;
+  phases.forEach((p, i) => {
+    if (unit.hp <= p.at) reached = i + 1;
+  });
+  if (reached <= (unit.phase ?? 0)) return;
+  unit.phase = reached;
+  unit.intents = [];
+  const p = phases[reached - 1];
+  log(s, `${nameOf(unit)} reels! ${p.name}: ${p.text}`);
+  phaseHandler(s, unit, p);
+}
+
+// A boss's current value for a phase-dependent stat (beams, drags, lasers...).
+export const bossStat = (unit, key, base) => ENEMIES[unit.kind]?.bossPhases?.[(unit.phase ?? 0) - 1]?.[key] ?? base;
 
 export function kill(s, unit, cause) {
   if (unit.side === 'afg') {
@@ -185,7 +213,7 @@ export function kill(s, unit, cause) {
     if (cause === 'chasm') s.stats.chasmKills += 1;
     if (cause === 'shift' || cause === 'chasm') s.track.shiftKills += 1;
     if (wasInField) s.stats.fieldKills += 1;
-    log(s, `${nameOf(unit)} destroyed.`);
+    log(s, ENEMIES[unit.kind]?.boss ? `${nameOf(unit)} falls!` : `${nameOf(unit)} destroyed.`);
     if (ENEMIES[unit.kind]?.shatters) {
       log(s, 'The Shardback shatters!');
       for (const n of neighbors(unit)) damage(s, unitAt(s, n), 1, 'shatter');

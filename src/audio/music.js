@@ -1,6 +1,6 @@
 // Background music: short looping chiptune pieces, sequenced and synthesised live with
 // the Web Audio API (no audio files). One calm piece for the ship and menus, one tense
-// piece for missions.
+// piece for missions, and a boss theme with a faster version for a boss's final phase.
 import { getSettings, onSettingsChange } from '../settings.js';
 import { audioContext } from './sfx.js';
 
@@ -43,6 +43,42 @@ const TRACKS = {
       if (i % 4 === 2) play('hat', 0, 0.3);
       if (i === 0 || i === 8) play('kick', 0, 1);
       if (i === 12) play('snare', 0, 1);
+    },
+  },
+  // Boss fights: heavy and dark. D minor, D minor, B flat, A major.
+  boss: {
+    bpm: 132,
+    chords: [
+      [50, 53, 57],
+      [50, 53, 57],
+      [46, 50, 53],
+      [45, 49, 52],
+    ],
+    step(play, chord, i) {
+      if (i === 0) chord.forEach((n) => play('pad', n + 12, 16));
+      if (i % 2 === 0) play('bass', chord[0] - 12 + (i % 4 === 2 ? 12 : 0), 1.5);
+      play('arp', chord[(i * 2) % chord.length] + 24, 0.6);
+      if (i % 4 === 0) play('kick', 0, 1);
+      if (i === 4 || i === 12) play('snare', 0, 1);
+      if (i % 2 === 1) play('hat', 0, 0.3);
+    },
+  },
+  // A boss's final phase: faster and more frantic, with a Phrygian lurch (D minor, E flat).
+  bossRage: {
+    bpm: 150,
+    chords: [
+      [50, 53, 57],
+      [51, 55, 58],
+      [50, 53, 57],
+      [49, 52, 55],
+    ],
+    step(play, chord, i) {
+      if (i === 0 || i === 8) chord.forEach((n) => play('pad', n + 12, 8));
+      play('bass', chord[0] - 12 + (i % 2 ? 12 : 0), 0.9);
+      play('arp', chord[i % chord.length] + 24 + (i >= 8 ? 12 : 0), 0.5);
+      if (i % 4 === 0 || i === 14) play('kick', 0, 1);
+      if (i === 4 || i === 12) play('snare', 0, 1);
+      if (i % 2 === 1) play('hat', 0, 0.3);
     },
   },
 };
@@ -113,7 +149,7 @@ function schedule() {
   }
 }
 
-// Choose what should play ('ship', 'mission' or null). Starts once audio is unlocked.
+// Choose what should play ('ship', 'mission', 'boss', 'bossRage' or null). Starts once audio is unlocked.
 export function setMusic(name) {
   if (name === track) return;
   track = name;

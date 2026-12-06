@@ -187,6 +187,30 @@ const SOUNDS = {
     tone({ f: 1046, dur: 0.4, vol: 0.09, delay: 0.3 });
   },
   lose: () => notes([392, 330, 262, 196], { step: 0.18, type: 'triangle', dur: 0.2, vol: 0.11 }),
+
+  // Bosses
+  bossIntro: () => {
+    noise({ dur: 1.4, vol: 0.28, freq: 160, freq2: 60 });
+    tone({ f: 55, f2: 41, dur: 1.6, type: 'sawtooth', vol: 0.12 });
+    tone({ f: 82, f2: 62, dur: 1.6, type: 'sawtooth', vol: 0.08 });
+    notes([220, 208, 196], { step: 0.35, type: 'triangle', dur: 0.5, vol: 0.08 });
+  },
+  bossPhase: () => {
+    // A roar: two detuned saws sliding down, over a crash.
+    tone({ f: 300, f2: 70, dur: 0.9, type: 'sawtooth', vol: 0.12 });
+    tone({ f: 317, f2: 74, dur: 0.9, type: 'sawtooth', vol: 0.09 });
+    noise({ dur: 0.8, vol: 0.35, freq: 2400, freq2: 150 });
+    tone({ f: 70, f2: 30, dur: 0.7, type: 'sine', vol: 0.3, delay: 0.05 });
+  },
+  bossDown: () => {
+    // A long collapse: three blasts, then a falling tone and a rising chord.
+    for (const d of [0, 0.25, 0.5]) {
+      noise({ dur: 0.7, vol: 0.4, freq: 1800, freq2: 80, delay: d });
+      tone({ f: 90, f2: 28, dur: 0.6, type: 'sine', vol: 0.32, delay: d });
+    }
+    tone({ f: 600, f2: 40, dur: 1.6, type: 'sawtooth', vol: 0.08, delay: 0.3 });
+    [392, 494, 587, 784].forEach((f, i) => tone({ f, dur: 0.5, type: 'triangle', vol: 0.08, delay: 1.1 + i * 0.14 }));
+  },
 };
 
 export function play(name) {
@@ -213,6 +237,10 @@ export function cue(name) {
 
 // The engine logs everything that happens; each kind of line has a sound.
 const LOG_SOUNDS = [
+  [/ falls!/, 'bossDown'],
+  [/ reels!/, 'bossPhase'],
+  [/erupt from the ground|burst out of the ground|tear the ground open/, 'rumble'],
+  [/answer the call/, 'spawn'],
   [/falls into a chasm|collapses under/, 'fall'],
   [/turns Hollowed/, 'hollowed'],
   [/ is dead|destroyed\./, 'death'],

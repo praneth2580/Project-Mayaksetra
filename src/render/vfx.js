@@ -1,6 +1,7 @@
 // Visual effects for the board, worked out by comparing each new state with the one
 // before it: sliding movement, hit flashes, damage numbers, particles, rings and shakes.
 // Like the sound, this means effects always match what actually happened.
+import { ENEMIES } from '../game/data/enemies.js';
 import { PEOPLE } from '../game/data/people.js';
 import { drawEllipse, drawNumber, TW, unitCenter, unitSprite } from './board.js';
 
@@ -23,6 +24,7 @@ export function createVfx() {
   let rings = [];
   let ghosts = []; // removed units still being drawn (falling into a chasm)
   let shake = { until: 0, mag: 0 };
+  let screenFlash = null; // { start, dur, colour }: the whole board flashes
 
   const still = reducedMotion();
 
@@ -96,6 +98,14 @@ export function createVfx() {
         floats.push({ text: `+${u.hp - p.hp}`, x: to.x, y: to.y - 30, start: now, colour: '#6be3a4' });
         burst(now, to.x, to.y - 8, ['#6be3a4', '#e8eef8'], { count: 8, speed: 25, up: 50, gravity: -30, life: 500 });
       }
+      if ((u.phase ?? 0) > (p.phase ?? 0)) {
+        // A boss breaking into a new phase: a red shockwave and a heavy shake.
+        rings.push({ x: to.x, y: to.y, start: now, dur: 700, r0: 10, r1: 90, colour: '#ff4a4a' });
+        rings.push({ x: to.x, y: to.y, start: now + 150, dur: 600, r0: 6, r1: 60, colour: '#ffd65c' });
+        burst(now, to.x, to.y - 16, ['#ff4a4a', '#ff9a3d', '#ffffff', '#6b1f2e'], { count: 40, speed: 120, up: 60, life: 900, size: 3 });
+        screenFlash = { start: now, dur: 350, colour: '#ff3b3b' };
+        quake(now, 700, 5);
+      }
       if (p.side === 'clone' && u.side === 'enemy') {
         burst(now, to.x, to.y - 8, ['#b06cff', '#ff4fff', '#3a2d52'], { count: 22, speed: 60, up: 40, life: 700 });
         quake(now, 220, 2);
@@ -106,7 +116,19 @@ export function createVfx() {
       if (after.has(uid)) continue;
       const at = unitCenter(prev, p);
       const tile = next.tiles[p.row * next.w + p.col];
-      if (tile?.t === 'chasm' && !p.flying) {
+      if (ENEMIES[p.kind]?.boss) {
+        const body = [p, ...(p.footprint ?? [])];
+        body.forEach((b, i) => {
+          const c = unitCenter(prev, b);
+          const when = now + i * 140;
+          burst(when, c.x, c.y - 10, ['#ffffff', '#fff3b8', '#ff9a3d', '#ff4a4a', '#47425f'], { count: 26, speed: 110, up: 70, life: 800, size: 3 });
+          rings.push({ x: c.x, y: c.y, start: when, dur: 500, r0: 4, r1: 34, colour: '#ff9a3d' });
+        });
+        rings.push({ x: at.x, y: at.y, start: now + body.length * 140, dur: 900, r0: 10, r1: 130, colour: '#ffffff' });
+        burst(now + body.length * 140, at.x, at.y - 20, ['#ffffff', '#ffd65c', '#c99bff'], { count: 60, speed: 150, up: 90, gravity: 60, life: 1400, size: 3 });
+        screenFlash = { start: now + body.length * 140, dur: 600, colour: '#ffffff' };
+        quake(now, 1400, 6);
+      } else if (tile?.t === 'chasm' && !p.flying) {
         ghosts.push({ unit: p, x: at.x, y: at.y, start: now });
         burst(now, at.x, at.y, ['#6b6688', '#3e3a55'], { count: 8, speed: 30, up: 10, gravity: 120, life: 400 });
       } else {
@@ -207,6 +229,7 @@ export function createVfx() {
 
     rings = rings.filter((r) => now - r.start < r.dur);
     for (const r of rings) {
+      if (now < r.start) continue;
       const k = (now - r.start) / r.dur;
       const radius = Math.round(r.r0 + (r.r1 - r.r0) * ease(k));
       ctx.globalAlpha = 1 - k;
@@ -235,10 +258,21 @@ export function createVfx() {
       drawNumber(ctx, f.text, f.x, f.y + pop, f.colour);
       ctx.globalAlpha = 1;
     }
+
+    if (screenFlash && now >= screenFlash.start) {
+      const k = (now - screenFlash.start) / screenFlash.dur;
+      if (k >= 1) screenFlash = null;
+      else if (!still) {
+        ctx.globalAlpha = 0.55 * (1 - k);
+        ctx.fillStyle = screenFlash.colour;
+        ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+        ctx.globalAlpha = 1;
+      }
+    }
   }
 
   function active(now) {
-    return tweens.size > 0 || flashes.size > 0 || fadeIns.size > 0 || particles.length > 0 || floats.length > 0 || rings.length > 0 || ghosts.length > 0 || now < shake.until;
+    return tweens.size > 0 || flashes.size > 0 || fadeIns.size > 0 || particles.length > 0 || floats.length > 0 || rings.length > 0 || ghosts.length > 0 || Boolean(screenFlash) || now < shake.until;
   }
 
   return { diff, anim, draw, shakeOffset, active };

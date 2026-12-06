@@ -11,6 +11,9 @@ const PATTERNS = {
   collapse: 60,
   fieldDown: [60, 50, 60],
   lose: [80, 60, 120],
+  bossIntro: [120, 80, 200],
+  bossPhase: [90, 40, 90, 40, 160],
+  bossDown: [80, 50, 80, 50, 80, 50, 300],
 };
 
 export function haptic(name) {

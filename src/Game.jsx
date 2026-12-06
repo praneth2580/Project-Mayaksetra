@@ -32,7 +32,8 @@ export default function Game({ start, onTitle }) {
   }, [campaign]);
 
   useEffect(() => {
-    setMusic(screen === 'mission' || screen === 'training' ? 'mission' : 'ship');
+    // Missions pick their own music (the boss theme in boss fights); see MissionScreen.
+    if (screen !== 'mission' && screen !== 'training') setMusic('ship');
     // A reload comes straight back here instead of to the title screen.
     if (screen !== 'boot') setResumePoint(screen === 'training' ? 'training' : 'game');
   }, [screen]);

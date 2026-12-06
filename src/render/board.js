@@ -490,6 +490,13 @@ function drawUnit(ctx, s, u, view, tick) {
     ctx.fillStyle = ring;
     drawEllipse(ctx, base.x, base.y + 3, rx + 1, 6, false);
   }
+  // A boss that has broken into a new phase burns with a pulsing red glow.
+  if (def?.boss && u.phase) {
+    ctx.globalAlpha = tick % 2 ? 0.35 : 0.2;
+    ctx.fillStyle = '#ff3b3b';
+    drawEllipse(ctx, base.x, base.y + 2, rx + 8, 11, true);
+    ctx.globalAlpha = 1;
+  }
   if ((u.side === 'afg' || u.side === 'clone') && u.hp <= 0) ctx.globalAlpha = 0.45; // a wrecked AFG, a Downed clone
   ctx.drawImage(view.anim?.flash.has(u.uid) ? flashOf(img) : img, x, y, img.width * big, img.height * big);
   ctx.globalAlpha = 1;

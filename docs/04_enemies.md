@@ -63,6 +63,26 @@ Every enemy also has a **tier** that decides how it handles reality shifts (see 
 - **Boss: Māyā,** the planet's eye. 12 HP, fills 7 tiles, takes 2 less damage unless the field covers its centre, crushes anything pressed against it for 3. **It cycles through the mechanics of all four biomes,** one per turn: crystal beams, hungry vines (drag), lasers, spore clouds. Every turn it also calls a collapse under one squad member on unstable ground.
 - **It uses every mutation it learned from this player's campaign** (below). Every player's final boss is built from their own play style.
 
+## Boss fights
+
+Every boss fight is built to feel like an event:
+
+- **Intro card:** before the first move, a title card with the boss's name, title and threat, a rumble and a shake. Tap *Engage*.
+- **Health bar** under the top bar: one segment per HP, a gold mark where each new phase begins, and what protects the boss right now (Firewall Nodes, Root Hearts, field armour). Hold it for the full details.
+- **Boss music:** a heavier theme for the fight, and a faster, more frantic one once the boss breaks.
+- **Phases:** at set HP the boss breaks into a new phase. A banner, a red shockwave and a roar mark the moment. It **reels**: the attacks it had lined up this turn are lost, the reward for breaking it. The battlefield changes, it fights harder from then on, and it burns with a red glow.
+
+  | Boss | Breaks at | New phase |
+  |---|---|---|
+  | Prism Colossus | 4 HP | **Shattered Prism:** its shell cracks (every hit does 1 extra damage), crystal spires erupt around it, and it fires three beams |
+  | The Hungry Canopy | 4 HP | **Bloom:** spore pods burst out of the ground, and it sends three vines |
+  | The Overseer | 4 HP | **Purge Protocol:** two Security Drones answer its call, and it fires three lasers |
+  | The Heart of Māyā | 6 HP | **Arrhythmia:** rifts tear open around it; four beams, and a hound every turn |
+  | Māyā | 8 HP, then 4 HP | **The Eye Opens:** rifts tear open; three attacks a turn, from two biomes. **Last Stand:** three attacks from three biomes, and two collapses called every turn |
+
+  New terrain and summons land in a ring two tiles out from the boss, in the fog where possible.
+- **Its death:** a chain of explosions across its body, a white flash, a long shake and a "falls" banner, before the victory screen.
+
 ## Hollowed
 - **Who they are:** clones whose corruption reached stage 4. Some are **your own** clones; others come from **earlier expeditions.**
 - **How they fight:** with their original kit, plus their Drifted power. They're shift-controlled, so shifts can't hurt them.

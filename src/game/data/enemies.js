@@ -45,6 +45,11 @@ export const ENEMIES = {
   },
   colossus: {
     name: 'Prism Colossus',
+    epithet: 'Warden of the Crystal Flats',
+    intro: 'A mountain of living glass. Its beams split the fog in two, and it crushes whatever comes close.',
+    // Bosses break into a new phase at these HP (bossPhases): they reel (this turn's attacks are lost),
+    // the battlefield changes, and they hit harder from then on. See engine/core.js.
+    bossPhases: [{ at: 4, name: 'Shattered Prism', text: 'Its shell cracks: it takes 1 extra damage from every hit. Crystal spires erupt around it, and it now fires three beams.', beams: 3, cracked: 1, erupt: { t: 'spire', count: 4 } }],
     tier: 'boss',
     hp: 8,
     move: 0,
@@ -129,6 +134,9 @@ export const ENEMIES = {
   },
   canopy: {
     name: 'The Hungry Canopy',
+    epithet: "The Basin's Hunger",
+    intro: 'The jungle has a mouth. Its vines drag the squad in, and while its Root Hearts beat it keeps growing back.',
+    bossPhases: [{ at: 4, name: 'Bloom', text: 'Spore pods burst out of the ground. It now sends three vines.', drags: 3, erupt: { t: 'spore', count: 3 } }],
     act: 2,
     tier: 'boss',
     hp: 8,
@@ -214,6 +222,9 @@ export const ENEMIES = {
   },
   overseer: {
     name: 'The Overseer',
+    epithet: 'Mind of the Fractured Lab',
+    intro: 'Built to contain the planet, it now contains you. Nothing touches it while its Firewall Nodes stand.',
+    bossPhases: [{ at: 4, name: 'Purge Protocol', text: 'Two security drones answer its call. It now fires three lasers.', lasers: 3, summon: { kind: 'drone', count: 2 } }],
     act: 3,
     tier: 'boss',
     hp: 8,
@@ -269,6 +280,9 @@ export const ENEMIES = {
   },
   heart: {
     name: 'The Heart of Māyā',
+    epithet: 'The Pulse Below',
+    intro: 'Every shift on Kṣetra-4 starts here. It beats, the ground obeys, and its armour holds until the field reaches its core.',
+    bossPhases: [{ at: 6, name: 'Arrhythmia', text: 'Rifts tear open around it. It now pulses four beams and births a hound every turn.', beams: 4, spawnEvery: 1, erupt: { t: 'rift', count: 4 } }],
     act: 4,
     tier: 'boss',
     hp: 12,
@@ -290,6 +304,12 @@ export const ENEMIES = {
   // ---------- Finale: Māyā ----------
   maya: {
     name: 'Māyā',
+    epithet: 'The Planet Itself',
+    intro: 'It has watched every fight since the first drop. It remembers every trick you ever used.',
+    bossPhases: [
+      { at: 8, name: 'The Eye Opens', text: 'Rifts tear open. It now attacks three times a turn, drawing on two biomes at once.', picks: 3, biomes: 2, erupt: { t: 'rift', count: 3 } },
+      { at: 4, name: 'Last Stand', text: 'Everything at once: three attacks from three biomes, and two collapses called every turn.', picks: 3, biomes: 3, rewrites: 2 },
+    ],
     act: 5,
     tier: 'boss',
     hp: 12,

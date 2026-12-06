@@ -11,6 +11,8 @@ import { DIRS, distance, neighbors, opposite, step } from '../hex.js';
 import {
   afgOf,
   blocksAt,
+  bossStat,
+  onBossPhase,
   isRooted,
   poison,
   root,
@@ -203,6 +205,55 @@ function spawnEnemy(s, kind, pos, objId) {
   return unit;
 }
 
+// ---------- Boss phases ----------
+
+const ERUPT_TEXT = { spire: 'Crystal spires erupt from the ground!', spore: 'Spore pods burst out of the ground!', rift: 'Rifts tear the ground open!' };
+
+// When a boss breaks into a new phase (see core.js), the battlefield changes around it:
+// new terrain erupts in a ring around it, or reinforcements arrive.
+onBossPhase((s, boss, phase) => {
+  if (phase.erupt) {
+    const spots = spreadAround(s, boss, phase.erupt.count);
+    for (const p of spots) {
+      const tile = tileAt(s, p);
+      tile.t = phase.erupt.t;
+      delete tile.ore;
+    }
+    if (spots.length) log(s, ERUPT_TEXT[phase.erupt.t] ?? 'The ground changes!');
+  }
+  if (phase.summon) {
+    const spots = spreadAround(s, boss, phase.summon.count, { fogOnly: true });
+    for (const p of spots) spawnEnemy(s, phase.summon.kind, p);
+    if (spots.length) log(s, `${spots.length} ${ENEMIES[phase.summon.kind].name}${spots.length > 1 ? 's' : ''} answer the call.`);
+  }
+});
+
+// Free, plain tiles two steps out from a boss's body, spread evenly around it.
+// The fog comes first, so new terrain and summons stay out of the field where possible.
+function spreadAround(s, boss, count, { fogOnly = false } = {}) {
+  const body = [{ col: boss.col, row: boss.row }, ...(boss.footprint ?? [])];
+  const fog = [];
+  const field = [];
+  for (let row = 0; row < s.h; row++) {
+    for (let col = 0; col < s.w; col++) {
+      const p = { col, row };
+      if (Math.min(...body.map((b) => distance(b, p))) !== 2) continue;
+      if (!['ground', 'rough'].includes(tileAt(s, p).t) || unitAt(s, p)) continue;
+      if (s.deposits.some((d) => d.col === col && d.row === row) || s.forecasts.some((f) => f.col === col && f.row === row)) continue;
+      (inField(s, p) ? field : fog).push(p);
+    }
+  }
+  // Order each set by angle around the boss, then take evenly spaced picks.
+  const angle = (p) => Math.atan2(p.row - boss.row, p.col + (p.row & 1) / 2 - (boss.col + (boss.row & 1) / 2));
+  const spread = (list, n) => {
+    const sorted = [...list].sort((a, b) => angle(a) - angle(b));
+    if (sorted.length <= n) return sorted;
+    return Array.from({ length: n }, (_, i) => sorted[Math.floor((i * sorted.length) / n)]);
+  };
+  const picks = spread(fog, count);
+  return fogOnly || picks.length >= count ? picks : [...picks, ...spread(field, count - picks.length)];
+}
+
 // ---------- Enemy planning ----------
 
 const TARGET_VALUE = { afg: 10, clone: 7, neutral: 8, pylon: 2, lure: 12 };
@@ -354,7 +405,7 @@ function planOverseer(s, enemy) {
   lines.sort((a, b) => b.score - a.score);
   const picks = [];
   for (const l of lines) {
-    if (l.score <= 0 || picks.length >= 2) break;
+    if (l.score <= 0 || picks.length >= bossStat(enemy, 'lasers', 2)) break;
     const hit = intentEffect(s, enemy, l.intent).hits[0]?.unit;
     if (picks.some((p) => intentEffect(s, enemy, p).hits[0]?.unit === hit)) continue;
     picks.push(l.intent);
@@ -372,27 +423,32 @@ function planHeart(s, enemy) {
     beams.push({ intent, score: scoreAttack(s, enemy, intent) });
   }
   beams.sort((a, b) => b.score - a.score);
-  enemy.intents = beams.slice(0, def.attack.beams).filter((b) => b.score > 0).map((b) => b.intent);
+  enemy.intents = beams.slice(0, bossStat(enemy, 'beams', def.attack.beams)).filter((b) => b.score > 0).map((b) => b.intent);
   for (const intent of enemy.intents) claim(s, enemy, intent);
 }
 
 // Māyā cycles through every biome's attack, one a turn, and crushes whatever touches it.
 function planMaya(s, enemy) {
   const options = [];
-  const phase = s.turn % 4;
-  if (phase === 0) {
-    for (let dir = 0; dir < 6; dir++) options.push({ type: 'beam', dir, damage: 2 });
-  } else if (phase === 1) {
-    for (let dir = 0; dir < 6; dir++) options.push({ type: 'drag', dir, damage: 1, range: 6 });
-  } else if (phase === 2) {
-    for (const from of enemy.footprint ?? []) for (let dir = 0; dir < 6; dir++) options.push({ type: 'laser', dir, damage: 2, range: 6, from });
-  } else {
-    for (const c of clonesOf(s)) options.push({ type: 'spores', at: { col: c.col, row: c.row } });
+  // One biome a turn; once its eye opens, two or three at once (see its phases).
+  const biomes = bossStat(enemy, 'biomes', 1);
+  for (let k = 0; k < biomes; k++) {
+    const biome = (s.turn + k) % 4;
+    if (biome === 0) {
+      for (let dir = 0; dir < 6; dir++) options.push({ type: 'beam', dir, damage: 2 });
+    } else if (biome === 1) {
+      for (let dir = 0; dir < 6; dir++) options.push({ type: 'drag', dir, damage: 1, range: 6 });
+    } else if (biome === 2) {
+      for (const from of enemy.footprint ?? []) for (let dir = 0; dir < 6; dir++) options.push({ type: 'laser', dir, damage: 2, range: 6, from });
+    } else {
+      for (const c of clonesOf(s)) options.push({ type: 'spores', at: { col: c.col, row: c.row } });
+    }
   }
+  const most = bossStat(enemy, 'picks', 2);
   const scored = options.map((intent) => ({ intent, score: scoreAttack(s, enemy, intent) })).sort((a, b) => b.score - a.score);
   const picks = [];
   for (const o of scored) {
-    if (o.score <= 0 || picks.length >= 2) break;
+    if (o.score <= 0 || picks.length >= most) break;
     const first = intentEffect(s, enemy, o.intent).hits[0]?.unit;
     if (picks.some((p) => intentEffect(s, enemy, p).hits[0]?.unit === first)) continue;
     picks.push(o.intent);
@@ -408,7 +464,7 @@ function planMaya(s, enemy) {
     }
     if (picks[0]?.type === 'crush') break;
   }
-  enemy.intents = picks.slice(0, 2);
+  enemy.intents = picks.slice(0, most);
   for (const intent of enemy.intents) claim(s, enemy, intent);
 }
 
@@ -453,7 +509,8 @@ function planCanopy(s, enemy) {
       if (!crush || score > crush.score) crush = { intent, score };
     }
   }
-  const picks = crush ? [crush, drags[0]] : drags.slice(0, 2);
+  const vines = bossStat(enemy, 'drags', 2);
+  const picks = crush ? [crush, ...drags.slice(0, vines - 1)] : drags.slice(0, vines);
   enemy.intents = picks.filter((p) => p.score > 0).map((p) => p.intent);
   for (const intent of enemy.intents) claim(s, enemy, intent);
 }
@@ -469,7 +526,8 @@ function planBoss(s, enemy) {
   const crush = neighbors(enemy)
     .filter((n) => inBounds(s, n) && unitAt(s, n) && unitAt(s, n).side !== 'enemy')
     .map((n) => ({ intent: { type: 'crush', dir: n.dir, damage: 3 }, score: 9 }))[0];
-  enemy.intents = [crush?.intent ?? beams[1].intent, beams[0].intent];
+  // Shattered, it fires a third beam.
+  enemy.intents = [crush?.intent ?? beams[1].intent, beams[0].intent, ...beams.slice(2, bossStat(enemy, 'beams', 2)).map((b) => b.intent)];
   for (const intent of enemy.intents) claim(s, enemy, intent);
 }
 
@@ -510,9 +568,9 @@ export function enemyPhase(s) {
   s.forecasts = (s.script.shifts[s.turn] ?? []).filter((f) => inBounds(s, f) && tileAt(s, f).t !== 'beacon');
   // The Overseer rewrites the forecast: collapses under squad members standing on unstable ground.
   for (const boss of enemiesOf(s).filter((e) => ENEMIES[e.kind].rewrites)) {
-    const marks = clonesOf(s).filter((c) => !isStabilised(s, c) && !s.forecasts.some((f) => f.col === c.col && f.row === c.row)).slice(0, ENEMIES[boss.kind].rewrites);
+    const marks = clonesOf(s).filter((c) => !isStabilised(s, c) && !s.forecasts.some((f) => f.col === c.col && f.row === c.row)).slice(0, bossStat(boss, 'rewrites', ENEMIES[boss.kind].rewrites));
     for (const c of marks) s.forecasts.push({ type: 'collapse', col: c.col, row: c.row, rewritten: true });
-    if (marks.length) log(s, 'The Overseer rewrites the forecast.');
+    if (marks.length) log(s, ` rewrites the forecast.`);
   }
   // The living ground: in the finale, shifts rise up right next to the squad.
   if (s.livingGround) {
@@ -581,7 +639,8 @@ export function enemyPhase(s) {
     log(s, 'A Null Maw swallows a spawn and grows.');
   }
   for (const nest of enemiesOf(s).filter((e) => ENEMIES[e.kind].spawns)) {
-    if (s.turn % 2 !== 1) continue;
+    const every = bossStat(nest, 'spawnEvery', 2); // the Heart births every other turn, every turn once its rhythm breaks
+    if (s.turn % every !== 1 % every) continue;
     // Big spawners birth from any tile next to their whole body.
     const around = nest.footprint ? nest.footprint.flatMap((f) => neighbors(f)) : neighbors(nest);
     const spot = around.find((n) => inBounds(s, n) && !unitAt(s, n) && !blocksAt(s, n) && !terrainAt(s, n).chasm && !(nest.footprint && inField(s, n)));
