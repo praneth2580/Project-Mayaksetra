@@ -1081,3 +1081,8 @@ p {
     padding: 4px 8px;
   }
 }
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

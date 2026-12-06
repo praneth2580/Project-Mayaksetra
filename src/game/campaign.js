@@ -9,8 +9,6 @@ import { MISSIONS } from './data/missions/index.js';
 import { CONVERSATIONS } from './data/conversations/index.js';
 import { createMission, objectiveProgress } from './engine/turn.js';
 
-const SAVE_KEY = 'mayaksetra.campaign.v1';
-
 export function createCampaign() {
   return {
     version: 1,
@@ -41,35 +39,8 @@ const newRecord = () => ({ status: 'ready', medbay: 0, deaths: 0, memories: [], 
 
 // ---------- Save / load ----------
 
-export function saveCampaign(c) {
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(c));
-  } catch {
-    /* storage unavailable: the campaign just isn't saved */
-  }
-}
-
-export function loadCampaign() {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return null;
-    // Fill in fields added since older saves were written.
-    const c = { strikes: 0, afgUpgrades: [], seenEnemies: [], memorial: [], conversationsRead: [], act: 1, actStart: 0, ...JSON.parse(raw) };
-    for (const rec of Object.values(c.roster)) rec.upgrades = rec.upgrades ?? [];
-    c.stats = { kills: 0, skills: {}, ...c.stats };
-    return c;
-  } catch {
-    return null;
-  }
-}
-
-export function clearSave() {
-  try {
-    localStorage.removeItem(SAVE_KEY);
-  } catch {
-    /* ignore */
-  }
-}
+// Storage lives in src/save.js so the title screen can use it without the game code.
+export { clearSave, loadCampaign, saveCampaign } from '../save.js';
 
 // ---------- Company and fuel ----------
 

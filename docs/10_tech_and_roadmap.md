@@ -10,6 +10,7 @@
 | **Content** | Missions, clones and enemies as data files (see [Missions](06_missions_and_modes.md#mission-data-format)) |
 | **Saves** | Local storage / IndexedDB. Optional cloud saves later |
 | **Platform** | Mobile-first, installable to the home screen (web app manifest) |
+| **Loading** | The first download is just the title screen and React. The rest of the game comes as separate files fetched in the background: game code, story data (`src/game/data/`) and art (`src/render/`). Updates re-download only the files that changed, and the offline cache picks up every file. Split set in `vite.config.js`; the title/game split is in `src/App.jsx` |
 
 ## Current prototype vs. this design
 
