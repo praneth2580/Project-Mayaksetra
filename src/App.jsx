@@ -4,6 +4,9 @@ import { clearSave, createCampaign, deliverOre, finishMission, loadCampaign, pla
 import { ACTS } from './game/data/acts.js';
 import { MISSIONS } from './game/data/missions/index.js';
 import { MUTATIONS } from './game/data/mutations.js';
+import { TRAINING, TRAINING_STEPS } from './game/data/tutorial.js';
+import { createMission } from './game/engine/turn.js';
+import { markTipSeen, markTrained } from './tips.js';
 import ActEnd from './ui/ActEnd.jsx';
 import Debrief from './ui/Debrief.jsx';
 import Dialogue from './ui/Dialogue.jsx';
@@ -39,13 +42,14 @@ function Game() {
   const [missionState, setMissionState] = useState(null);
   const [briefing, setBriefing] = useState(null);
   const [report, setReport] = useState(null);
+  const [afterTraining, setAfterTraining] = useState('title'); // 'title' | 'campaign'
 
   useEffect(() => {
     if (campaign) saveCampaign(campaign);
   }, [campaign]);
 
   useEffect(() => {
-    setMusic(screen === 'mission' ? 'mission' : 'ship');
+    setMusic(screen === 'mission' || screen === 'training' ? 'mission' : 'ship');
   }, [screen]);
 
   function newCampaign() {
@@ -62,6 +66,23 @@ function Game() {
     setCampaign(null);
     setMissionState(null);
     setScreen('title');
+  }
+
+  // The training runs on its own mission state and never touches the campaign save.
+  function startTraining(then) {
+    setAfterTraining(then);
+    setMissionState(createMission(TRAINING, { squad: TRAINING.squad, fuel: TRAINING.fuel }));
+    setScreen('training');
+  }
+
+  function leaveTraining(finished) {
+    if (finished) {
+      markTrained();
+      TRAINING.teaches.forEach(markTipSeen);
+    }
+    setMissionState(null);
+    if (afterTraining === 'campaign') newCampaign();
+    else setScreen('title');
   }
 
   function continueCampaign() {
@@ -123,8 +144,11 @@ function Game() {
     setScreen(c.actComplete ? 'actEnd' : 'ship');
   }
 
+  if (screen === 'training') {
+    return <MissionScreen key="training" mission={TRAINING} state={missionState} onChange={setMissionState} onFinish={() => leaveTraining(true)} coach={TRAINING_STEPS} onQuit={() => leaveTraining(false)} />;
+  }
   if (screen === 'title' || !campaign) {
-    return <Title hasSave={Boolean(campaign)} onContinue={continueCampaign} onNew={newCampaign} onReset={resetProgress} />;
+    return <Title hasSave={Boolean(campaign)} onContinue={continueCampaign} onNew={newCampaign} onReset={resetProgress} onTraining={startTraining} />;
   }
   if (screen === 'intro') {
     const act = ACTS[campaign.act];

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RESOLUTION_STEP_MS } from '../game/constants.js';
 import { ENEMIES, OBJECTS } from '../game/data/enemies.js';
 import { MUTATIONS } from '../game/data/mutations.js';
@@ -12,6 +12,10 @@ import { intentEffect } from '../game/engine/intents.js';
 import { SKILLS, skillsFor } from '../game/engine/skills.js';
 import { endTurn, objectiveProgress } from '../game/engine/turn.js';
 import { cue, play, playForCaption, playForLog } from '../audio/sfx.js';
+import { nextTip } from '../game/data/tips.js';
+import { TRAINING_DONE } from '../game/data/tutorial.js';
+import { getSettings, onSettingsChange } from '../settings.js';
+import { markTipSeen, tipSeen } from '../tips.js';
 import BoardCanvas from './BoardCanvas.jsx';
 import SettingsSheet from './SettingsSheet.jsx';
 import SoundToggle from './SoundToggle.jsx';
@@ -97,7 +101,8 @@ function cloneDetails(u, state) {
 
 // Landscape layout: squad rail on the left, the zoomable board in the middle,
 // the selected clone's skills and the turn buttons on the right.
-export default function MissionScreen({ mission, state, onChange, onFinish }) {
+// coach: the training's steps (see data/tutorial.js); without it, one-time tips show instead.
+export default function MissionScreen({ mission, state, onChange, onFinish, coach, onQuit }) {
   const [selectedUid, setSelectedUid] = useState(() => state.units.find((u) => u.side === 'clone')?.uid ?? null);
   const [mode, setMode] = useState(null); // null | 'afg' | skill id
   const [pending, setPending] = useState(null);
@@ -109,7 +114,12 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
   const [showThreats, setShowThreats] = useState(false);
   const [details, setDetails] = useState(null); // press-and-hold popover
   const [showSettings, setShowSettings] = useState(false);
+  const [step, setStep] = useState(0); // training step
+  const [tipsOn, setTipsOn] = useState(() => getSettings().tips);
+  const [tipsDismissed, setTipsDismissed] = useState(0);
   const timer = useRef(null);
+
+  useEffect(() => onSettingsChange((s) => setTipsOn(s.tips)), []);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -133,6 +143,41 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
   const selected = shown.units.find((u) => u.uid === selectedUid && u.side === 'clone');
   const busy = Boolean(playback) || state.phase !== 'player';
 
+  // Training: the current step, what it points at, and moving on once it's done.
+  const coachStep = coach?.[step];
+  const ui = { selected: selected?.person, inspect, mode };
+  const focus = coachStep && !busy ? (typeof coachStep.focus === 'function' ? coachStep.focus(state, ui) : coachStep.focus) : null;
+  const glow = (key) => (focus === key ? ' coach-glow' : '');
+  const stepDone = Boolean(coachStep?.check && !busy && coachStep.check(state, ui));
+  useEffect(() => {
+    if (stepDone) setStep((k) => k + 1);
+  }, [stepDone]);
+  const wrong = coachStep?.wrong && !busy ? coachStep.wrong(state) : null;
+  // While a step waits for something specific, ending the turn would skip past it.
+  const endTurnLocked = Boolean(coachStep && !coachStep.free && focus !== 'endTurn');
+
+  // Campaign: the first tip for something on the board the player hasn't seen explained.
+  const tip = useMemo(
+    () => (!coach && tipsOn && !busy && !state.over ? nextTip(state, tipSeen) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [coach, tipsOn, busy, state, tipsDismissed],
+  );
+  // The coach or tip card sits under the HUD; the board fits in the space below it.
+  const [cardH, setCardH] = useState(0);
+  const observer = useRef(null);
+  const cardRef = useCallback((el) => {
+    observer.current?.disconnect();
+    if (!el) return setCardH(0);
+    observer.current = new ResizeObserver(() => setCardH(el.offsetHeight));
+    observer.current.observe(el);
+  }, []);
+  const inset = useMemo(() => ({ top: BOARD_INSET.top + (cardH ? cardH + 4 : 0), bottom: BOARD_INSET.bottom }), [cardH]);
+
+  function dismissTip() {
+    markTipSeen(tip.id);
+    setTipsDismissed((n) => n + 1);
+  }
+
   const moves = useMemo(() => (!busy && selected && !mode ? moveTargets(state, selected) : null), [state, selected, mode, busy]);
   const skillTiles = useMemo(() => (!busy && selected && mode && mode !== 'afg' && mode !== 'repulse' ? skillTargets(state, selected, mode) : []), [state, selected, mode, busy]);
   const afgTiles = useMemo(() => (!busy && mode === 'afg' ? afgTargets(state) : []), [state, mode, busy]);
@@ -153,9 +198,11 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
       pending,
       showThreats,
       preview,
+      coachTile: focus?.tile ? { col: focus.tile[0], row: focus.tile[1] } : null,
       done: new Set(shown.units.filter((u) => u.side === 'clone' && isDone(u)).map((u) => u.uid)),
     }),
-    [moves, skillTiles, afgTiles, selected, hover, inspect, pending, showThreats, preview, shown],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [moves, skillTiles, afgTiles, selected, hover, inspect, pending, showThreats, preview, shown, focus?.tile?.[0], focus?.tile?.[1]],
   );
 
   function commit(next, { undoable }) {
@@ -303,7 +350,7 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
           return (
             <HoldButton
               key={u.uid}
-              className={`mcard ${u.uid === selectedUid ? 'mcard--on' : ''} ${isDone(u) ? 'mcard--done' : ''}`}
+              className={`mcard ${u.uid === selectedUid ? 'mcard--on' : ''} ${isDone(u) ? 'mcard--done' : ''}${glow(`clone:${u.person}`)}`}
               onTap={() => selectClone(u.uid)}
               onHold={() => setDetails(cloneDetails(u, shown))}
               aria-label={PEOPLE[u.person].name}
@@ -340,7 +387,7 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
           );
         })}
         <HoldButton
-          className={`mcard mcard--afg ${mode === 'afg' ? 'mcard--gold' : ''}`}
+          className={`mcard mcard--afg ${mode === 'afg' ? 'mcard--gold' : ''}${glow('afg')}`}
           disabled={!canMoveAFG}
           onTap={() => setMode(mode === 'afg' ? null : 'afg')}
           onHold={() =>
@@ -430,7 +477,7 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
           </HoldButton>
         </header>
 
-        <BoardCanvas state={shown} view={view} onTap={handleTap} onHover={setHover} inset={BOARD_INSET} />
+        <BoardCanvas state={shown} view={view} onTap={handleTap} onHover={setHover} inset={inset} />
 
         {caption ? (
           <div className="info info--caption">{caption}</div>
@@ -439,7 +486,53 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
         ) : (
           <Info state={shown} tile={inspect} onClose={() => setInspect(null)} onHold={setDetails} />
         )}
-      </section>
+
+        {coachStep && !state.over && (
+          <div className="coach panel" ref={cardRef}>
+            <div className="coach__who">
+              <b className="coach__speaker">VEDA</b>
+              <span className="muted">
+                {step + 1}/{coach.length}
+              </span>
+            </div>
+            <div className="coach__body">
+              <p>{coachStep.text}</p>
+              {wrong && <p className="sev-caution">{wrong}</p>}
+            </div>
+            <div className="coach__actions">
+              {!coachStep.free &&
+                (coachStep.check ? (
+                  <button className="btn btn--small" onClick={() => setStep(step + 1)}>
+                    Skip
+                  </button>
+                ) : (
+                  <button className="btn btn--small btn--primary" onClick={() => setStep(step + 1)}>
+                    Next
+                  </button>
+                ))}
+              <button className="btn btn--small" onClick={onQuit}>
+                Leave
+              </button>
+            </div>
+          </div>
+        )}
+
+        {tip && (
+          <div className="coach coach--tip panel" ref={cardRef}>
+            <div className="coach__who">
+              <Icon name="eye" size={14} className="sev-caution" />
+              <b className="coach__speaker">{tip.title}</b>
+            </div>
+            <div className="coach__body">
+              <p>{tip.text}</p>
+            </div>
+            <div className="coach__actions">
+              <button className="btn btn--small btn--primary" onClick={dismissTip}>
+                Got it
+              </button>
+            </div>
+          </div>
+        )}      </section>
 
       <aside className="side">
         {!busy && (mode === 'afg' || mode === 'repulse') ? (
@@ -454,7 +547,7 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
             onHold={setDetails}
           />
         ) : selected && !busy ? (
-          <CloneCard unit={selected} state={state} mode={mode} onSkill={chooseSkill} onHold={setDetails} />
+          <CloneCard unit={selected} state={state} mode={mode} onSkill={chooseSkill} onHold={setDetails} glow={glow} />
         ) : (
           <p className="muted side__empty">{busy ? 'Resolving...' : 'Tap a clone to command it.'}</p>
         )}
@@ -467,7 +560,7 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
               Confirm
             </button>
           ) : (
-            <button className="btn btn--primary" data-sfx="endTurn" disabled={busy} onClick={doEndTurn}>
+            <button className={`btn btn--primary${glow('endTurn')}`} data-sfx="endTurn" disabled={busy || endTurnLocked} onClick={doEndTurn}>
               End turn{idle ? ` (${idle} idle)` : ''}
             </button>
           )}
@@ -478,9 +571,17 @@ export default function MissionScreen({ mission, state, onChange, onFinish }) {
         <div className="overlay">
           <div className="panel overlay__card">
             <h2>{state.over.reason === 'squadLost' ? 'Squad lost' : state.over.reason === 'complete' ? 'Objective complete' : 'Evac arrives'}</h2>
-            <p className="muted">The pod lifts off. Time to see what it cost.</p>
+            <p className="muted">
+              {!coach
+                ? 'The pod lifts off. Time to see what it cost.'
+                : state.over.reason === 'squadLost'
+                  ? TRAINING_DONE.lost
+                  : objectiveProgress(state).done
+                    ? TRAINING_DONE.win
+                    : TRAINING_DONE.short}
+            </p>
             <button className="btn btn--primary" onClick={() => onFinish(state)}>
-              Debrief
+              {coach ? 'Done' : 'Debrief'}
             </button>
           </div>
         </div>
@@ -555,7 +656,7 @@ function AfgPanel({ state, mode, onRepulse, onHold }) {
   );
 }
 
-function CloneCard({ unit, state, mode, onSkill, onHold }) {
+function CloneCard({ unit, state, mode, onSkill, onHold, glow }) {
   const person = PEOPLE[unit.person];
   const usable = skillsFor(unit).filter((id) => !SKILLS[id].universal || SKILLS[id].targets(state, unit).length);
   return (
@@ -586,7 +687,7 @@ function CloneCard({ unit, state, mode, onSkill, onHold }) {
           return (
             <HoldButton
               key={id}
-              className={`skill ${mode === id ? 'skill--active' : ''} ${upgraded ? 'skill--upgraded' : ''}`}
+              className={`skill ${mode === id ? 'skill--active' : ''} ${upgraded ? 'skill--upgraded' : ''}${glow(`skill:${id}`)}`}
               disabled={!count}
               onTap={() => onSkill(id)}
               onHold={() => onHold({ title: name, lines: [text, ...(unit.acted ? ['This mech has already acted this turn.'] : !count ? ['No valid target right now.'] : [])] })}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getSettings, onSettingsChange, updateSettings } from '../settings.js';
+import { resetTips } from '../tips.js';
 
 function Choice({ label, value, options, onPick }) {
   return (
@@ -23,6 +24,7 @@ const ON_OFF = [
 
 export default function SettingsSheet({ onClose }) {
   const [s, setS] = useState(getSettings());
+  const [tipsReset, setTipsReset] = useState(false);
   useEffect(() => onSettingsChange(setS), []);
 
   return (
@@ -32,6 +34,26 @@ export default function SettingsSheet({ onClose }) {
         <Choice label="Sound effects" value={!s.muted} options={ON_OFF} onPick={(v) => updateSettings({ muted: !v })} />
         <Choice label="Music" value={s.music} options={ON_OFF} onPick={(v) => updateSettings({ music: v })} />
         <Choice label="Vibration" value={s.vibration} options={ON_OFF} onPick={(v) => updateSettings({ vibration: v })} />
+        <div className="setting">
+          <span>Tips</span>
+          <span className="segmented">
+            {ON_OFF.map(([v, text]) => (
+              <button key={text} className={`btn btn--small ${s.tips === v ? 'btn--primary' : ''}`} onClick={() => updateSettings({ tips: v })}>
+                {text}
+              </button>
+            ))}
+            <button
+              className="btn btn--small"
+              disabled={tipsReset}
+              onClick={() => {
+                resetTips();
+                setTipsReset(true);
+              }}
+            >
+              {tipsReset ? 'Tips reset' : 'Show again'}
+            </button>
+          </span>
+        </div>
         <Choice
           label="Text size"
           value={s.textSize}

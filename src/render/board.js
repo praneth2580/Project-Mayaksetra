@@ -757,6 +757,7 @@ export function drawBoard(ctx, s, view, tick) {
   for (const t of view.skillTargets ?? []) outlineTile(ctx, t, pal().target);
   if (view.selectedPos) outlineTile(ctx, view.selectedPos, '#ffffff');
   if (view.pending) outlineTile(ctx, view.pending, tick % 2 ? '#ffffff' : pal().target);
+  if (view.coachTile) outlineTile(ctx, view.coachTile, tick % 2 ? '#ffffff' : '#ffd65c'); // training: tap here
 
   // Field boundary.
   const afg = afgOf(s);

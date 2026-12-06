@@ -86,7 +86,21 @@ Worked out by comparing each new board state with the one before it, so effects 
 
 ## Settings
 
-A Settings panel (title screen, ship menu, and the gear in the mission top bar) with: sound effects, music and vibration on/off, text size (normal, large, extra large) and colours (standard or colourblind-friendly). Settings are remembered.
+A Settings panel (title screen, ship menu, and the gear in the mission top bar) with: sound effects, music and vibration on/off, tips on/off (plus *Show again*), text size (normal, large, extra large) and colours (standard or colourblind-friendly). Settings are remembered.
+
+## Training and tips
+
+- **Training:** a short guided fight in the Dhruva simulator, offered the first time the player starts a new campaign and always available from the title screen. It never touches the save. In 17 steps, VEDA shows how to:
+  - read an enemy's attack
+  - select and move a mech
+  - Slam a beast into a chasm
+  - mine ore
+  - move the AFG
+  - read shifts and spawns
+  - end the turn
+
+  It also explains fuel, corruption and press-and-hold for details, then ends with a free finish. The steps appear in a strip under the top bar, and the board shrinks to fit below it. Whatever to tap next glows. A step that waits for an action can be skipped, and End turn stays locked until the step that asks for it.
+- **Tips:** the first time something appears in a campaign mission, a short card explains it, one at a time. That covers field collapse, each objective type, shifts, spawns, fog powers, corruption, low fuel, vines, poison, conveyors, doors, rifts, hidden enemies and more. Seen tips are remembered apart from the save, so a new campaign doesn't repeat them. Finishing the training marks the tips it already covered as seen.
 
 ## Accessibility
 

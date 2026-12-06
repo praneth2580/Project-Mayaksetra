@@ -1,8 +1,8 @@
-// Player settings: sound, music, vibration, text size and colour palette.
+// Player settings: sound, music, vibration, tips, text size and colour palette.
 // Stored in the browser and applied to the page as data attributes on <html>.
 
 const KEY = 'mayaksetra.settings.v1';
-const DEFAULTS = { muted: false, music: true, vibration: true, textSize: 'normal', palette: 'standard' };
+const DEFAULTS = { muted: false, music: true, vibration: true, tips: true, textSize: 'normal', palette: 'standard' };
 
 function load() {
   try {

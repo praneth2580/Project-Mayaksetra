@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { canFullscreen, goFullscreen } from './fullscreen.js';
+import { hasTrained } from '../tips.js';
 import SettingsSheet from './SettingsSheet.jsx';
 import { useInstall } from './useInstall.js';
 
-export default function Title({ hasSave, onContinue, onNew, onReset }) {
+export default function Title({ hasSave, onContinue, onNew, onReset, onTraining }) {
   const [confirm, setConfirm] = useState(false);
+  const [offerTraining, setOfferTraining] = useState(false);
   const [rules, setRules] = useState(false);
   const [settings, setSettings] = useState(false);
   const { canPrompt, install, showIOSHint } = useInstall();
@@ -25,7 +27,7 @@ export default function Title({ hasSave, onContinue, onNew, onReset }) {
           </button>
         )}
         {!hasSave && (
-          <button className="btn btn--primary" onClick={onNew}>
+          <button className="btn btn--primary" onClick={() => (hasTrained() ? onNew() : setOfferTraining(true))}>
             New campaign
           </button>
         )}
@@ -45,6 +47,9 @@ export default function Title({ hasSave, onContinue, onNew, onReset }) {
               Reset progress
             </button>
           ))}
+        <button className="btn" onClick={() => onTraining('title')}>
+          Training
+        </button>
         <button className="btn" onClick={() => setRules(true)}>
           How to play
         </button>
@@ -63,6 +68,22 @@ export default function Title({ hasSave, onContinue, onNew, onReset }) {
         )}
       </div>
       {settings && <SettingsSheet onClose={() => setSettings(false)} />}
+      {offerTraining && (
+        <div className="overlay" onClick={() => setOfferTraining(false)}>
+          <div className="panel overlay__card" onClick={(e) => e.stopPropagation()}>
+            <h2>First time here?</h2>
+            <p className="muted">A short guided fight in the simulator teaches the basics: the field, reading enemy attacks, pushing, mining and fuel. About three minutes.</p>
+            <div className="overlay__buttons">
+              <button className="btn btn--primary" onClick={() => onTraining('campaign')}>
+                Training first
+              </button>
+              <button className="btn" onClick={onNew}>
+                Skip to the campaign
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {rules && (
         <div className="overlay" onClick={() => setRules(false)}>
           <div className="panel sheet sheet--wide" onClick={(e) => e.stopPropagation()}>
