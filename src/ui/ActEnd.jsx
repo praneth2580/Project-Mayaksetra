@@ -36,7 +36,7 @@ export default function ActEnd({ campaign, onShip, onNew, onNextAct }) {
           </article>
           <article className="panel">
             <StatusBar campaign={campaign} />
-            <p className="muted">Missions: {played.map((c) => c.outcome).join(' → ')}</p>
+            {played.length > 0 && <p className="muted">Missions: {played.map((c) => c.outcome).join(' → ')}</p>}
           </article>
         </div>
       </main>

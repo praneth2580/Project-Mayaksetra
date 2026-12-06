@@ -109,6 +109,15 @@ export default function Ship({ campaign, onChange, onPickMission, onActEnd, onTi
   );
 }
 
+// VEDA's read on the planet grows with the story: a curiosity, then a pattern, then a mind.
+function planetLine(c) {
+  const n = c.mutations.length;
+  if (c.act <= 1) return 'Local fauna behaviour is changing. Unusual.';
+  if (c.act === 2) return 'The changes follow your tactics. It is learning from you.';
+  if (ACTS[c.act].final) return 'Everything it ever learned is waiting below.';
+  return `It has learned ${n} of your tricks. None of this is random.`;
+}
+
 function Bridge({ campaign, onChange, onPick, onActEnd }) {
   const ready = readyPeople(campaign).length;
   if (campaign.actComplete) {
@@ -127,7 +136,7 @@ function Bridge({ campaign, onChange, onPick, onActEnd }) {
         {ACTS[campaign.act].final ? 'Finale' : `Act ${campaign.act}`} · {ACTS[campaign.act].title} · Mission {missionsInAct(campaign) + 1} of {ACTS[campaign.act].missions ?? 10}
         {campaign.available.length > 1 ? ' · Choose one. The other path closes.' : ''}
       </p>
-      {campaign.planetNotes.length > 0 && <p className="note">VEDA: "Local fauna behaviour is changing. Unusual." (See Planet.)</p>}
+      {campaign.planetNotes.length > 0 && <p className="note">VEDA: "{planetLine(campaign)}" (See Planet.)</p>}
       {needsEmergencyPrint(campaign) && (
         <p className="note note--warn">
           No clones and no ore. The Consortium will print one on credit, adding the cost to your quota.{' '}

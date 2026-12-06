@@ -690,7 +690,19 @@ function CloneCard({ unit, state, mode, onSkill, onHold, glow }) {
               className={`skill ${mode === id ? 'skill--active' : ''} ${upgraded ? 'skill--upgraded' : ''}${glow(`skill:${id}`)}`}
               disabled={!count}
               onTap={() => onSkill(id)}
-              onHold={() => onHold({ title: name, lines: [text, ...(unit.acted ? ['This mech has already acted this turn.'] : !count ? ['No valid target right now.'] : [])] })}
+              onHold={() =>
+                onHold({
+                  title: name,
+                  lines: [
+                    text,
+                    ...(unit.acted
+                      ? ['This mech has already acted this turn.']
+                      : !count
+                        ? [sk.fogOnly && inField(state, unit) ? 'Only works in the fog: step outside the field first.' : 'No valid target right now.']
+                        : []),
+                  ],
+                })
+              }
             >
               <b>{name}</b>
               <Glyphs items={(upgraded ? SKILL_GLYPHS_II[id] : SKILL_GLYPHS[id]) ?? []} />

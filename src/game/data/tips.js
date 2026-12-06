@@ -2,6 +2,7 @@
 // explains it. Checked in order; only one shows at a time. See src/tips.js.
 import { isRooted } from '../engine/core.js';
 import { ENEMIES } from './enemies.js';
+import { PEOPLE } from './people.js';
 
 const clones = (s) => s.units.filter((u) => u.side === 'clone');
 const enemies = (s) => s.units.filter((u) => u.side === 'enemy');
@@ -43,6 +44,12 @@ export const TIPS = [
     title: 'Destroy the target',
     text: 'The mission ends as soon as the marked targets are destroyed. Tap one to see what it does.',
     when: (s) => s.objective.type === 'kill',
+  },
+  {
+    id: 'riftwalker',
+    title: 'Riftwalkers',
+    text: 'Riftwalkers use the fog on purpose: their skills only work while they stand outside the field. The fog corrupts them twice as fast, and Warp shifts can\'t move them.',
+    when: (s) => clones(s).some((u) => PEOPLE[u.person]?.classId === 'riftwalker'),
   },
   {
     id: 'shifts',
