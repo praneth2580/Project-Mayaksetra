@@ -102,7 +102,7 @@ function cloneDetails(u, state) {
 // Landscape layout: squad rail on the left, the zoomable board in the middle,
 // the selected clone's skills and the turn buttons on the right.
 // coach: the training's steps (see data/tutorial.js); without it, one-time tips show instead.
-export default function MissionScreen({ mission, state, onChange, onFinish, coach, onQuit }) {
+export default function MissionScreen({ mission, state, onChange, onFinish, coach, onQuit, coachStart = 0, onCoachStep }) {
   const [selectedUid, setSelectedUid] = useState(() => state.units.find((u) => u.side === 'clone')?.uid ?? null);
   const [mode, setMode] = useState(null); // null | 'afg' | skill id
   const [pending, setPending] = useState(null);
@@ -114,12 +114,31 @@ export default function MissionScreen({ mission, state, onChange, onFinish, coac
   const [showThreats, setShowThreats] = useState(false);
   const [details, setDetails] = useState(null); // press-and-hold popover
   const [showSettings, setShowSettings] = useState(false);
-  const [step, setStep] = useState(0); // training step
+  const [step, setStep] = useState(coachStart); // training step
   const [tipsOn, setTipsOn] = useState(() => getSettings().tips);
   const [tipsDismissed, setTipsDismissed] = useState(0);
   const timer = useRef(null);
 
   useEffect(() => onSettingsChange((s) => setTipsOn(s.tips)), []);
+  useEffect(() => onCoachStep?.(step), [step, onCoachStep]);
+
+  // Keep the screen awake during a mission; browsers drop the lock when the page is hidden.
+  useEffect(() => {
+    let lock = null;
+    const grab = async () => {
+      try {
+        if (document.visibilityState === 'visible') lock = await navigator.wakeLock?.request('screen');
+      } catch {
+        /* not supported, or refused: the screen just dims as usual */
+      }
+    };
+    grab();
+    document.addEventListener('visibilitychange', grab);
+    return () => {
+      document.removeEventListener('visibilitychange', grab);
+      lock?.release().catch(() => {});
+    };
+  }, []);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -302,6 +321,8 @@ export default function MissionScreen({ mission, state, onChange, onFinish, coac
     setUndo([]);
     setInspect(null);
     const frames = endTurn(structuredClone(state));
+    // Save the outcome now, not after the replay: reloading mid-replay can't undo the turn.
+    onChange(frames[frames.length - 1].state);
     const play = (i) => {
       setPlayback({ frames, i });
       if (i < frames.length - 1) timer.current = setTimeout(() => play(i + 1), RESOLUTION_STEP_MS);

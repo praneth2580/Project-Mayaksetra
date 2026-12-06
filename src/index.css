@@ -76,6 +76,7 @@ body,
 
 body {
   background: var(--bg);
+  touch-action: pan-x pan-y; /* no page pinch or double-tap zoom; the board has its own zoom */
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;

@@ -50,3 +50,33 @@ export function saveSession(session) {
     /* storage unavailable */
   }
 }
+
+// Per-tab storage: it survives a reload but not closing the tab, so a reload drops
+// the player back where they were while a fresh launch still opens on the title.
+const RESUME_KEY = 'mayaksetra.resume';
+const TRAINING_KEY = 'mayaksetra.training.v1';
+
+function tabGet(key) {
+  try {
+    return JSON.parse(sessionStorage.getItem(key));
+  } catch {
+    return null;
+  }
+}
+
+function tabSet(key, value) {
+  try {
+    if (value == null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* storage unavailable: a reload just goes back to the title */
+  }
+}
+
+// Where a reload should go: 'game' (continue the campaign), 'training', or null (the title).
+export const resumePoint = () => tabGet(RESUME_KEY);
+export const setResumePoint = (point) => tabSet(RESUME_KEY, point);
+
+// The training in progress, { state, step, then }. It never touches the campaign save.
+export const loadTraining = () => tabGet(TRAINING_KEY);
+export const saveTraining = (training) => tabSet(TRAINING_KEY, training);

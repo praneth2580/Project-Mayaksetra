@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { setMusic } from './audio/music.js';
-import { clearSave, loadCampaign, saveSession } from './save.js';
+import { clearSave, loadCampaign, resumePoint, saveSession, setResumePoint } from './save.js';
 import RotateNotice from './ui/RotateNotice.jsx';
 import Title from './ui/Title.jsx';
 
@@ -16,8 +16,16 @@ function whenIdle(fn) {
   else setTimeout(fn, 500);
 }
 
+// After a reload, go straight back to where the player was (see save.js).
+function resumeStart() {
+  const point = resumePoint();
+  if (point === 'training') return { action: 'training', then: 'title', resume: true };
+  if (point === 'game' && loadCampaign()) return { action: 'continue' };
+  return null;
+}
+
 export default function App() {
-  const [start, setStart] = useState(null); // null: title screen; else { action, then }
+  const [start, setStart] = useState(resumeStart); // null: title screen; else { action, then, resume }
   const [hasSave, setHasSave] = useState(() => Boolean(loadCampaign()));
 
   useEffect(() => whenIdle(loadGame), []);
@@ -27,6 +35,7 @@ export default function App() {
   }, [start]);
 
   function backToTitle() {
+    setResumePoint(null);
     setHasSave(Boolean(loadCampaign()));
     setStart(null);
   }

@@ -88,6 +88,15 @@ Worked out by comparing each new board state with the one before it, so effects 
 
 A Settings panel (title screen, ship menu, and the gear in the mission top bar) with: sound effects, music and vibration on/off, tips on/off (plus *Show again*), text size (normal, large, extra large) and colours (standard or colourblind-friendly). Settings are remembered.
 
+## Reloads, Back and stray gestures
+
+- **Nothing is lost on a reload.** The campaign and the mission in progress are saved after every action. The debrief and an act's intro are saved too, so a reload can't skip the ore delivery or the story. The training is kept for the open tab, at the step the player reached.
+- **A reload goes straight back to where the player was** (a mission, the debrief, the ship, the training). A fresh launch, in a new tab or the installed app, still opens on the title screen.
+- **No do-overs:** pressing End turn saves the turn's outcome at once, before the replay. Reloading during the replay comes back to the next turn, not to a second try.
+- **The Back button or swipe-back** steps back inside the game (squad selection → briefing → ship). It does nothing during a mission and never leaves the page.
+- **No stray zooming:** the page can't be pinched or double-tapped into zoom; only the board zooms. Pull-to-refresh, text selection and the long-press menu are off.
+- **The screen stays awake during a mission** where the browser supports it. **Sound and music pause** while the game is hidden.
+
 ## Training and tips
 
 - **Training:** a short guided fight in the Dhruva simulator, offered the first time the player starts a new campaign and always available from the title screen. It never touches the save. In 17 steps, VEDA shows how to:

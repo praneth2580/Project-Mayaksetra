@@ -13,6 +13,9 @@ createRoot(document.getElementById('root')).render(
 
 applySettings();
 unlockOnFirstGesture();
+// iPhone Safari ignores touch-action for pinches: stop the page zooming there too.
+// The board's own pinch zoom uses pointer events, which this doesn't touch.
+document.addEventListener('gesturestart', (event) => event.preventDefault());
 // Capture phase, so buttons inside popups that stop clicks bubbling still make a sound.
 document.addEventListener(
   'click',

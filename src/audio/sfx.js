@@ -49,6 +49,12 @@ export function unlockOnFirstGesture() {
   };
   window.addEventListener('pointerdown', unlock, { passive: true });
   window.addEventListener('keydown', unlock);
+  // Fall silent while the game is hidden (another tab, the home screen) and pick up on return.
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx) return;
+    if (document.hidden) ctx.suspend();
+    else ctx.resume();
+  });
 }
 
 // ---------- Building blocks ----------
