@@ -204,7 +204,7 @@ export default function Game({ start, onTitle }) {
   if (screen === 'boot' || !campaign) return null;
   if (screen === 'intro') {
     const act = ACTS[campaign.act];
-    return <Dialogue key={campaign.act} title={`Act ${campaign.act}: ${act.title}`} subtitle={act.subtitle} lines={act.intro} onDone={() => (saveSession(null), setScreen('ship'))} doneLabel={campaign.act === 1 ? 'Board the Dhruva' : 'To the ship'} />;
+    return <Dialogue key={campaign.act} title={act.final ? `Finale: ${act.title}` : `Act ${campaign.act}: ${act.title}`} subtitle={act.subtitle} lines={act.intro} onDone={() => (saveSession(null), setScreen('ship'))} doneLabel={campaign.act === 1 ? 'Board the Dhruva' : 'To the ship'} />;
   }
   if (screen === 'ship') {
     return <Ship campaign={campaign} onChange={setCampaign} onPickMission={pickMission} onActEnd={() => setScreen('actEnd')} onTitle={onTitle} onReset={resetProgress} />;

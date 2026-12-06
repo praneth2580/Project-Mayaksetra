@@ -301,7 +301,7 @@ function ShipReport({ campaign, waiting, go }) {
         <div className="report__row">
           <span className="label">Consortium</span>
           <span>
-            Delivered {delivered} of {target} ore, about {quotaExpected(campaign)} expected by now.
+            Delivered {delivered} of {target} ore{quotaExpected(campaign) > 0 ? `, about ${quotaExpected(campaign)} expected by now.` : '. Nothing is expected yet.'}
           </span>
         </div>
       )}

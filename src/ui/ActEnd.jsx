@@ -18,7 +18,7 @@ export default function ActEnd({ campaign, onShip, onNew, onNextAct }) {
           </button>
           {next ? (
             <button className="btn btn--primary" onClick={onNextAct}>
-              Continue to Act {campaign.act + 1}: {next.title}
+              {next.final ? `Continue to the finale: ${next.title}` : `Continue to Act ${campaign.act + 1}: ${next.title}`}
             </button>
           ) : (
             <button className="btn btn--primary" onClick={onNew}>

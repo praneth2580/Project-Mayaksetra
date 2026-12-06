@@ -2,7 +2,15 @@ import { useState } from 'react';
 import { PEOPLE } from '../game/data/people.js';
 import SpriteImg, { PersonSprite } from './SpriteImg.jsx';
 
-const SPEAKER_TO_PERSON = Object.fromEntries(Object.entries(PEOPLE).map(([id, p]) => [p.name.split(' ')[0], id]));
+// Speakers go by any part of their name: first names ("Asha"), surnames ("Hale"),
+// nicknames ('Farouk "Baba" Hamid') or numbers ("Subject Seven"). First names win a clash.
+const SPEAKER_TO_PERSON = {};
+for (const pass of [0, 1]) {
+  for (const [id, p] of Object.entries(PEOPLE)) {
+    const words = p.name.replace(/["']/g, '').split(' ');
+    for (const w of pass === 0 ? words.slice(0, 1) : words.slice(1)) SPEAKER_TO_PERSON[w] ??= id;
+  }
+}
 
 function Portrait({ speaker }) {
   const person = SPEAKER_TO_PERSON[speaker];

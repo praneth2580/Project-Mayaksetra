@@ -104,22 +104,38 @@ const BIOMES = {
 };
 let biome = BIOMES.flats;
 
+// Room above the top row: enough for spires, and more when a big unit (a boss)
+// stands close enough to the top for its sprite to reach past the board.
+function topPad(s) {
+  let need = 0;
+  for (const u of s.units) {
+    const def = ENEMIES[u.kind];
+    if (!u.footprint && !def?.drawScale) continue; // ordinary units fit
+    const big = def?.drawScale ?? 2;
+    const top = u.row * ROW + TH / 2 + 6 + (def?.drawDy ?? 0) - unitSprite(u).height * big;
+    need = Math.max(need, -top);
+  }
+  return Math.max(PAD_TOP, Math.ceil(need) + 4);
+}
+
 export function boardSize(s) {
   return {
     width: s.w * TW + TW / 2 + PAD * 2,
-    height: (s.h - 1) * ROW + TH + SIDE + PAD_TOP + PAD,
+    height: (s.h - 1) * ROW + TH + SIDE + topPad(s) + PAD,
   };
 }
 
-// Which tiles are raised. Set from the state being drawn (or tapped).
+// Which tiles are raised, and the room above the top row. Set from the state being drawn (or tapped).
 let raised = () => false;
+let padTop = PAD_TOP;
 function useState(s) {
   biome = BIOMES[s.biome] ?? BIOMES.flats;
   raised = (col, row) => col >= 0 && row >= 0 && col < s.w && row < s.h && s.tiles[row * s.w + col].t === 'rough';
+  padTop = topPad(s);
 }
 
 export function tileOrigin(col, row) {
-  return { x: PAD + col * TW + (row & 1) * (TW / 2), y: PAD_TOP + row * ROW - (raised(col, row) ? LIFT : 0) };
+  return { x: PAD + col * TW + (row & 1) * (TW / 2), y: padTop + row * ROW - (raised(col, row) ? LIFT : 0) };
 }
 
 // The centre of a tile in a given state (hills raise it). Used by the effects layer.
