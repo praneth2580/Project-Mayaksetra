@@ -77,7 +77,7 @@ The planet is the true enemy, and **it learns from how the player actually plays
 - **Timing:** between missions only, never mid-mission. In the campaign, at scripted story points (a few missions per act); in endless mode, every 3 missions *(draft)*. **From Act 2, it learns two tricks at a time.**
 - **Act 3 adds** Cloak-piercers (lures, cloaks, taunts) and Anchor-breakers (spawns ignore pylons and anchors); **Act 4 adds** Hardened Hide (+1 HP for every enemy) and Shift-riders.
 - **Act 2 counters specific skills:** Bomb-sense (Charge), Brace-breaker (Brace, Bulwark, Shield), Structure Hunters (pylons, turrets, barricades), plus Regrowth (wounded enemies heal in the fog, triggered by many kills) and Field Hunters (enemies inside the field move further).
-- **Always visible:** mutations are shown as icons on enemies, and recorded in the Codex's **"Planet's Memory"** page.
+- **Always visible:** mutations are shown as icons on enemies, and recorded on the **Planet** page in the ship's Records room.
 - **Story role:** the player sees it happening long before understanding why. Log lines hint at it ("Local fauna behaviour is changing. Unusual.") until the finale explains it.
 
 | If the player relies on... | ...enemies evolve |

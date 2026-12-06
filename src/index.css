@@ -1086,3 +1086,201 @@ p {
   align-items: center;
   justify-content: center;
 }
+
+/* Ship: room menu, status, bridge report, page switcher and the Gene Lab clone picker. */
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 5px 10px;
+}
+.ship__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.ship-status {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.9rem;
+}
+.ship-status__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ship-status__row .label {
+  flex: 1;
+}
+.ship-status__quota {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.bar {
+  position: relative;
+  display: block;
+  height: 6px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+.bar__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--sev-good);
+}
+.bar__fill--sev-severe {
+  background: var(--sev-severe);
+}
+.bar__fill--warn {
+  background: var(--danger);
+}
+.bar__mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+}
+.pages {
+  flex-shrink: 0;
+  align-self: flex-start;
+  flex-wrap: wrap;
+}
+.bridge {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+.bridge__missions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+}
+.report__row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px;
+  text-align: left;
+  font: inherit;
+  font-size: 0.9rem;
+  color: inherit;
+  background: transparent;
+  border: 2px solid transparent;
+}
+button.report__row {
+  cursor: pointer;
+}
+button.report__row:hover,
+button.report__row:focus-visible {
+  border-color: var(--line);
+  background: var(--panel-2);
+}
+.report__row + .report__row {
+  border-top: 1px solid var(--line);
+}
+.report__row--call {
+  color: var(--accent);
+}
+.report__squad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.chip--new {
+  margin-left: 6px;
+  font-size: 0.7rem;
+  color: #1a1403;
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.picker {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.picker__item {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 64px;
+  padding: 4px 6px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  background: var(--panel);
+  border: 2px solid var(--line);
+  cursor: pointer;
+}
+.picker__item--on {
+  color: var(--text);
+  border-color: var(--accent);
+  background: var(--panel-2);
+}
+.picker__slots {
+  display: flex;
+  gap: 3px;
+}
+.picker__slots i {
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--line);
+}
+.picker__slots i.on {
+  background: var(--sev-good);
+  border-color: var(--sev-good);
+}
+.grid--one {
+  grid-template-columns: minmax(0, 640px);
+}
+
+/* Short landscape phones: status on two tight lines, slimmer room buttons. */
+@media (max-height: 420px) {
+  .ship__nav {
+    gap: 6px;
+    padding: 8px;
+  }
+  .ship-status {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    font-size: 0.82rem;
+  }
+  .ship-status__row .label {
+    display: none;
+  }
+  .ship-status__quota {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+  .ship-status__quota .bar {
+    flex: 1;
+  }
+  .tab {
+    min-height: 32px;
+    padding: 3px 8px;
+  }
+}
+
+.ship__head h1 {
+  font-size: 1.15rem;
+  white-space: nowrap;
+}

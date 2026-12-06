@@ -70,14 +70,12 @@ Prices are drafts, checked by simulated campaigns and still to be tuned by playt
 
 ## The ship (between missions)
 
+There are five rooms, so the whole menu fits a landscape phone without scrolling. A red dot marks a room with something waiting: someone to reprint (Crew), a conversation (Comms), or new mutations or creatures (Records). The left column always shows ore, the Planet Wound and the quota, with a bar showing delivery against what's expected by now. Settings, the main menu and resetting sit behind the gear next to the ship's name.
+
 | Room | Purpose |
 |---|---|
-| **Bridge** | The mission map: available branches, each with its fuel cost and Planet Wound risk |
-| **Cloning Bay** | Reprint clones and pick the squad of 4 (no person twice) |
-| **Gene Lab** | Clone upgrades (lost on death) |
-| **AFG Workshop** | AFG upgrades: +HP, field radius 3, 2 tiles per move, a passive push pulse, fuel efficiency |
-| **Med Bay** | Corrupted clones recovering, showing how many missions until each is ready |
-| **Cargo Hold / Company Terminal** | Ore stock, quota progress, company messages and orders |
-| **Comms Deck** | Crew conversations with choices (a red dot marks new ones), recovered fragments and clone memories |
-| **Codex** | Every enemy your squads have met, with its attack and fog power, and how many are still unknown. (The planet's learned mutations have their own Planet room.) |
-| **Memorial** | Every fallen clone: who, in which mission, and how they died (or turned Hollowed) |
+| **Bridge** | The mission or branch choices, each with its fuel and evac turn. Beside them is a status report. Each line opens the room that deals with it: <ul><li>who's ready to deploy, resting or waiting for a reprint</li><li>quota against what's expected</li><li>the Planet Wound and tricks learned, with VEDA's read on the planet</li><li>crew who want a word</li></ul> |
+| **Crew** | Every template: ready first, then in the Med Bay (with missions left), then to reprint, then lost. Shows upgrades, deaths and the latest memory. Reprinting asks before spending ore. The squad of 4 is picked after the briefing |
+| **Upgrades** | Two pages. **Clones** (the Gene Lab): pick a clone along the top, then buy upgrades for them; upgrades are lost on death. **AFG**: permanent upgrades such as +HP, field radius 3, 2 tiles per move, a push pulse and fuel |
+| **Comms** | Crew conversations with choices, recovered fragments and clone memories |
+| **Records** | Three pages: **Codex** (every enemy met, newest first, with how many are still unknown), **Planet** (the mutations it has learned, newest first), **Memorial** (every fallen clone: who, in which mission, and how they died or turned Hollowed). New entries are marked *New* the first time the room is opened |

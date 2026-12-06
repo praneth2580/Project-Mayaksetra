@@ -113,7 +113,7 @@ Every clone is a copy of a **real person**, printed from that person's **genetic
 
 ## Upgrades
 
-Upgrades are bought in the **Gene Lab** with ore (see [Economy and Ship](08_economy_and_ship.md)).
+Upgrades are bought in the **Gene Lab** (the ship's Upgrades room) with ore (see [Economy and Ship](08_economy_and_ship.md)).
 
 - **Two slots per clone.** The first upgrade costs 3 ore, the second 4 *(draft, tuned by simulated campaigns)*.
 - **General upgrades** (any clone): **Reinforced Frame** (+1 max HP), **Servo Legs** (+1 move), **Fog Filter** (ignores the first point of corruption each mission).
