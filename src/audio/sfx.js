@@ -64,6 +64,7 @@ function tone({ f, f2 = f, dur = 0.1, type = 'square', vol = 0.1, delay = 0 }) {
   const t = ctx.currentTime + delay;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
+  gain.gain.value = 0; // a gain starts at 1: without this a full-volume click can slip out at the start
   osc.type = type;
   osc.frequency.setValueAtTime(f, t);
   if (f2 !== f) osc.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
@@ -85,6 +86,7 @@ function noise({ dur = 0.1, vol = 0.2, filter = 'lowpass', freq = 1000, freq2 = 
   biquad.frequency.setValueAtTime(freq, t);
   if (freq2 !== freq) biquad.frequency.exponentialRampToValueAtTime(Math.max(20, freq2), t + dur);
   const gain = ctx.createGain();
+  gain.gain.value = 0;
   gain.gain.setValueAtTime(vol, t);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   src.connect(biquad).connect(gain).connect(master);

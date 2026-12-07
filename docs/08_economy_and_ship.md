@@ -58,11 +58,15 @@ Picked when a campaign or an Endless run starts. In a campaign it can be changed
 
 | | Story | Normal | Hard |
 |---|---|---|---|
+| Enemy attacks on your side | 1 less damage (never below 1) | as written | as written |
+| Reinforcements | as written | as written | every 2nd scripted wave brings one extra enemy |
 | Fuel per mission | +2 turns | as written | −1 turn |
 | Enemy HP | −1 for enemies with 3+ HP | as written | +1 for every enemy |
 | Boss HP (and the HP where each phase breaks) | ×0.75 | as written | ×1.25 |
 | Quota per act | ×0.75 | as written | ×1.25 |
 | Reprint cost | ×0.5 | as written | ×1.5 |
+
+Fuel alone barely changes a mission, because most missions supply a turn more than the evac turn needs; it matters once Consortium fuel cuts start. Enemy damage and reinforcements are what make the levels feel different (checked with the bot across every mission, see below).
 
 The campaign remembers the easiest setting it was ever played on. The end-of-campaign summary shows it, and the *Iron Will* feat needs Hard throughout.
 

@@ -4,8 +4,9 @@
 export const DIFFICULTIES = {
   story: {
     name: 'Story',
-    text: 'For the story first. Two extra turns of fuel, weaker enemies and bosses, a smaller quota and cheaper reprints.',
+    text: 'For the story first. Enemy attacks hit 1 softer, enemies and bosses are weaker, two extra turns of fuel, a smaller quota and cheaper reprints.',
     fuel: 2,
+    enemyDamage: -1, // enemy attacks on the squad, the AFG and objectives (never below 1)
     enemyHp: -1, // enemies with 3 or more HP
     bossHp: 0.75,
     quota: 0.75,
@@ -22,8 +23,9 @@ export const DIFFICULTIES = {
   },
   hard: {
     name: 'Hard',
-    text: 'For veterans. One less turn of fuel, every enemy has 1 more HP, bosses are a quarter tougher, and the quota and reprints cost more.',
+    text: 'For veterans. Every enemy has 1 more HP, more reinforcements arrive, bosses are a quarter tougher, one less turn of fuel, and the quota and reprints cost more.',
     fuel: -1,
+    extraSpawns: 2, // every 2nd wave of scripted reinforcements brings one more enemy
     enemyHp: 1, // every enemy
     bossHp: 1.25,
     quota: 1.25,

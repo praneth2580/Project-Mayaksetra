@@ -178,9 +178,25 @@ export function createMission(mission, { squad, fuel, mutations = [], wound = 0,
     }
   }
 
+  addExtraSpawns(s);
   enemyPhase(s);
   s.afgStart = { col: ac, row: ar };
   return s;
+}
+
+// Hard difficulty: every other wave of scripted reinforcements brings one more of its kind,
+// on a free tile next to the first.
+function addExtraSpawns(s) {
+  const every = (DIFFICULTIES[s.difficulty] ?? DIFFICULTIES.normal).extraSpawns;
+  if (!every) return;
+  const turns = Object.keys(s.script.spawns).sort((a, b) => a - b);
+  turns.forEach((turn, k) => {
+    const list = s.script.spawns[turn];
+    if (k % every || !list.length) return;
+    const first = list[0];
+    const spot = neighbors(first).find((n) => inBounds(s, n) && !blocksAt(s, n) && !terrainAt(s, n).chasm && !unitAt(s, n) && !list.some((m) => m.col === n.col && m.row === n.row));
+    if (spot) list.push({ enemy: first.enemy, col: spot.col, row: spot.row, extra: true });
+  });
 }
 
 function spawnEnemy(s, kind, pos, objId) {
@@ -877,6 +893,8 @@ export function endTurn(s) {
           continue;
         }
       }
+      // Hard's extra spawns need open ground: the map may have changed since the mission began.
+      if (m.extra && (blocksAt(s, at) || terrainAt(s, at).chasm)) continue;
       const blocker = unitAt(s, at);
       if (blocker) {
         log(s, `A spawn is blocked by ${nameOf(blocker)}.`);

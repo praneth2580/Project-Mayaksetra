@@ -173,6 +173,7 @@ function voice(ctx, kind, note, steps, when, stepDur) {
     filter.type = kind === 'hat' ? 'highpass' : 'bandpass';
     filter.frequency.value = kind === 'hat' ? 6000 : 1800;
     const g = ctx.createGain();
+    g.gain.value = 0; // a gain starts at 1, which let a full-volume click through at the note's start
     g.gain.setValueAtTime(kind === 'hat' ? 0.05 : 0.08, when);
     g.gain.exponentialRampToValueAtTime(0.0001, when + (kind === 'hat' ? 0.04 : 0.12));
     src.connect(filter).connect(g).connect(gain);
@@ -182,6 +183,7 @@ function voice(ctx, kind, note, steps, when, stepDur) {
   }
   const osc = ctx.createOscillator();
   const g = ctx.createGain();
+  g.gain.value = 0;
   const settings = {
     pad: { type: 'triangle', vol: 0.035, attack: 0.3 },
     arp: { type: 'square', vol: 0.025, attack: 0.005 },

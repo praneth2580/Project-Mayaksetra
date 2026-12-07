@@ -2,6 +2,7 @@
 // damage, death, push/pull and plain movement.
 import { BUMP_DAMAGE, FALLEN_REFUND_RATE, FIELD_RADIUS } from '../constants.js';
 import { ENEMIES } from '../data/enemies.js';
+import { DIFFICULTIES } from '../difficulty.js';
 import { PEOPLE } from '../data/people.js';
 import { TERRAIN } from '../data/terrain.js';
 import { distance, neighbors, samePos, step } from '../hex.js';
@@ -123,6 +124,8 @@ export function damage(s, unit, amount, cause = 'attack', { fromEnemy = false } 
     return;
   }
   let dmg = amount;
+  // Story difficulty: enemy attacks on the squad's side hit 1 softer, never below 1.
+  if (fromEnemy && unit.side !== 'enemy') dmg = Math.max(1, dmg + (DIFFICULTIES[s.difficulty]?.enemyDamage ?? 0));
   if (unit.marked) dmg += 1;
   dmg += bossStat(unit, 'cracked', 0); // a boss whose shell broke in its last phase
   if (unit.braced && !(fromEnemy && hasMutation(s, 'braceBreaker'))) dmg -= unit.braced === 2 ? 2 : 1;
