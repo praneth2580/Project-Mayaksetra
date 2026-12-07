@@ -21,7 +21,7 @@ export default function Title({ hasSave, onContinue, onNew, onReset, onTraining 
   const [rules, setRules] = useState(false);
   const [settings, setSettings] = useState(false);
   const [installSheet, setInstallSheet] = useState(false);
-  const { installed } = useInstall();
+  const { installed, installOrExplain } = useInstall();
 
   useEffect(() => {
     if (installed || !shouldOfferInstall()) return;
@@ -86,7 +86,7 @@ export default function Title({ hasSave, onContinue, onNew, onReset, onTraining 
           </button>
         )}
         {!installed && (
-          <button className="btn" onClick={() => setInstallSheet(true)}>
+          <button className="btn" onClick={() => installOrExplain(() => setInstallSheet(true))}>
             Install app
           </button>
         )}

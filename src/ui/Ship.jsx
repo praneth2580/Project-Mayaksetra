@@ -184,7 +184,7 @@ function ShipMenu({ onClose, onTitle, onReset }) {
   const [settings, setSettings] = useState(false);
   const [installing, setInstalling] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
-  const { installed } = useInstall();
+  const { installed, installOrExplain } = useInstall();
   if (settings) return <SettingsSheet onClose={onClose} />;
   if (installing) return <InstallSheet onClose={onClose} />;
   return (
@@ -195,7 +195,7 @@ function ShipMenu({ onClose, onTitle, onReset }) {
           Settings
         </button>
         {!installed && (
-          <button className="btn" onClick={() => setInstalling(true)}>
+          <button className="btn" onClick={async () => (await installOrExplain(() => setInstalling(true))) && onClose()}>
             Install app
           </button>
         )}

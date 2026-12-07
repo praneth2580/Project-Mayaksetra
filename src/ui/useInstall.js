@@ -49,5 +49,13 @@ export function useInstall() {
     return outcome === 'accepted';
   }
 
-  return { canPrompt, install, installed };
+  // The Install button: the browser's own install prompt when it offers one,
+  // otherwise explain() shows the steps for this device.
+  async function installOrExplain(explain) {
+    if (deferredPrompt) return install();
+    explain();
+    return false;
+  }
+
+  return { canPrompt, install, installOrExplain, installed };
 }
