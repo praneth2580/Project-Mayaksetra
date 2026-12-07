@@ -1,15 +1,40 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { canFullscreen, goFullscreen } from './fullscreen.js';
 import { hasTrained } from '../tips.js';
 import SettingsSheet from './SettingsSheet.jsx';
+import InstallSheet from './InstallSheet.jsx';
 import { useInstall } from './useInstall.js';
+
+const ASKED_KEY = 'mayaksetra.installAsked';
+// Phones and tablets get the install popup once, on their first visit to the title screen.
+function shouldOfferInstall() {
+  try {
+    return window.matchMedia('(pointer: coarse)').matches && !localStorage.getItem(ASKED_KEY);
+  } catch {
+    return false;
+  }
+}
 
 export default function Title({ hasSave, onContinue, onNew, onReset, onTraining }) {
   const [confirm, setConfirm] = useState(false);
   const [offerTraining, setOfferTraining] = useState(false);
   const [rules, setRules] = useState(false);
   const [settings, setSettings] = useState(false);
-  const { canPrompt, install, showIOSHint } = useInstall();
+  const [installSheet, setInstallSheet] = useState(false);
+  const { installed } = useInstall();
+
+  useEffect(() => {
+    if (installed || !shouldOfferInstall()) return;
+    const t = setTimeout(() => {
+      setInstallSheet(true);
+      try {
+        localStorage.setItem(ASKED_KEY, '1');
+      } catch {
+        /* storage unavailable: it may ask again next visit */
+      }
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [installed]);
 
   return (
     <div className="screen title">
@@ -18,7 +43,6 @@ export default function Title({ hasSave, onContinue, onNew, onReset, onTraining 
           <img className="title__logo pixel" src={`${import.meta.env.BASE_URL}logo.svg`} alt="Māyākṣetra" />
         </h1>
         <p className="muted">Field of Illusion · The full campaign: four acts and the finale</p>
-        {showIOSHint && <p className="muted install-hint">To install: tap Share, then "Add to Home Screen".</p>}
       </div>
       <div className="title__menu">
         {hasSave && (
@@ -61,13 +85,14 @@ export default function Title({ hasSave, onContinue, onNew, onReset, onTraining 
             Fullscreen
           </button>
         )}
-        {canPrompt && (
-          <button className="btn" onClick={install}>
+        {!installed && (
+          <button className="btn" onClick={() => setInstallSheet(true)}>
             Install app
           </button>
         )}
       </div>
       {settings && <SettingsSheet onClose={() => setSettings(false)} />}
+      {installSheet && !offerTraining && <InstallSheet onClose={() => setInstallSheet(false)} />}
       {offerTraining && (
         <div className="overlay" onClick={() => setOfferTraining(false)}>
           <div className="panel overlay__card" onClick={(e) => e.stopPropagation()}>

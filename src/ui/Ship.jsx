@@ -32,7 +32,9 @@ import { MUTATIONS } from '../game/data/mutations.js';
 import { CLASSES, PEOPLE } from '../game/data/people.js';
 import { SKILLS } from '../game/engine/skills.js';
 import { Icon } from './icons.jsx';
+import InstallSheet from './InstallSheet.jsx';
 import SettingsSheet from './SettingsSheet.jsx';
+import { useInstall } from './useInstall.js';
 import StoryPages from './StoryPages.jsx';
 import { storyFor } from '../game/data/story.js';
 import SpriteImg, { PersonSprite } from './SpriteImg.jsx';
@@ -180,8 +182,11 @@ export default function Ship({ campaign, onChange, onPickMission, onActEnd, onTi
 // Settings, the main menu and resetting, kept behind one button.
 function ShipMenu({ onClose, onTitle, onReset }) {
   const [settings, setSettings] = useState(false);
+  const [installing, setInstalling] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const { installed } = useInstall();
   if (settings) return <SettingsSheet onClose={onClose} />;
+  if (installing) return <InstallSheet onClose={onClose} />;
   return (
     <div className="overlay" onClick={onClose}>
       <div className="panel overlay__card" onClick={(e) => e.stopPropagation()}>
@@ -189,6 +194,11 @@ function ShipMenu({ onClose, onTitle, onReset }) {
         <button className="btn" onClick={() => setSettings(true)}>
           Settings
         </button>
+        {!installed && (
+          <button className="btn" onClick={() => setInstalling(true)}>
+            Install app
+          </button>
+        )}
         <button className="btn" onClick={onTitle}>
           Main menu
         </button>

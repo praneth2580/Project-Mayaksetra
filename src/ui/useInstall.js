@@ -9,9 +9,17 @@ window.addEventListener('beforeinstallprompt', (event) => {
 });
 
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-const isIOS = () => /iphone|ipad|ipod/i.test(window.navigator.userAgent);
 
-// Install state for the title screen: a real prompt where supported, a hint on iOS.
+// Which device and browser, so the install popup can give the right steps.
+export function platform() {
+  const ua = window.navigator.userAgent;
+  const ios = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && window.navigator.maxTouchPoints > 1);
+  const android = /android/i.test(ua);
+  const browser = /samsungbrowser/i.test(ua) ? 'samsung' : /firefox|fxios/i.test(ua) ? 'firefox' : /edg/i.test(ua) ? 'edge' : /crios|chrome/i.test(ua) ? 'chrome' : /safari/i.test(ua) ? 'safari' : 'other';
+  return { device: ios ? 'ios' : android ? 'android' : 'desktop', browser };
+}
+
+// Install state: a real prompt where the browser offers one, and whether we're installed already.
 export function useInstall() {
   const [canPrompt, setCanPrompt] = useState(Boolean(deferredPrompt));
   const [installed, setInstalled] = useState(isStandalone());
@@ -31,13 +39,15 @@ export function useInstall() {
     };
   }, []);
 
+  // Shows the browser's own install prompt. Returns true if the player accepted.
   async function install() {
-    if (!deferredPrompt) return;
+    if (!deferredPrompt) return false;
     deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
+    const { outcome } = await deferredPrompt.userChoice;
     deferredPrompt = null;
     setCanPrompt(false);
+    return outcome === 'accepted';
   }
 
-  return { canPrompt, install, installed, showIOSHint: !installed && !canPrompt && isIOS() };
+  return { canPrompt, install, installed };
 }
