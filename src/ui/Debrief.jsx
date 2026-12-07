@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { QUOTA_GRACE_MISSIONS } from '../game/constants.js';
 import { fuelCut, inGracePeriod, quotaExpected, quotaOnTrack, reprintCost, standingText, strikesAfter } from '../game/campaign.js';
+import { featById } from '../game/data/feats.js';
 import { PEOPLE } from '../game/data/people.js';
+import { FeatBadge } from './CampaignSummary.jsx';
 import { StatusBar } from './Ship.jsx';
 import { PersonSprite } from './SpriteImg.jsx';
 
-export default function Debrief({ campaign, report, onDeliver }) {
+// endless: an Endless wave's debrief, with no quota to deliver (continueLabel names the button).
+export default function Debrief({ campaign, report, onDeliver, endless = false, continueLabel = 'Continue' }) {
   const [amount, setAmount] = useState(0);
   const { outcome, bonuses, deaths, medbay, unlocked } = report;
   const expected = quotaExpected(campaign);
@@ -28,7 +31,7 @@ export default function Debrief({ campaign, report, onDeliver }) {
         </div>
         <div className="topbar__actions">
           <button className="btn btn--primary" onClick={() => onDeliver(amount)}>
-            {amount ? `Deliver ${amount} ore and continue` : 'Keep all ore and continue'}
+            {endless ? continueLabel : amount ? `Deliver ${amount} ore and continue` : 'Keep all ore and continue'}
           </button>
         </div>
       </header>
@@ -40,29 +43,40 @@ export default function Debrief({ campaign, report, onDeliver }) {
             ))}
           </article>
 
-          <article className="panel">
-            <b>Consortium quota</b>
-            <StatusBar campaign={campaign} />
-            <p className="muted">
-              About {expected} expected by now. Falling behind earns a warning, then a final warning, then fuel cuts that grow a turn at a time. Catching up undoes them. Ore you keep pays for reprints.
-            </p>
-            <div className="stepper">
-              <button className="btn" onClick={() => setAmount(Math.max(0, amount - 1))}>
-                −
-              </button>
-              <b>{amount}</b>
-              <button className="btn" onClick={() => setAmount(Math.min(campaign.ore, amount + 1))}>
-                +
-              </button>
-              <span className={onTrack ? 'ok' : 'warn'}>
-                → {after}/{campaign.quota.target} {onTrack ? 'on track' : 'behind'}
-              </span>
-            </div>
-            <p className={next >= 3 && !grace ? 'warn' : next > 0 && !grace ? 'sev-severe' : 'ok'}>
-              {outlook}
-              {!grace && fuelCut(next) > 0 ? ` Next mission: ${fuelCut(next)} less fuel.` : ''}
-            </p>
-          </article>
+          {(report.feats ?? []).length > 0 && (
+            <article className="panel">
+              <b className="ok">Feat{report.feats.length > 1 ? 's' : ''} earned</b>
+              <div className="feats feats--small">
+                {report.feats.map((id) => featById[id] && <FeatBadge key={id} feat={featById[id]} earned />)}
+              </div>
+            </article>
+          )}
+
+          {!endless && (
+            <article className="panel">
+              <b>Consortium quota</b>
+              <StatusBar campaign={campaign} />
+              <p className="muted">
+                About {expected} expected by now. Falling behind earns a warning, then a final warning, then fuel cuts that grow a turn at a time. Catching up undoes them. Ore you keep pays for reprints.
+              </p>
+              <div className="stepper">
+                <button className="btn" onClick={() => setAmount(Math.max(0, amount - 1))}>
+                  −
+                </button>
+                <b>{amount}</b>
+                <button className="btn" onClick={() => setAmount(Math.min(campaign.ore, amount + 1))}>
+                  +
+                </button>
+                <span className={onTrack ? 'ok' : 'warn'}>
+                  → {after}/{campaign.quota.target} {onTrack ? 'on track' : 'behind'}
+                </span>
+              </div>
+              <p className={next >= 3 && !grace ? 'warn' : next > 0 && !grace ? 'sev-severe' : 'ok'}>
+                {outlook}
+                {!grace && fuelCut(next) > 0 ? ` Next mission: ${fuelCut(next)} less fuel.` : ''}
+              </p>
+            </article>
+          )}
 
           <article className="panel">
             <p>

@@ -52,6 +52,20 @@ Company quota met? ──► Company supplies ore ◄── less ore if you defy
 - Even a player who never delivers anything is first warned at the end of mission 4 and loses their first turn of fuel only after mission 6.
 - Missing the quota badly can also lead to harsher orders, template confiscation and the rebellion path *(story, Act 2 onward)*.
 
+## Difficulty
+
+Picked when a campaign or an Endless run starts. In a campaign it can be changed any time from the ship's menu: it takes effect from the next mission, and the current act's quota is recalculated. Code: `src/game/difficulty.js`.
+
+| | Story | Normal | Hard |
+|---|---|---|---|
+| Fuel per mission | +2 turns | as written | −1 turn |
+| Enemy HP | −1 for enemies with 3+ HP | as written | +1 for every enemy |
+| Boss HP (and the HP where each phase breaks) | ×0.75 | as written | ×1.25 |
+| Quota per act | ×0.75 | as written | ×1.25 |
+| Reprint cost | ×0.5 | as written | ×1.5 |
+
+The campaign remembers the easiest setting it was ever played on. The end-of-campaign summary shows it, and the *Iron Will* feat needs Hard throughout.
+
 ## Upgrades
 
 ### Gene Lab (clone upgrades)
@@ -70,7 +84,7 @@ Prices are drafts, checked by simulated campaigns and still to be tuned by playt
 
 ## The ship (between missions)
 
-There are five rooms, so the whole menu fits a landscape phone without scrolling. A red dot marks a room with something waiting: someone to reprint (Crew), a conversation (Comms), or new mutations or creatures (Records). The left column always shows ore, the Planet Wound and the quota, with a bar showing delivery against what's expected by now. Settings, the main menu and resetting sit behind the gear next to the ship's name.
+There are five rooms, so the whole menu fits a landscape phone without scrolling. A red dot marks a room with something waiting: someone to reprint (Crew), a conversation (Comms), or new mutations or creatures (Records). The left column always shows ore, the Planet Wound and the quota, with a bar showing delivery against what's expected by now. Settings, difficulty, the main menu and resetting sit behind the gear next to the ship's name.
 
 | Room | Purpose |
 |---|---|
@@ -78,4 +92,4 @@ There are five rooms, so the whole menu fits a landscape phone without scrolling
 | **Crew** | Every template: ready first, then in the Med Bay (with missions left), then to reprint, then lost. Shows upgrades, deaths and the latest memory. Reprinting asks before spending ore. The squad of 4 is picked after the briefing |
 | **Upgrades** | Two pages. **Clones** (the Gene Lab): pick a clone along the top, then buy upgrades for them; upgrades are lost on death. **AFG**: permanent upgrades such as +HP, field radius 3, 2 tiles per move, a push pulse and fuel |
 | **Comms** | Crew conversations with choices, recovered fragments and clone memories |
-| **Records** | Three pages: **Codex** (every enemy met, newest first, with how many are still unknown), **Planet** (the mutations it has learned, newest first), **Memorial** (every fallen clone: who, in which mission, and how they died or turned Hollowed). New entries are marked *New* the first time the room is opened |
+| **Records** | Five pages: <ul><li>**Codex:** every enemy met, newest first, with how many are still unknown</li><li>**Planet:** the mutations it has learned, newest first</li><li>**Memorial:** every fallen clone: who, in which mission, and how they died or turned Hollowed</li><li>**Story:** every scene seen, to replay</li><li>**Feats:** every feat, earned or not</li></ul>New entries are marked *New* the first time the room is opened |

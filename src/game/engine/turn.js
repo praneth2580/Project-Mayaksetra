@@ -3,6 +3,7 @@
 // shifts, spawns, fuel, corruption; then the enemy phase for the next turn.
 import { AFG_MAX_HP, CORRUPTION_DRIFTED, CORRUPTION_HOLLOWED, FIELD_RADIUS, ORE_VEIN_AMOUNT } from '../constants.js';
 import { CLONE_SLOT_COST } from '../data/upgrades.js';
+import { DIFFICULTIES, scaledHp } from '../difficulty.js';
 import { MUTATIONS } from '../data/mutations.js';
 import { ENEMIES, OBJECTS } from '../data/enemies.js';
 import { PEOPLE } from '../data/people.js';
@@ -72,7 +73,7 @@ export function parseSpawns(line) {
 
 // ---------- Mission creation ----------
 
-export function createMission(mission, { squad, fuel, mutations = [], wound = 0, favourite = null, flags = {}, loadout = {}, afgUpgrades = [] }) {
+export function createMission(mission, { squad, fuel, mutations = [], wound = 0, favourite = null, flags = {}, loadout = {}, afgUpgrades = [], difficulty = 'normal' }) {
   const h = mission.map.length;
   const w = mission.map[0].length;
   const tiles = [];
@@ -86,6 +87,7 @@ export function createMission(mission, { squad, fuel, mutations = [], wound = 0,
   const s = {
     missionId: mission.id,
     biome: mission.biome ?? 'flats',
+    difficulty,
     w,
     h,
     tiles,
@@ -115,6 +117,7 @@ export function createMission(mission, { squad, fuel, mutations = [], wound = 0,
   for (const [turn, line] of Object.entries(mission.shifts ?? {})) s.script.shifts[turn] = parseShifts(line);
   s.doorCycle = mission.doorCycle ?? 0; // blast doors toggle at the end of every Nth turn
   s.livingGround = Boolean(mission.livingGround); // finale: the ground itself attacks
+  s.enemyHpBonus = mission.enemyHpBonus ?? 0; // Endless: enemies toughen as the run goes deeper
   if (mission.allMutations) s.mutations = Object.keys(MUTATIONS); // finale: everything the planet ever learned
   const spawnLines = { ...(mission.spawns ?? {}) };
   if (mission.woundSpawns && wound >= mission.woundSpawns.minWound) {
@@ -182,7 +185,8 @@ export function createMission(mission, { squad, fuel, mutations = [], wound = 0,
 
 function spawnEnemy(s, kind, pos, objId) {
   const def = ENEMIES[kind];
-  const hp = def.hp + (hasMutation(s, 'hardenedHide') && !def.static ? 1 : 0);
+  const d = DIFFICULTIES[s.difficulty] ?? DIFFICULTIES.normal;
+  const hp = Math.max(1, scaledHp(d, def)) + (hasMutation(s, 'hardenedHide') && !def.static ? 1 : 0) + (s.enemyHpBonus ?? 0);
   const unit = {
     uid: s.nextUid++,
     side: 'enemy',
@@ -198,6 +202,7 @@ function spawnEnemy(s, kind, pos, objId) {
     static: def.static,
     intents: [],
   };
+  if (def.boss && d.bossHp !== 1) unit.bossScale = d.bossHp;
   if (def.footprint === 'ring') unit.footprint = neighbors(pos).map(({ col, row }) => ({ col, row }));
   else if (def.footprint) unit.footprint = def.footprint.map(([dc, dr]) => ({ col: pos.col + dc, row: pos.row + dr }));
   s.units.push(unit);

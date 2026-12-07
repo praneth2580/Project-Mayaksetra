@@ -2,6 +2,7 @@
 // the roster of templates, story flags, and the planet's learned mutations.
 import { MEDBAY_MISSIONS, MISSIONS_PER_ACT, QUOTA_GRACE_MISSIONS, QUOTA_TOLERANCE, SANCTION_FUEL_CUT, START_ORE } from './constants.js';
 import { ACTS } from './data/acts.js';
+import { DIFFICULTIES, DIFFICULTY_ORDER, difficultyOf } from './difficulty.js';
 import { MUTATIONS } from './data/mutations.js';
 import { AFG_UPGRADES, CLONE_SLOT_COST, CLONE_SLOTS, GENERAL_UPGRADES, SKILL_UPGRADES } from './data/upgrades.js';
 import { PEOPLE, STARTING_ROSTER } from './data/people.js';
@@ -9,16 +10,18 @@ import { MISSIONS } from './data/missions/index.js';
 import { CONVERSATIONS } from './data/conversations/index.js';
 import { createMission, objectiveProgress } from './engine/turn.js';
 
-export function createCampaign() {
+export function createCampaign(difficulty = 'normal') {
   return {
     version: 1,
+    difficulty,
+    lowestDifficulty: difficulty, // the easiest setting used at any point (for the summary and feats)
     act: 1,
     actStart: 0, // missions completed before this act began
     available: [ACTS[1].first],
     completed: [],
     ore: START_ORE,
     wound: 0,
-    quota: { target: ACTS[1].quota, delivered: 0 },
+    quota: { target: actQuota(difficulty, 1), delivered: 0 },
     afgUpgrades: [],
     seenEnemies: [],
     memorial: [],
@@ -33,6 +36,17 @@ export function createCampaign() {
     planetNotes: [],
     actComplete: false,
   };
+}
+
+// An act's quota on a difficulty.
+const actQuota = (difficulty, act) => Math.round(ACTS[act].quota * (DIFFICULTIES[difficulty] ?? DIFFICULTIES.normal).quota);
+
+// Change the difficulty mid-campaign: the current act's quota is recalculated (keeping
+// anything added by emergency prints), and the rest applies from the next mission.
+export function setDifficulty(c, difficulty) {
+  const lowest = DIFFICULTY_ORDER.indexOf(difficulty) < DIFFICULTY_ORDER.indexOf(c.lowestDifficulty ?? 'normal') ? difficulty : c.lowestDifficulty ?? 'normal';
+  const quota = c.mode === 'endless' ? c.quota : { ...c.quota, target: actQuota(difficulty, c.act ?? 1) + (c.quota.extra ?? 0) };
+  return { ...c, difficulty, lowestDifficulty: lowest, quota };
 }
 
 const newRecord = () => ({ status: 'ready', medbay: 0, deaths: 0, memories: [], upgrades: [] });
@@ -78,10 +92,9 @@ export function standingText(strikes) {
   return `Sanctioned: the Consortium has cut your fuel supply by ${fuelCut(strikes)}.`;
 }
 
-export function fuelFor(c, missionId) {
-  const m = MISSIONS[missionId];
+export function fuelFor(c, missionId, m = MISSIONS[missionId]) {
   const cells = (c.afgUpgrades ?? []).includes('fuelCells') ? 1 : 0;
-  return Math.max(2, m.fuel + cells - fuelCut(c.strikes));
+  return Math.max(2, m.fuel + cells + difficultyOf(c).fuel - fuelCut(c.strikes));
 }
 
 export function deliverOre(c, amount) {
@@ -95,7 +108,8 @@ export function deliverOre(c, amount) {
 export const readyPeople = (c) => Object.keys(c.roster).filter((id) => c.roster[id].status === 'ready');
 
 // The gene vault's cloning tanks halve every reprint.
-export const reprintCost = (c, personId) => (c.flags?.geneVault ? Math.ceil(PEOPLE[personId].reprint / 2) : PEOPLE[personId].reprint);
+// Difficulty makes them cheaper or dearer.
+export const reprintCost = (c, personId) => Math.max(1, Math.ceil(PEOPLE[personId].reprint * (c.flags?.geneVault ? 0.5 : 1) * difficultyOf(c).reprint));
 
 export function reprint(c, personId) {
   const rec = c.roster[personId];
@@ -121,7 +135,7 @@ export function emergencyPrint(c) {
   return {
     ...c,
     roster: { ...c.roster, [id]: { ...c.roster[id], status: 'ready' } },
-    quota: { ...c.quota, target: c.quota.target + PEOPLE[id].reprint },
+    quota: { ...c.quota, target: c.quota.target + PEOPLE[id].reprint, extra: (c.quota.extra ?? 0) + PEOPLE[id].reprint },
   };
 }
 
@@ -221,12 +235,14 @@ export function planetLearns(c) {
 
 // ---------- Missions ----------
 
-export function startMission(c, missionId, squad) {
-  return createMission(MISSIONS[missionId], {
+// mission: the mission's data, for missions that aren't in the campaign (Endless).
+export function startMission(c, missionId, squad, mission = MISSIONS[missionId]) {
+  return createMission(mission, {
     squad,
     loadout: Object.fromEntries(squad.map((p) => [p, c.roster[p]?.upgrades ?? []])),
     afgUpgrades: c.afgUpgrades ?? [],
-    fuel: fuelFor(c, missionId),
+    fuel: fuelFor(c, missionId, mission),
+    difficulty: c.difficulty ?? 'normal',
     mutations: c.mutations,
     wound: c.wound,
     favourite: favouriteClone(c),
@@ -260,8 +276,7 @@ function buildResult(c, mission, s) {
 }
 
 // Apply a finished mission to the campaign. Returns the new campaign and a report for the debrief.
-export function finishMission(c, missionId, s) {
-  const mission = MISSIONS[missionId];
+export function finishMission(c, missionId, s, mission = MISSIONS[missionId]) {
   const r = buildResult(c, mission, s);
   const outcome = mission.outcomes.find((o) => o.when(r)) ?? mission.outcomes[mission.outcomes.length - 1];
   const fx = (typeof outcome.effects === 'function' ? outcome.effects(r) : outcome.effects) ?? {};
@@ -334,6 +349,10 @@ export function finishMission(c, missionId, s) {
   for (const [p, n] of Object.entries(s.stats.actions)) stats.actions[p] = (stats.actions[p] ?? 0) + n;
   stats.skills = { ...(c.stats.skills ?? {}) };
   for (const [k, n] of Object.entries(s.stats.skills ?? {})) stats.skills[k] = (stats.skills[k] ?? 0) + n;
+  // For the end-of-campaign summary.
+  stats.turns = (stats.turns ?? 0) + s.turn;
+  stats.oreMined = (stats.oreMined ?? 0) + r.oreMined;
+  stats.bossKills = [...(stats.bossKills ?? []), ...(s.track.bossKills ?? []).map((b) => b.kind)];
 
   const missionNumber = c.completed.length + 1;
   const memorial = [
@@ -393,7 +412,7 @@ export function startNextAct(c) {
     actStart: c.completed.length,
     available: [def.first],
     actComplete: false,
-    quota: { target: def.quota, delivered: 0 },
+    quota: { target: actQuota(c.difficulty ?? 'normal', act), delivered: 0 },
     actHistory: [...(c.actHistory ?? []), { act: c.act ?? 1, delivered: c.quota.delivered, target: c.quota.target, wound: c.wound }],
   };
 }

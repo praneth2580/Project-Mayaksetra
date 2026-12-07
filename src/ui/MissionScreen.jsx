@@ -6,7 +6,7 @@ import { CLASSES, PEOPLE } from '../game/data/people.js';
 import { TERRAIN } from '../game/data/terrain.js';
 import { afgTargets, applyAction, canRepulse, moveTargets, previewAction, skillTargets } from '../game/engine/actions.js';
 import { AFG_UPGRADES, has as hasUpgrade, SKILL_UPGRADES } from '../game/data/upgrades.js';
-import { afgOf, inField, isRooted, nameOf, unitAt } from '../game/engine/core.js';
+import { afgOf, inField, isRooted, nameOf, phaseHp, unitAt } from '../game/engine/core.js';
 import { hidden } from '../render/board.js';
 import { intentEffect } from '../game/engine/intents.js';
 import { SKILLS, skillsFor } from '../game/engine/skills.js';
@@ -161,14 +161,15 @@ export default function MissionScreen({ mission, state, onChange, onFinish, coac
   const selected = shown.units.find((u) => u.uid === selectedUid && u.side === 'clone');
   const busy = Boolean(playback) || state.phase !== 'player';
 
-  // Boss fights: the boss theme (faster once it breaks), a banner when it breaks into a new
-  // phase or falls, and the victory screen held back until its death has played out.
+  // Each biome has its own mission theme. Boss fights: the boss theme (faster once it breaks),
+  // a banner when it breaks into a new phase or falls, and the victory screen held back until
+  // its death has played out.
   const boss = shown.units.find((u) => u.side === 'enemy' && ENEMIES[u.kind]?.boss);
   const bossPhase = boss?.phase ?? 0;
   useEffect(() => {
-    setMusic(coach || !boss ? 'mission' : bossPhase > 0 ? 'bossRage' : 'boss');
+    setMusic(coach || !boss ? `biome:${state.biome}` : bossPhase > 0 ? 'bossRage' : 'boss');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [Boolean(boss), bossPhase, coach]);
+  }, [Boolean(boss), bossPhase, coach, state.biome]);
   const [banner, setBanner] = useState(null); // { title, sub, tone }
   const [holdOver, setHoldOver] = useState(false);
   const holdTimer = useRef(null);
@@ -710,7 +711,7 @@ function BossBar({ boss, state, onHold }) {
       : feeders.length
         ? `Regrowing while ${plural(feeders)} ${feeders.length > 1 ? 'beat' : 'beats'}`
         : null;
-  const marks = (def.bossPhases ?? []).map((p) => p.at);
+  const marks = (def.bossPhases ?? []).map((p) => phaseHp(boss, p));
   return (
     <HoldButton
       as="div"
@@ -718,7 +719,7 @@ function BossBar({ boss, state, onHold }) {
       onHold={() =>
         onHold({
           title: def.name,
-          lines: [def.epithet, def.body, def.power, ...(def.bossPhases ?? []).map((p, i) => `Phase ${i + 2}, at ${p.at} HP: ${p.name}. ${p.text}`)].filter(Boolean),
+          lines: [def.epithet, def.body, def.power, ...(def.bossPhases ?? []).map((p, i) => `Phase ${i + 2}, at ${phaseHp(boss, p)} HP: ${p.name}. ${p.text}`)].filter(Boolean),
         })
       }
     >

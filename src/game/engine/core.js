@@ -158,7 +158,7 @@ function checkBossPhase(s, unit) {
   if (!phases || unit.side !== 'enemy') return;
   let reached = 0;
   phases.forEach((p, i) => {
-    if (unit.hp <= p.at) reached = i + 1;
+    if (unit.hp <= phaseHp(unit, p)) reached = i + 1;
   });
   if (reached <= (unit.phase ?? 0)) return;
   unit.phase = reached;
@@ -167,6 +167,9 @@ function checkBossPhase(s, unit) {
   log(s, `${nameOf(unit)} reels! ${p.name}: ${p.text}`);
   phaseHandler(s, unit, p);
 }
+
+// The HP a boss phase starts at. Difficulty scales a boss's health, and its phases with it.
+export const phaseHp = (unit, p) => Math.round(p.at * (unit.bossScale ?? 1));
 
 // A boss's current value for a phase-dependent stat (beams, drags, lasers...).
 export const bossStat = (unit, key, base) => ENEMIES[unit.kind]?.bossPhases?.[(unit.phase ?? 0) - 1]?.[key] ?? base;
@@ -205,6 +208,7 @@ export function kill(s, unit, cause) {
   if (unit.side === 'enemy') {
     if (unit.objId) s.track.killed.push(unit.objId);
     s.stats.kills = (s.stats.kills ?? 0) + 1;
+    if (ENEMIES[unit.kind]?.boss) s.track.bossKills = [...(s.track.bossKills ?? []), { kind: unit.kind, phase: unit.phase ?? 0 }];
     if (unit.recoverable && unit.person) {
       if (cause === 'chasm' || terrainAt(s, unit).chasm) log(s, `${nameOf(unit)}'s remains are lost to the chasm.`);
       else s.deposits.push({ col: unit.col, row: unit.row, kind: 'remains', person: unit.person });

@@ -1,6 +1,6 @@
 // Background music: short looping chiptune pieces, sequenced and synthesised live with
-// the Web Audio API (no audio files). One calm piece for the ship and menus, one tense
-// piece for missions, and a boss theme with a faster version for a boss's final phase.
+// the Web Audio API (no audio files). One calm piece for the ship and menus, a mission
+// theme for each biome, and a boss theme with a faster version for a boss's final phase.
 import { getSettings, onSettingsChange } from '../settings.js';
 import { audioContext } from './sfx.js';
 
@@ -27,8 +27,8 @@ const TRACKS = {
       if (i === 0 || i === 8) play('bass', chord[0] - 12, 8);
     },
   },
-  // Tense and driving: A minor, A minor, F major, E major.
-  mission: {
+  // Crystal Flats: tense and driving, bright bells over it. A minor, A minor, F major, E major.
+  'biome:flats': {
     bpm: 100,
     chords: [
       [57, 60, 64],
@@ -43,6 +43,80 @@ const TRACKS = {
       if (i % 4 === 2) play('hat', 0, 0.3);
       if (i === 0 || i === 8) play('kick', 0, 1);
       if (i === 12) play('snare', 0, 1);
+      if (i === 6 || i === 14) play('bell', chord[2] + 24, 3);
+    },
+  },
+  // The Overgrowth: loose and organic, a syncopated groove in D dorian. Dm, G, Dm, C.
+  'biome:overgrowth': {
+    bpm: 92,
+    chords: [
+      [50, 53, 57],
+      [55, 59, 62],
+      [50, 53, 57],
+      [48, 52, 55],
+    ],
+    step(play, chord, i) {
+      if (i === 0) chord.forEach((n) => play('pad', n, 16));
+      if ([0, 3, 6, 10, 12].includes(i)) play('bass', chord[0] - 12 + (i === 10 ? 7 : 0), 1.5);
+      if ([2, 5, 7, 11, 14].includes(i)) play('pluck', chord[(i * 3) % chord.length] + 12 + (i === 14 ? 2 : 0), 1.2);
+      if (i % 2 === 1) play('hat', 0, 0.3);
+      if (i === 0 || i === 6 || i === 10) play('kick', 0, 1);
+      if (i === 12) play('snare', 0, 1);
+    },
+  },
+  // The Fractured Lab: mechanical sixteenths, a sequencer stuck on a loop. Em, Cmaj7, Am, B7.
+  'biome:lab': {
+    bpm: 112,
+    chords: [
+      [52, 55, 59],
+      [48, 52, 55, 59],
+      [45, 48, 52],
+      [47, 51, 54, 57],
+    ],
+    step(play, chord, i) {
+      if (i === 0) chord.forEach((n) => play('pad', n, 16));
+      const up = [0, 1, 2, 3, 2, 1, 0, 1];
+      play('arp', chord[up[i % 8] % chord.length] + 24, 0.5);
+      if (i % 4 === 0) play('bass', chord[0] - 12, 1);
+      if (i % 4 === 2) play('bass', chord[0], 0.5);
+      if (i % 2 === 0) play('hat', 0, 0.3);
+      if (i === 0 || i === 8) play('kick', 0, 1);
+      if (i === 4 || i === 12) play('snare', 0, 1);
+      if (i === 15) play('bell', chord[1] + 36, 1);
+    },
+  },
+  // The Epicentre: slow and heavy, a heartbeat under a tritone. Cm, F# diminished, Ab, G.
+  'biome:epicentre': {
+    bpm: 84,
+    chords: [
+      [48, 51, 55],
+      [54, 57, 60],
+      [44, 48, 51],
+      [43, 47, 50],
+    ],
+    step(play, chord, i) {
+      if (i === 0) chord.forEach((n) => play('pad', n + 12, 16));
+      if (i === 0 || i === 8) play('bass', chord[0] - 12, 6);
+      if (i === 0 || i === 2 || i === 8 || i === 10) play('kick', 0, 1); // lub-dub
+      if (i === 6 || i === 13) play('arp', chord[2] + 12 + (i === 13 ? 6 : 0), 1.5);
+      if (i === 12) play('snare', 0, 1);
+    },
+  },
+  // Māyā, the finale: eerie whole-tone chords drifting, bells and the heartbeat. C+, D+, E+, D+.
+  'biome:maya': {
+    bpm: 96,
+    chords: [
+      [48, 52, 56],
+      [50, 54, 58],
+      [52, 56, 60],
+      [50, 54, 58],
+    ],
+    step(play, chord, i) {
+      if (i === 0) chord.forEach((n) => play('pad', n + 12, 16));
+      if (i % 3 === 0) play('bell', chord[(i / 3) % chord.length] + 24 + (i >= 9 ? 12 : 0), 2);
+      if (i === 0 || i === 2 || i === 8 || i === 10) play('kick', 0, 1);
+      if (i % 4 === 2) play('bass', chord[0] - 12, 2);
+      if (i === 15) play('hat', 0, 0.3);
     },
   },
   // Boss fights: heavy and dark. D minor, D minor, B flat, A major.
@@ -111,6 +185,8 @@ function voice(ctx, kind, note, steps, when, stepDur) {
   const settings = {
     pad: { type: 'triangle', vol: 0.035, attack: 0.3 },
     arp: { type: 'square', vol: 0.025, attack: 0.005 },
+    pluck: { type: 'triangle', vol: 0.05, attack: 0.003 },
+    bell: { type: 'sine', vol: 0.04, attack: 0.003 },
     bass: { type: 'triangle', vol: 0.09, attack: 0.01 },
     kick: { type: 'sine', vol: 0.18, attack: 0.002 },
   }[kind];
@@ -138,7 +214,7 @@ function schedule() {
     gain.gain.value = MUSIC_VOLUME;
     gain.connect(ctx.destination);
   }
-  const t = TRACKS[track];
+  const t = TRACKS[track] ?? TRACKS['biome:flats']; // the training and any unknown biome
   const stepDur = 60 / t.bpm / 4; // sixteenth notes
   if (nextTime < ctx.currentTime) nextTime = ctx.currentTime + 0.05;
   while (nextTime < ctx.currentTime + LOOKAHEAD_S) {
@@ -149,7 +225,7 @@ function schedule() {
   }
 }
 
-// Choose what should play ('ship', 'mission', 'boss', 'bossRage' or null). Starts once audio is unlocked.
+// Choose what should play ('ship', 'biome:<biome>', 'boss', 'bossRage' or null). Starts once audio is unlocked.
 export function setMusic(name) {
   if (name === track) return;
   track = name;

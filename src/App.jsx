@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { setMusic } from './audio/music.js';
-import { clearSave, loadCampaign, resumePoint, saveSession, setResumePoint } from './save.js';
+import { clearSave, hasEndlessRun, loadCampaign, resumePoint, saveSession, setResumePoint } from './save.js';
+import { loadRecords, syncCampaign } from './records.js';
 import RotateNotice from './ui/RotateNotice.jsx';
 import Title from './ui/Title.jsx';
 
@@ -10,6 +11,8 @@ import Title from './ui/Title.jsx';
 // and the offline cache holds all of it.
 const loadGame = () => import('./Game.jsx');
 const Game = lazy(loadGame);
+const loadEndless = () => import('./Endless.jsx');
+const Endless = lazy(loadEndless);
 
 function whenIdle(fn) {
   if ('requestIdleCallback' in window) requestIdleCallback(fn, { timeout: 2000 });
@@ -20,15 +23,24 @@ function whenIdle(fn) {
 function resumeStart() {
   const point = resumePoint();
   if (point === 'training') return { action: 'training', then: 'title', resume: true };
+  if (point === 'endless' && hasEndlessRun()) return { action: 'endless', resume: true };
   if (point === 'game' && loadCampaign()) return { action: 'continue' };
   return null;
 }
 
 export default function App() {
-  const [start, setStart] = useState(resumeStart); // null: title screen; else { action, then, resume }
-  const [hasSave, setHasSave] = useState(() => Boolean(loadCampaign()));
+  const [start, setStart] = useState(resumeStart); // null: title screen; else { action, then, resume, difficulty }
+  const [hasSave, setHasSave] = useState(() => {
+    const c = loadCampaign();
+    syncCampaign(c); // a save from before Endless existed still unlocks it
+    return Boolean(c);
+  });
 
   useEffect(() => whenIdle(loadGame), []);
+  // Endless too, once it's unlocked, so it's cached for offline play.
+  useEffect(() => {
+    if (loadRecords().endlessUnlocked) whenIdle(loadEndless);
+  }, []);
 
   useEffect(() => {
     if (!start) setMusic('ship');
@@ -51,15 +63,16 @@ export default function App() {
     <>
       {start ? (
         <Suspense fallback={<div className="screen loading muted">Loading…</div>}>
-          <Game start={start} onTitle={backToTitle} />
+          {start.action === 'endless' ? <Endless start={start} onTitle={backToTitle} /> : <Game start={start} onTitle={backToTitle} />}
         </Suspense>
       ) : (
         <Title
           hasSave={hasSave}
           onContinue={() => setStart({ action: 'continue' })}
-          onNew={() => setStart({ action: 'new' })}
+          onNew={(difficulty) => setStart({ action: 'new', difficulty })}
           onReset={resetProgress}
-          onTraining={(then) => setStart({ action: 'training', then })}
+          onTraining={(then, difficulty) => setStart({ action: 'training', then, difficulty })}
+          onEndless={(opts) => setStart({ action: 'endless', ...opts })}
         />
       )}
       <RotateNotice />

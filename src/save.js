@@ -80,3 +80,30 @@ export const setResumePoint = (point) => tabSet(RESUME_KEY, point);
 // The training in progress, { state, step, then }. It never touches the campaign save.
 export const loadTraining = () => tabGet(TRAINING_KEY);
 export const saveTraining = (training) => tabSet(TRAINING_KEY, training);
+
+// Endless mode: the run (roster, ore, wave) and the screen it is on, kept apart from the campaign.
+const ENDLESS_KEY = 'mayaksetra.endless.v1';
+const ENDLESS_SESSION_KEY = 'mayaksetra.endless.session.v1';
+
+function localGet(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key));
+  } catch {
+    return null;
+  }
+}
+
+function localSet(key, value) {
+  try {
+    if (value == null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export const loadEndless = () => localGet(ENDLESS_KEY);
+export const saveEndless = (run) => localSet(ENDLESS_KEY, run);
+export const hasEndlessRun = () => Boolean(loadEndless());
+export const loadEndlessSession = () => localGet(ENDLESS_SESSION_KEY);
+export const saveEndlessSession = (session) => localSet(ENDLESS_SESSION_KEY, session);

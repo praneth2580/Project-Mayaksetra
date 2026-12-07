@@ -14,7 +14,7 @@
 
 ## Current prototype vs. this design
 
-**Status (2026-12-06): the full story campaign is built and playable:** four acts and the finale (55 handwritten missions, about 43 played per campaign), 30 people in 8 classes, five biomes with their own palettes and tiles, every act's enemies and boss, crew conversations, the endings system, upgrades, sound, music and effects. Endless mode (Phase 4) is not built yet. The first prototype, built **before** this redesign, looked like this:
+**Status (2026-12-06): the full story campaign is built and playable:** four acts and the finale (55 handwritten missions, about 43 played per campaign), 30 people in 8 classes, five biomes with their own palettes and tiles, every act's enemies and boss, crew conversations, the endings system, upgrades, sound, music and effects. Since 2026-12-07 there is also **Endless mode** (Phase 4), a **difficulty setting** (Story, Normal, Hard), **feats**, an **end-of-campaign summary** and **a music theme for each biome**. The first prototype, built **before** this redesign, looked like this:
 
 | Prototype now | This design |
 |---|---|
@@ -43,8 +43,9 @@
 ### Phase 3: full campaign (done)
 - Acts 2–4 and the finale, the remaining ship rooms, adaptation, and the endings system.
 
-### Phase 4: endless mode
-- Mission generation mixed with handpicked missions.
+### Phase 4: endless mode (done)
+- Mission generation mixed with handpicked missions (echoes and bosses). See [Missions and modes](06_missions_and_modes.md#endless-mode-built).
+- Also done alongside it: difficulty, feats, records and the end-of-campaign summary.
 
 ## Open questions
 

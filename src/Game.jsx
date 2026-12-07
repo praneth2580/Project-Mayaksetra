@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { setMusic } from './audio/music.js';
 import { createCampaign, deliverOre, finishMission, planetLearns, startMission, startNextAct } from './game/campaign.js';
+import { endingOf, featsFor } from './game/data/feats.js';
+import { earnFeats, syncCampaign, updateRecords } from './records.js';
 import { ACTS } from './game/data/acts.js';
 import { MISSIONS } from './game/data/missions/index.js';
 import { MUTATIONS } from './game/data/mutations.js';
@@ -31,7 +33,9 @@ export default function Game({ start, onTitle }) {
   const [story, setStory] = useState(null); // { queue: [story keys], next: 'ship' | 'actEnd' }
 
   useEffect(() => {
-    if (campaign) saveCampaign(campaign);
+    if (!campaign) return;
+    saveCampaign(campaign);
+    syncCampaign(campaign);
   }, [campaign]);
 
   useEffect(() => {
@@ -54,8 +58,8 @@ export default function Game({ start, onTitle }) {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    if (start.action === 'new') newCampaign();
-    else if (start.action === 'training') startTraining(start.then, start.resume);
+    if (start.action === 'new') newCampaign(start.difficulty);
+    else if (start.action === 'training') startTraining(start.then, start.resume, start.difficulty);
     else continueCampaign();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -78,10 +82,10 @@ export default function Game({ start, onTitle }) {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  function newCampaign() {
+  function newCampaign(difficulty) {
     clearSave();
     saveSession({ screen: 'intro' });
-    setCampaign(createCampaign());
+    setCampaign(createCampaign(difficulty));
     setScreen('intro');
   }
 
@@ -96,9 +100,9 @@ export default function Game({ start, onTitle }) {
 
   // The training runs on its own mission state and never touches the campaign save.
   // It is kept for the tab only (see save.js), so a reload resumes it at the same step.
-  function startTraining(then, resume) {
+  function startTraining(then, resume, difficulty) {
     const saved = resume ? loadTraining() : null;
-    const training = saved?.state ? saved : { state: createMission(TRAINING, { squad: TRAINING.squad, fuel: TRAINING.fuel }), step: 0, then };
+    const training = saved?.state ? saved : { state: createMission(TRAINING, { squad: TRAINING.squad, fuel: TRAINING.fuel }), step: 0, then, difficulty };
     trainingSaved.current = training;
     saveTraining(training);
     setAfterTraining(training.then);
@@ -128,7 +132,7 @@ export default function Game({ start, onTitle }) {
     }
     saveTraining(null);
     setMissionState(null);
-    if (afterTraining === 'campaign') newCampaign();
+    if (afterTraining === 'campaign') newCampaign(trainingSaved.current?.difficulty);
     else onTitle();
   }
 
@@ -188,18 +192,34 @@ export default function Game({ start, onTitle }) {
 
   function finish(state) {
     const res = finishMission(campaign, missionId, state);
-    setCampaign(res.campaign);
-    setReport(res.report);
+    const feats = earnFeats(featsFor({ event: 'mission', c: res.campaign, report: res.report, s: state }));
+    const report = { ...res.report, feats };
+    setCampaign(feats.length ? { ...res.campaign, featLog: [...(res.campaign.featLog ?? []), ...feats] } : res.campaign);
+    setReport(report);
     // The debrief is saved too, so a reload can't skip the ore delivery.
-    saveSession({ screen: 'debrief', report: res.report, missionId });
+    saveSession({ screen: 'debrief', report, missionId });
     setScreen('debrief');
   }
 
   function deliver(amount) {
-    const c = deliverOre(campaign, amount);
+    let c = deliverOre(campaign, amount);
+    if (c.actComplete) c = actEnded(c);
     setCampaign(c);
     // Between missions: the mission's story scene (or log line), then the act's ending scene.
     playStories([storyAfter(missionId, c), c.actComplete ? `end:${c.act}` : null], c.actComplete ? 'actEnd' : 'ship', c);
+  }
+
+  // An act (or the whole campaign) is over, quota delivered: its feats, and a finished
+  // campaign goes into the records for good.
+  function actEnded(c) {
+    const events = c.campaignComplete ? ['act', 'campaign'] : ['act'];
+    const feats = earnFeats(events.flatMap((event) => featsFor({ event, c })));
+    if (c.campaignComplete && !c.recorded) {
+      const deaths = Object.values(c.roster).reduce((n, r) => n + (r.deaths ?? 0), 0);
+      const entry = { at: new Date().toISOString(), difficulty: c.difficulty ?? 'normal', lowest: c.lowestDifficulty ?? c.difficulty ?? 'normal', ending: endingOf(c).name, missions: c.completed.length, deaths, wound: c.wound };
+      updateRecords((r) => ({ ...r, campaigns: [...r.campaigns, entry] }));
+    }
+    return { ...c, recorded: c.campaignComplete || c.recorded, featLog: [...(c.featLog ?? []), ...feats], actFeats: feats };
   }
 
   // Plays story beats in order, then goes on to the next screen. Saved as it goes,

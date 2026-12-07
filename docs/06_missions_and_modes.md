@@ -34,17 +34,31 @@ Every mission has:
 - **Length:** 4 acts plus the finale, with **about 10 missions played per act.** More are written for the branches, so one playthrough can't see everything.
 - **Structure:** a **branching mission graph**, not a line. Outcomes and choices decide which missions come next.
 
-## Endless mode
+## Endless mode (built)
 
-- **When:** unlocks after the campaign. *"The planet keeps dreaming."*
-- **Missions:** a **mix of handpicked and randomly generated** missions, getting harder over time.
-- **Your clones:** only the templates you unlocked in the campaign.
-- **The planet keeps learning:** it adapts every few missions.
-- **End and score:** a run ends when the squad is lost. Your score is how far you got.
+*"The planet keeps dreaming."* Code: `src/game/endless.js` (rules) and `src/Endless.jsx` (screens).
+
+- **When:** unlocks once any campaign finishes **Act 1**, rather than the whole campaign, so it opens early. It sits on the title screen and is saved separately from the campaign.
+- **Difficulty:** picked at the start of each run (see [Economy](08_economy_and_ship.md#difficulty)). The best wave is kept separately for each difficulty.
+- **Your clones:** every template you have ever unlocked in any campaign, all ready, with the usual starting ore. Reprints, the Gene Lab, the AFG Workshop and the Med Bay work as on the Dhruva.
+- **Waves:** four per biome, in campaign order (Crystal Flats, Overgrowth, Lab, Epicentre):
+  - The **fourth wave of each biome is that act's boss**, replayed.
+  - **Every third other wave is an echo:** a handwritten mission from that biome, replayed without its story. That means no flags, no people to unlock, and extra spawns as the run goes deeper.
+  - **The rest are generated:** a 9×9 map in the biome's terrain, and one of six objectives (Harvest, Rescue, Defend, Relocate, Purge, Survive). They come with a threat budget of starting creatures, spawns from the edges, and one or two forecast shifts a turn.
+  - Generated maps are checked so the AFG can reach everything that matters. Shifts never land on the objective or on the road to a beacon.
+- **Getting harder:**
+  - The starting threat budget grows with each wave.
+  - From wave 6, spawns arrive every turn; from wave 12, two at a time.
+  - After a full lap of the four biomes, every enemy gains 1 HP per lap.
+- **The planet keeps learning:** it learns a trick every 3 waves cleared, using the campaign's rules.
+- **Rewards:** a cleared wave pays 2 ore plus 1 for every 4 waves, on top of what was mined. Bonus goals pay as usual.
+- **End and score:** a run ends when a squad is lost, or when you end it from the menu. Your score is waves cleared. If nobody is ready but someone is resting, you can rest a wave.
+- **Saving:** each wave is rebuilt from the run's seed and the wave number, so a saved run holds only numbers.
+- **Balance check:** the greedy bot clears 7–15 waves on Normal.
 
 ## Mission data format
 
-Missions are **data files, not code.** Writing a new mission means editing a file; the engine is built once. Endless mode reuses the same format, with some parts filled in randomly.
+Missions are **data files, not code.** Writing a new mission means editing a file; the engine is built once. Endless mode reuses the same format: generated waves are built in it, and echoes reuse the handwritten files.
 
 ```jsonc
 {

@@ -81,8 +81,30 @@ Worked out by comparing each new board state with the one before it, so effects 
 
 ## Music and vibration
 
-- **Music:** two short looping chiptune pieces, sequenced and synthesised live (no files): a calm, slightly uneasy one for the ship and menus (A minor, 72 bpm) and a tense, driving one for missions (100 bpm). It switches with the screen.
+- **Music:** short looping chiptune pieces, sequenced and synthesised live (no files). It switches with the screen.
+  - **Ship and menus:** calm and slightly uneasy (A minor, 72 bpm).
+  - **One mission theme per biome:**
+    - Crystal Flats: tense and driving, with bells (A minor, 100 bpm).
+    - The Overgrowth: a loose, syncopated groove with plucked notes (D dorian, 92 bpm).
+    - The Fractured Lab: mechanical sixteenths, like a sequencer stuck on a loop (E minor, 112 bpm).
+    - The Epicentre: slow and heavy, with a heartbeat kick under a tritone (C minor, 84 bpm).
+    - Māyā: eerie whole-tone chords, bells and the heartbeat (96 bpm).
+  - **Bosses:** a boss theme, and a faster one once the boss breaks.
 - **Vibration** on phones that support it (most Android phones): light pulses for hits, knock-into thuds and falls, stronger ones for deaths, bombs, collapsing ground, the field going down and losing a mission.
+
+## Feats, records and the campaign summary
+
+- **Feats:** 29 achievements in six groups: Missions, Bosses, Campaign, Story, Endings and Endless. Code: `src/game/data/feats.js`.
+  - They are stored apart from the campaign (`src/records.js`), so a new campaign or a reset never erases them.
+  - A feat earned in a mission shows on its debrief; one earned at an act's end shows on the act's ending screen.
+  - Every feat, earned or not, is listed under Records → Feats on the ship, and from the title screen's **Feats** button.
+- **Records:** every finished campaign is kept, with its ending, difficulty, missions, clone deaths and Planet Wound. The best Endless wave is kept for each difficulty. The title screen's Feats button has a History page showing both.
+- **End-of-campaign summary:** under the ending, on the finale's last screen:
+  - The ending's name and the difficulty played (and whether it was ever turned down).
+  - The campaign in numbers: missions, turns, kills, bosses, pushes and pulls, kills by the planet, ore mined and delivered, clone deaths, the Hollowed, templates, the Planet Wound and tricks learned.
+  - The clone who acted most, and the one who died most.
+  - The road taken, act by act: every mission and its outcome, with each act's quota.
+  - The new feats earned in this campaign.
 
 ## Settings
 

@@ -311,7 +311,7 @@ p {
   flex-direction: row;
   justify-content: center;
   align-items: center;
-  gap: 48px;
+  gap: 32px;
   padding: 16px;
 }
 .title__brand {
@@ -321,14 +321,21 @@ p {
   line-height: 0;
 }
 .title__logo {
-  width: min(440px, 50vw);
+  width: min(440px, 42vw);
   height: auto;
 }
+/* Two columns, so every button fits a short landscape phone; the main action spans both. */
 .title__menu {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
-  width: min(260px, 40vw);
+  width: min(400px, 46vw);
+  max-height: 100%;
+  overflow-y: auto;
+}
+.title__menu .btn--primary,
+.title__menu .btn--danger {
+  grid-column: 1 / -1;
 }
 .install-hint {
   font-size: 0.9rem;
@@ -1667,4 +1674,133 @@ button.report__row:focus-visible {
 .install__go {
   font-size: 1.05rem;
   padding: 10px;
+}
+
+/* Difficulty picker: three side by side, to fit a landscape phone. */
+.difficulty {
+  max-width: 720px;
+}
+.difficulty h2,
+.difficulty p {
+  margin: 0;
+}
+.difficulty__list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.difficulty__option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  min-height: var(--tap);
+  font-size: 0.85rem;
+}
+.difficulty__option b {
+  font-size: 1rem;
+}
+.difficulty__option b .chip {
+  margin-left: 6px;
+  font-weight: normal;
+}
+.difficulty__option--on {
+  border-color: var(--accent);
+}
+
+/* Feats: one badge each, gold once earned. */
+.feats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 6px;
+}
+.feats--small {
+  margin-top: 6px;
+}
+.feats__group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.feat {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 8px;
+  border: 2px solid var(--line);
+  background: var(--panel-2);
+  font-size: 0.85rem;
+  opacity: 0.6;
+}
+.feat b {
+  color: var(--muted);
+}
+.feat--earned {
+  opacity: 1;
+  border-color: var(--gold);
+}
+.feat--earned b {
+  color: var(--gold);
+}
+
+/* Feats and records sheet (title screen). */
+.records__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.records__head h2 {
+  margin: 0;
+}
+.records__body {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* End-of-campaign and end-of-run summaries. */
+.summary__head h2 {
+  margin: 2px 0;
+  font-family: var(--font-pixel);
+  font-size: 1.6rem;
+  color: var(--gold);
+}
+.summary__head p {
+  margin: 0;
+}
+.summary__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+.summary__stat {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 6px;
+  background: var(--panel-2);
+  border: 2px solid var(--line);
+}
+.summary__stat b {
+  font-family: var(--font-pixel);
+  font-size: 1.2rem;
+}
+.summary__stat .muted {
+  font-size: 0.75rem;
+}
+.summary__act {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+  font-size: 0.9rem;
 }

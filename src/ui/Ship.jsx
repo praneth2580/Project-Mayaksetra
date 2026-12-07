@@ -17,6 +17,7 @@ import {
   readyPeople,
   reprint,
   reprintCost,
+  setDifficulty,
   standingText,
   upgradeInfo,
 } from '../game/campaign.js';
@@ -34,6 +35,9 @@ import { SKILLS } from '../game/engine/skills.js';
 import { Icon } from './icons.jsx';
 import InstallSheet from './InstallSheet.jsx';
 import SettingsSheet from './SettingsSheet.jsx';
+import DifficultySheet from './DifficultySheet.jsx';
+import { FeatsList } from './RecordsSheet.jsx';
+import { DIFFICULTIES } from '../game/difficulty.js';
 import { useInstall } from './useInstall.js';
 import StoryPages from './StoryPages.jsx';
 import { storyFor } from '../game/data/story.js';
@@ -70,7 +74,7 @@ function needsAttention(c, room) {
 }
 
 // A row of buttons that switches between the pages of one room.
-function Pages({ pages, value, onPick, dots = {} }) {
+export function Pages({ pages, value, onPick, dots = {} }) {
   return (
     <div className="pages segmented">
       {pages.map((p) => (
@@ -84,7 +88,7 @@ function Pages({ pages, value, onPick, dots = {} }) {
 }
 
 // Ore, the Planet Wound and the quota, with a bar showing delivery against what's expected by now.
-function ShipStatus({ campaign }) {
+export function ShipStatus({ campaign }) {
   const { delivered, target } = campaign.quota;
   const strikes = campaign.strikes ?? 0;
   const tone = strikes >= 3 ? 'warn' : strikes > 0 || !quotaOnTrack(campaign) ? 'sev-severe' : 'ok';
@@ -167,7 +171,7 @@ export default function Ship({ campaign, onChange, onPickMission, onActEnd, onTi
           ))}
         </nav>
       </aside>
-      {menu && <ShipMenu onClose={() => setMenu(false)} onTitle={onTitle} onReset={onReset} />}
+      {menu && <ShipMenu campaign={campaign} onChange={onChange} onClose={() => setMenu(false)} onTitle={onTitle} onReset={onReset} />}
       <main className="pane" key={`${room}-${page}`}>
         {room === 'Bridge' && <Bridge campaign={campaign} onChange={onChange} onPick={onPickMission} onActEnd={onActEnd} go={go} />}
         {room === 'Crew' && <Crew campaign={campaign} onChange={onChange} />}
@@ -180,13 +184,28 @@ export default function Ship({ campaign, onChange, onPickMission, onActEnd, onTi
 }
 
 // Settings, the main menu and resetting, kept behind one button.
-function ShipMenu({ onClose, onTitle, onReset }) {
+function ShipMenu({ campaign, onChange, onClose, onTitle, onReset }) {
   const [settings, setSettings] = useState(false);
+  const [difficulty, setDifficultySheet] = useState(false);
   const [installing, setInstalling] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const { installed, installOrExplain } = useInstall();
   if (settings) return <SettingsSheet onClose={onClose} />;
   if (installing) return <InstallSheet onClose={onClose} />;
+  if (difficulty) {
+    return (
+      <DifficultySheet
+        title="Difficulty"
+        note="Takes effect from the next mission. This act's quota is recalculated."
+        value={campaign.difficulty ?? 'normal'}
+        onClose={onClose}
+        onPick={(d) => {
+          onChange(setDifficulty(campaign, d));
+          onClose();
+        }}
+      />
+    );
+  }
   return (
     <div className="overlay" onClick={onClose}>
       <div className="panel overlay__card" onClick={(e) => e.stopPropagation()}>
@@ -194,6 +213,11 @@ function ShipMenu({ onClose, onTitle, onReset }) {
         <button className="btn" onClick={() => setSettings(true)}>
           Settings
         </button>
+        {campaign && (
+          <button className="btn" onClick={() => setDifficultySheet(true)}>
+            Difficulty: {(DIFFICULTIES[campaign.difficulty] ?? DIFFICULTIES.normal).name}
+          </button>
+        )}
         {!installed && (
           <button className="btn" onClick={async () => (await installOrExplain(() => setInstalling(true))) && onClose()}>
             Install app
@@ -343,7 +367,7 @@ const crewOrder = (c, id) => {
   return r.status === 'ready' ? 0 : r.status === 'medbay' ? 1 : isLost(c, id) ? 3 : 2;
 };
 
-function Crew({ campaign, onChange }) {
+export function Crew({ campaign, onChange }) {
   const ids = Object.keys(campaign.roster).sort((a, b) => crewOrder(campaign, a) - crewOrder(campaign, b));
   const count = (n) => ids.filter((id) => crewOrder(campaign, id) === n).length;
   return (
@@ -401,7 +425,7 @@ function Crew({ campaign, onChange }) {
   );
 }
 
-function Upgrades({ campaign, onChange, page }) {
+export function Upgrades({ campaign, onChange, page }) {
   const [tab, setTab] = useState(page ?? 'Clones');
   return (
     <>
@@ -515,7 +539,7 @@ function GeneLab({ campaign, onChange }) {
 function Workshop({ campaign, onChange }) {
   return (
     <>
-      <p className="muted">AFG upgrades are permanent for the whole campaign.</p>
+      <p className="muted">AFG upgrades are permanent for the whole {campaign.mode === 'endless' ? 'run' : 'campaign'}.</p>
       <div className="grid">
         {Object.entries(AFG_UPGRADES).map(([id, u]) => {
           const block = afgUpgradeBlock(campaign, id);
@@ -628,11 +652,17 @@ function Records({ campaign, onChange, page }) {
   }, []);
   return (
     <>
-      <Pages pages={['Codex', 'Planet', 'Memorial', 'Story']} value={tab} onPick={setTab} dots={{ Codex: fresh.codex > 0, Planet: fresh.mutations > 0 }} />
+      <Pages pages={['Codex', 'Planet', 'Memorial', 'Story', 'Feats']} value={tab} onPick={setTab} dots={{ Codex: fresh.codex > 0, Planet: fresh.mutations > 0 }} />
       {tab === 'Codex' && <Codex campaign={campaign} fresh={fresh.codex} />}
       {tab === 'Planet' && <Planet campaign={campaign} fresh={fresh.mutations} />}
       {tab === 'Memorial' && <Memorial campaign={campaign} />}
       {tab === 'Story' && <StoryArchive campaign={campaign} />}
+      {tab === 'Feats' && (
+        <>
+          <h2>Feats</h2>
+          <FeatsList />
+        </>
+      )}
     </>
   );
 }
@@ -733,7 +763,7 @@ function Memorial({ campaign }) {
   );
 }
 
-function Planet({ campaign, fresh = 0 }) {
+export function Planet({ campaign, fresh = 0 }) {
   const list = campaign.mutations;
   return (
     <>
