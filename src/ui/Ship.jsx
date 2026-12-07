@@ -33,6 +33,8 @@ import { CLASSES, PEOPLE } from '../game/data/people.js';
 import { SKILLS } from '../game/engine/skills.js';
 import { Icon } from './icons.jsx';
 import SettingsSheet from './SettingsSheet.jsx';
+import StoryPages from './StoryPages.jsx';
+import { storyFor } from '../game/data/story.js';
 import SpriteImg, { PersonSprite } from './SpriteImg.jsx';
 
 // Five rooms, so the whole menu fits a landscape phone without scrolling.
@@ -616,10 +618,11 @@ function Records({ campaign, onChange, page }) {
   }, []);
   return (
     <>
-      <Pages pages={['Codex', 'Planet', 'Memorial']} value={tab} onPick={setTab} dots={{ Codex: fresh.codex > 0, Planet: fresh.mutations > 0 }} />
+      <Pages pages={['Codex', 'Planet', 'Memorial', 'Story']} value={tab} onPick={setTab} dots={{ Codex: fresh.codex > 0, Planet: fresh.mutations > 0 }} />
       {tab === 'Codex' && <Codex campaign={campaign} fresh={fresh.codex} />}
       {tab === 'Planet' && <Planet campaign={campaign} fresh={fresh.mutations} />}
       {tab === 'Memorial' && <Memorial campaign={campaign} />}
+      {tab === 'Story' && <StoryArchive campaign={campaign} />}
     </>
   );
 }
@@ -657,6 +660,36 @@ function Codex({ campaign, fresh = 0 }) {
         </div>
       ) : (
         <p className="muted">Nothing met yet.</p>
+      )}
+    </>
+  );
+}
+
+// Every story scene seen so far, to watch again.
+function StoryArchive({ campaign }) {
+  const [playing, setPlaying] = useState(null);
+  const scenes = (campaign.storySeen ?? []).map((key) => [key, storyFor(key, campaign)]).filter(([key, s]) => s && !key.startsWith('log:'));
+  return (
+    <>
+      <h2>Story so far</h2>
+      <p className="muted">Every scene you have seen, in order. Tap one to watch it again.</p>
+      {scenes.length ? (
+        <div className="grid">
+          {scenes.map(([key, s], i) => (
+            <button key={key} className="panel story-entry" onClick={() => setPlaying(key)}>
+              <span className="muted">{i + 1}</span>
+              <b>{s.title}</b>
+              <span className="muted">{s.panels.length} panels ▸</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="muted">Nothing yet.</p>
+      )}
+      {playing && (
+        <div className="story-overlay">
+          <StoryPages story={storyFor(playing, campaign)} onDone={() => setPlaying(null)} />
+        </div>
       )}
     </>
   );

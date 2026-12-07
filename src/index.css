@@ -1493,3 +1493,132 @@ button.report__row:focus-visible {
   max-height: 34vh;
   width: auto;
 }
+
+/* Story pages: the picture on the left, the caption on the right. */
+.story {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 12px;
+  padding: 10px;
+  background: #07060d;
+  cursor: pointer;
+}
+.story__picture {
+  flex: 1.6;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.story__picture img {
+  width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border: 2px solid var(--line);
+  box-shadow: 0 3px 0 #000;
+  animation: story-in 0.45s ease-out;
+}
+.story__side {
+  flex: 1;
+  min-width: 220px;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+.story__title {
+  margin: 0;
+  font-family: var(--font-pixel);
+  color: var(--gold);
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.story__caption {
+  animation: story-in 0.3s ease-out;
+}
+.story__caption p {
+  margin: 6px 0 0;
+  line-height: 1.4;
+}
+.story__caption--below {
+  border-color: #6b2f8a;
+  background: #140a1f;
+}
+.story__caption--below p {
+  font-style: italic;
+  color: #e3c8ff;
+}
+.story__speaker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.story__speaker b {
+  font-family: var(--font-pixel);
+  color: var(--accent);
+}
+.story__caption--below .story__speaker b {
+  color: #ff7ad9;
+}
+.story__portrait {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+}
+.story__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.story__actions .muted {
+  margin-right: auto;
+}
+.story--log .story__picture {
+  flex: 1.2;
+}
+@keyframes story-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-height: 380px) {
+  .story__caption {
+    font-size: 0.9rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story__picture img,
+  .story__caption {
+    animation: none;
+  }
+}
+
+.story-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+}
+.story-overlay .story {
+  flex: 1;
+}
+.story-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.story-entry b {
+  flex: 1;
+}

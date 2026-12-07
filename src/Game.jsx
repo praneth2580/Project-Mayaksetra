@@ -4,6 +4,7 @@ import { createCampaign, deliverOre, finishMission, planetLearns, startMission, 
 import { ACTS } from './game/data/acts.js';
 import { MISSIONS } from './game/data/missions/index.js';
 import { MUTATIONS } from './game/data/mutations.js';
+import { storyAfter, storyFor } from './game/data/story.js';
 import { TRAINING, TRAINING_STEPS } from './game/data/tutorial.js';
 import { createMission } from './game/engine/turn.js';
 import { clearSave, loadCampaign, loadSession, loadTraining, saveCampaign, saveSession, saveTraining, setResumePoint } from './save.js';
@@ -14,6 +15,7 @@ import Dialogue from './ui/Dialogue.jsx';
 import MissionScreen from './ui/MissionScreen.jsx';
 import Ship from './ui/Ship.jsx';
 import SquadSelect from './ui/SquadSelect.jsx';
+import StoryPages from './ui/StoryPages.jsx';
 
 // Everything after the title screen. Loaded on demand (see App.jsx); start says
 // which title-screen button opened it, and onTitle goes back.
@@ -26,6 +28,7 @@ export default function Game({ start, onTitle }) {
   const [report, setReport] = useState(null);
   const [afterTraining, setAfterTraining] = useState('title'); // 'title' | 'campaign'
   const [trainingStep, setTrainingStep] = useState(0); // where a resumed training picks up
+  const [story, setStory] = useState(null); // { queue: [story keys], next: 'ship' | 'actEnd' }
 
   useEffect(() => {
     if (campaign) saveCampaign(campaign);
@@ -37,6 +40,14 @@ export default function Game({ start, onTitle }) {
     // A reload comes straight back here instead of to the title screen.
     if (screen !== 'boot') setResumePoint(screen === 'training' ? 'training' : 'game');
   }, [screen]);
+
+  // A saved story step that no longer applies (say, after an update) is skipped.
+  useEffect(() => {
+    if (screen !== 'story' || !campaign) return;
+    if (!story) setScreen('ship');
+    else if (!storyFor(story.queue[0], campaign)) storyDone();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen, story]);
 
   // Do what the title-screen button asked for, once.
   const started = useRef(false);
@@ -125,7 +136,11 @@ export default function Game({ start, onTitle }) {
     const session = loadSession();
     if (session?.screen === 'debrief' && session.report) {
       setReport(session.report);
+      setMissionId(session.missionId ?? null);
       setScreen('debrief');
+    } else if (session?.screen === 'story' && session.queue?.length) {
+      setStory({ queue: session.queue, next: session.next });
+      setScreen('story');
     } else if (session?.screen === 'intro') {
       setScreen('intro');
     } else if (session?.missionId && session.state) {
@@ -176,15 +191,36 @@ export default function Game({ start, onTitle }) {
     setCampaign(res.campaign);
     setReport(res.report);
     // The debrief is saved too, so a reload can't skip the ore delivery.
-    saveSession({ screen: 'debrief', report: res.report });
+    saveSession({ screen: 'debrief', report: res.report, missionId });
     setScreen('debrief');
   }
 
   function deliver(amount) {
     const c = deliverOre(campaign, amount);
-    saveSession(null);
     setCampaign(c);
-    setScreen(c.actComplete ? 'actEnd' : 'ship');
+    // Between missions: the mission's story scene (or log line), then the act's ending scene.
+    playStories([storyAfter(missionId, c), c.actComplete ? `end:${c.act}` : null], c.actComplete ? 'actEnd' : 'ship', c);
+  }
+
+  // Plays story beats in order, then goes on to the next screen. Saved as it goes,
+  // so a reload picks the story up again instead of skipping it.
+  function playStories(keys, next, c = campaign) {
+    const queue = keys.filter((k) => k && storyFor(k, c));
+    if (!queue.length) {
+      saveSession(null);
+      setStory(null);
+      setScreen(next);
+      return;
+    }
+    saveSession({ screen: 'story', queue, next });
+    setStory({ queue, next });
+    setScreen('story');
+  }
+
+  function storyDone() {
+    const [key, ...rest] = story.queue;
+    setCampaign((c) => ({ ...c, storySeen: [...new Set([...(c.storySeen ?? []), key])] }));
+    playStories(rest, story.next);
   }
 
   if (screen === 'training') {
@@ -203,8 +239,23 @@ export default function Game({ start, onTitle }) {
     );
   }
   if (screen === 'boot' || !campaign) return null;
+  if (screen === 'story') {
+    const key = story?.queue[0];
+    const beat = key && storyFor(key, campaign);
+    return beat ? <StoryPages key={key} story={beat} onDone={storyDone} /> : null;
+  }
   if (screen === 'intro') {
     const act = ACTS[campaign.act];
+    // The act's opening is told in story pages when it has a scene, otherwise as dialogue.
+    const intro = storyFor(`intro:${campaign.act}`, campaign);
+    if (intro) {
+      const done = () => {
+        saveSession(null);
+        setCampaign((c) => ({ ...c, storySeen: [...new Set([...(c.storySeen ?? []), `intro:${c.act}`])] }));
+        setScreen('ship');
+      };
+      return <StoryPages key={`intro-${campaign.act}`} story={intro} onDone={done} />;
+    }
     return <Dialogue key={campaign.act} title={act.final ? `Finale: ${act.title}` : `Act ${campaign.act}: ${act.title}`} subtitle={act.subtitle} lines={act.intro} onDone={() => (saveSession(null), setScreen('ship'))} doneLabel={campaign.act === 1 ? 'Board the Dhruva' : 'To the ship'} />;
   }
   if (screen === 'ship') {

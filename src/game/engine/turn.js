@@ -570,7 +570,7 @@ export function enemyPhase(s) {
   for (const boss of enemiesOf(s).filter((e) => ENEMIES[e.kind].rewrites)) {
     const marks = clonesOf(s).filter((c) => !isStabilised(s, c) && !s.forecasts.some((f) => f.col === c.col && f.row === c.row)).slice(0, bossStat(boss, 'rewrites', ENEMIES[boss.kind].rewrites));
     for (const c of marks) s.forecasts.push({ type: 'collapse', col: c.col, row: c.row, rewritten: true });
-    if (marks.length) log(s, ` rewrites the forecast.`);
+    if (marks.length) log(s, `${nameOf(boss)} rewrites the forecast.`);
   }
   // The living ground: in the finale, shifts rise up right next to the squad.
   if (s.livingGround) {

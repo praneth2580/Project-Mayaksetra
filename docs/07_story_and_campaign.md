@@ -16,6 +16,21 @@ No one source tells the whole truth. The player pieces it together from:
 - **The Codex:** enemies, fragments, and the **"Planet's Memory"** page.
 - **Choices:** many branches are exclusive, so **one playthrough can't reveal everything.**
 
+## Illustrated story scenes
+
+Between missions the story is shown as **comic pages**: a pixel-art picture with a caption in a character's own voice (VEDA, Vale, Asha, Leo, Meera, Echo and others). Tap through it, or skip. The pictures are drawn in code from the game's own art, plus pixel figures of the original crew and new set pieces: the *Dhruva*, the planet from orbit, the Sagara wreck, the lab, the core, the Heart and the eye. Data lives in `src/game/data/story.js`; drawing in `src/render/storyArt.js`.
+
+- **Act openings** are told as story pages (replacing the old text intros).
+- **Key moments** after their mission, when the outcome fits:
+  - Act 1: finding the Sagara wreck, the Sagara's last year (if survivors were saved), Leo Brandt (if he came home).
+  - Act 2: the Fallen Base, Meera or the gene vault.
+  - Act 3: the experiment (a flashback to the day it woke the planet), Subject Seven or the company's men.
+  - Act 4: Echo, the Hollowed copies of the crew.
+- **Act endings** play before the act-end screen. The scene matches the boss's fate (fallen or still standing). The finale shows the ending you reached: Silence, The Dead World, The Accord, Becoming, The Long Way Home or Unfinished.
+- **"Below":** most act endings have a panel from the planet's side, in italics, so its view of the story grows alongside yours.
+- **Commander's log:** a one-panel scene with one line, after about one mission in three that has no scene of its own.
+- **Saved as it plays:** a reload resumes the scene. Every scene seen can be watched again from **Records → Story**.
+
 ## Acts
 
 ### Act 1: Crystal Flats — *"A routine mining job"*
